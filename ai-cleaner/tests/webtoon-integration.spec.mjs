@@ -488,6 +488,41 @@ test('image adjustment responds to a phone touch gesture',async({browser})=>{
   }finally{await context.close()}
 });
 
+test('two-finger image pinch zooms artwork without resizing its panel and undo restores it',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const page=await context.newPage();
+  try{
+    await page.goto(studio);
+    const icon=fs.readFileSync(new URL('../assets/music-play.png',import.meta.url));
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({name:'pinch.png',mimeType:'image/png',buffer:icon});
+    const panel=page.locator('.web-panel'),before=await panel.boundingBox();
+    await panel.getByRole('button',{name:'이미지 위치 조절'}).click();
+    const x=before.x+before.width*.5,y=before.y+before.height*.5,cdp=await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-25,y},{x:x+25,y}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-55,y:y-10},{x:x+55,y:y+10}]});
+    await expect.poll(()=>panel.locator('.web-panel-content img').evaluate(node=>getComputedStyle(node).transform)).toMatch(/matrix\((?:2|1\.[5-9])/);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await expect.poll(()=>panel.locator('.web-panel-content img').evaluate(node=>getComputedStyle(node).transform)).toMatch(/matrix\((?:2|1\.[5-9])/);
+    expect((await panel.boundingBox()).width).toBeCloseTo(before.width,0);
+    await page.getByRole('button',{name:'↶ 되돌리기'}).click();
+    await expect.poll(()=>panel.locator('.web-panel-content img').evaluate(node=>getComputedStyle(node).transform)).toMatch(/matrix\(1, 0, 0, 1,/);
+  }finally{await context.close()}
+});
+test('two-finger canvas pinch changes only the mobile viewing zoom',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const page=await context.newPage();
+  try{
+    await page.goto(studio);
+    const canvas=page.locator('.web-canvas'),before=await canvas.boundingBox();
+    const x=before.x+before.width*.5,y=before.y+180,cdp=await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-25,y},{x:x+25,y}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-60,y},{x:x+60,y}]});
+    await expect.poll(async()=>(await canvas.boundingBox()).width).toBeGreaterThan(before.width*1.25);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await expect(canvas).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(page.locator('.web-panel')).toHaveCount(0);
+  }finally{await context.close()}
+});
 test('mobile first-use guide starts a panel and a typed bubble can still be dragged',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
