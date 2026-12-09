@@ -18,7 +18,21 @@ function drawTextLine(ctx:CanvasRenderingContext2D,text:string,x:number,y:number
   ctx.fillText(text,x,y)
   ctx.restore()
 }
-function wrap(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,width:number,lineHeight:number,effect?:TextEffect){ctx.save();if(effect?.letterSpacing&&'letterSpacing'in ctx)ctx.letterSpacing=`${effect.letterSpacing}px`;let line='';for(const paragraph of text.split('\n')){for(const char of paragraph){if(ctx.measureText(line+char).width>width&&line){drawTextLine(ctx,line,x,y,effect);y+=lineHeight;line=''}line+=char}drawTextLine(ctx,line,x,y,effect);y+=lineHeight;line=''}ctx.restore()}
+function textLines(ctx:CanvasRenderingContext2D,text:string,width:number,effect?:TextEffect){
+  ctx.save()
+  if(effect?.letterSpacing&&'letterSpacing'in ctx)ctx.letterSpacing=`${effect.letterSpacing}px`
+  const lines:string[]=[]
+  for(const paragraph of text.split('\n')){
+    let line=''
+    for(const char of paragraph){if(ctx.measureText(line+char).width>width&&line){lines.push(line);line=''}line+=char}
+    lines.push(line)
+  }
+  ctx.restore()
+  return lines
+}
+function wrap(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,width:number,lineHeight:number,effect?:TextEffect){
+  textLines(ctx,text,width,effect).forEach((line,index)=>drawTextLine(ctx,line,x,y+index*lineHeight,effect))
+}
 function panelPath(ctx:CanvasRenderingContext2D,e:Extract<EditorElement,{type:'panel'}>){
   const w=e.w,h=e.h
   if(tracePolygon(ctx,e,Math.max(0,e.strokeWidth??3)/2))return
@@ -42,7 +56,7 @@ function drawElement(ctx:CanvasRenderingContext2D,e:EditorElement,images:Map<str
     if((e.strokeWidth??3)>0){ctx.strokeStyle=e.stroke||'#262b36';ctx.lineWidth=e.strokeWidth??3;ctx.globalAlpha=e.strokeOpacity??1;ctx.lineJoin='round';panelPath(ctx,e);ctx.stroke()}
   }else if(e.type==='bubble'){
     drawBubbleShape(ctx,e)
-    ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'600'} ${e.fontSize||24}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'center';wrap(ctx,e.text,e.align==='left'?14:e.align==='right'?e.w-14:e.w/2,12,e.w-28,(e.fontSize||24)*(e.textEffect?.lineHeight??1.3),e.textEffect)
+    ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'600'} ${e.fontSize||24}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'center';const lineHeight=(e.fontSize||24)*(e.textEffect?.lineHeight??1.3),lines=textLines(ctx,e.text,e.w-28,e.textEffect),textHeight=(lines.length-1)*lineHeight+(e.fontSize||24);wrap(ctx,e.text,e.align==='left'?14:e.align==='right'?e.w-14:e.w/2,Math.max(12,(e.h-textHeight)/2),e.w-28,lineHeight,e.textEffect)
   }else if(e.type==='text'){ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'700'} ${e.fontSize||36}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'left';wrap(ctx,e.text,e.align==='center'?e.w/2:e.align==='right'?e.w-4:4,4,e.w-8,(e.fontSize||36)*(e.textEffect?.lineHeight??1.3),e.textEffect)}
   else if(e.type==='drawing'){const transform=ctx.getTransform();paintDrawing(ctx,e.points,e.stroke,e.strokeWidth,e.brush||'pen',e.opacity??1,Math.hypot(transform.a,transform.b))}
   ctx.restore()

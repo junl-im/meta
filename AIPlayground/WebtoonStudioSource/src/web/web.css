@@ -170,6 +170,9 @@
 .web-panel-split label{margin:7px 0}
 
 .web-reader-overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:#102a35d9}
+.web-exit-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:#102a35c9}
+.web-exit-dialog{width:min(100%,390px);padding:25px;border:1px solid #cbdfe2;border-radius:18px;background:#fafdfe;box-shadow:0 20px 65px #091d2670;text-align:center}
+.web-exit-dialog strong{display:block;font-size:20px;color:#203c46}.web-exit-dialog p{margin:12px 0 23px;color:#56717b;font-size:14px;line-height:1.5}.web-exit-dialog>div{display:flex;justify-content:center;gap:10px}.web-exit-dialog button{min-width:115px;font-weight:700}
 .web-reader-window{width:min(100%,540px);height:min(92dvh,900px);display:flex;flex-direction:column;min-height:0;border-radius:20px;overflow:hidden;background:#f5fafb;box-shadow:0 20px 70px #091d26a0}
 .web-reader-window header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;background:#fff;border-bottom:1px solid #dce9eb}
 .web-reader-window header div{display:flex;flex-direction:column;min-width:0;gap:3px}.web-reader-window header strong{font-size:15px}.web-reader-window header span{font-size:12px;color:#5c7780;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web-reader-window header button{font-size:12px;white-space:nowrap}

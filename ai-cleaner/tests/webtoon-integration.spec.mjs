@@ -35,6 +35,60 @@ test('mobile panel context menu uploads into the long-pressed panel',async({page
   await expect(page.locator('.web-panel').last().locator('img')).toHaveCount(1);
   await expect(page.locator('.web-panel').first().locator('img')).toHaveCount(0);
 });
+for(const width of [1280,390])test(`editor exit confirmation protects ${width}px navigation`,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.goto(studio);
+  await expect.poll(()=>page.evaluate(()=>history.state?.webtoonStudioGuard)).toBe(true);
+  await page.evaluate(()=>history.back());
+  const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByRole('button',{name:'계속 편집'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();
+  await page.getByRole('link',{name:'✦ AI놀이터'}).click();
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByRole('button',{name:'계속 편집'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(studio);
+});
+
+test('confirming browser back returns to the previous playground page',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(playground);
+  await page.locator('.homeWorldGrid a[href="../AIPlayground/WebtoonStudio/"]').click();
+  await expect.poll(()=>page.evaluate(()=>history.state?.webtoonStudioGuard)).toBe(true);
+  await page.evaluate(()=>history.back());
+  await page.getByRole('dialog',{name:'편집기를 나가시겠어요?'}).getByRole('button',{name:'나가기'}).click();
+  await expect(page).toHaveURL(/\/ai-cleaner\/(?:\?.*)?$/);
+});
+test('preview centers speech text as the editor does',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'◯ 말풍선'}).click();
+  await page.getByLabel('말풍선에 바로 글쓰기').fill('가나다');
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const image=page.getByRole('dialog',{name:'미리보기'}).getByRole('img',{name:'원고 1페이지'});
+  await expect(image).toBeVisible();
+  const counts=await image.evaluate(img=>{
+    const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const count=(top,bottom)=>{let dark=0;const data=ctx.getImageData(75,top,165,bottom-top).data;for(let i=0;i<data.length;i+=4)if(data[i]<100&&data[i+1]<100&&data[i+2]<100)dark++;return dark};
+    return {top:count(88,102),center:count(150,175)};
+  });
+  expect(counts.center).toBeGreaterThan(counts.top+25);
+});
+test('browser back closes preview before asking to leave editor',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'미리보기'}).click();
+  await expect(page.getByRole('dialog',{name:'미리보기'})).toBeVisible();
+  await page.evaluate(()=>history.back());
+  await expect(page.getByRole('dialog',{name:'미리보기'})).toHaveCount(0);
+  await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toHaveCount(0);
+  await page.evaluate(()=>history.back());
+  await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toBeVisible();
+});
 test('mobile toolbar can be folded for more canvas space without losing editing tools',async({page})=>{
   await page.setViewportSize({width:320,height:568});
   await page.goto(studio);
@@ -525,7 +579,7 @@ test('mobile bubble typography edits the canvas and exports a PNG draft',async({
   await page.getByRole('button',{name:/레이어·속성/}).click();
   await page.locator('.web-right textarea').fill('첫 줄\n둘째 줄');
   await page.getByLabel('글꼴').selectOption('monospace');
-  await page.getByLabel('굵기').selectOption('400');
+  await page.locator('.web-typography-controls select').nth(1).selectOption('400');
   await page.getByLabel('줄 간격').selectOption('2');
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   const bubble=page.locator('.web-bubble-content');
@@ -838,6 +892,7 @@ test('illustrated playground card opens the isolated webtoon studio and returns 
   await expect(page.locator('.web-app')).toBeVisible();
   await expect(page.locator('.web-mark')).toHaveCSS('background-image',/home-icon-webtoon(?:-[\w-]+)?\.png/);
   await page.locator('.web-return').click();
+  await page.getByRole('dialog',{name:'편집기를 나가시겠어요?'}).getByRole('button',{name:'나가기'}).click();
   await expect(page).toHaveURL(/\/ai-cleaner\/(?:\?.*)?$/);
   await expect(page.locator('#homeTool')).toBeVisible();
 });
@@ -1762,8 +1817,8 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   await page.goto(studio);
   if(viewport.width<760)await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('button',{name:'▣ 컷'}).click();
-  await page.getByRole('button',{name:'독자 미리보기'}).click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'});
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('img',{name:'원고 1페이지'})).toBeVisible();
   await expect.poll(()=>dialog.getByRole('img',{name:'원고 1페이지'}).evaluate(img=>img.complete&&img.naturalWidth)).toBe(690);
@@ -1781,8 +1836,8 @@ test('reader preview shows first page while later pages render and stops after c
   await page.getByLabel('캔버스 높이').fill('6000');
   await page.getByRole('button',{name:'▣ 컷'}).click();
   await page.evaluate(()=>{const original=HTMLCanvasElement.prototype.toBlob;window.previewBlobCalls=0;HTMLCanvasElement.prototype.toBlob=function(...args){window.previewBlobCalls++;if(window.previewBlobCalls===2){window.releasePreviewBlob=()=>original.apply(this,args);return}return original.apply(this,args)}});
-  await page.getByRole('button',{name:'독자 미리보기'}).click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'});
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog.getByRole('img',{name:'원고 1페이지'})).toBeVisible();
   await expect(dialog.getByRole('status')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>typeof window.releasePreviewBlob)).toBe('function');
@@ -1795,9 +1850,9 @@ test('reader preview switches phone widths and keeps keyboard focus inside',asyn
   await page.setViewportSize({width:1280,height:800});
   await page.goto(studio);
   await page.getByRole('button',{name:'▣ 컷'}).click();
-  const open=page.getByRole('button',{name:'독자 미리보기'});
+  const open=page.getByRole('button',{name:'미리보기'});
   await open.click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'});
+  const dialog=page.getByRole('dialog',{name:'미리보기'});
   const scroll=dialog.getByLabel('원고 미리보기 스크롤');
   await expect(dialog.getByRole('img',{name:'원고 1페이지'})).toBeVisible();
   const size=dialog.getByLabel('독자 화면 너비');
@@ -1824,8 +1879,8 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   if(viewport.width<760)await page.getByRole('button',{name:/레이어·속성/}).click();
   await page.getByLabel('위쪽',{exact:true}).fill('2500');
   if(viewport.width<760)await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  await page.getByRole('button',{name:'독자 미리보기'}).click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'}),next=dialog.getByRole('button',{name:'다음 컷'}),previous=dialog.getByRole('button',{name:'이전 컷'}),scroll=dialog.getByLabel('원고 미리보기 스크롤');
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const dialog=page.getByRole('dialog',{name:'미리보기'}),next=dialog.getByRole('button',{name:'다음 컷'}),previous=dialog.getByRole('button',{name:'이전 컷'}),scroll=dialog.getByLabel('원고 미리보기 스크롤');
   await expect(next).toBeEnabled();
   await expect(previous).toBeDisabled();
   await next.click();
@@ -1844,8 +1899,8 @@ test('reader navigation retains the chosen cut for shared rows and the page end'
   await page.getByLabel('위쪽',{exact:true}).fill('100');
   await page.getByRole('button',{name:'▣ 컷'}).click();
   await page.getByLabel('위쪽',{exact:true}).fill('3900');
-  await page.getByRole('button',{name:'독자 미리보기'}).click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'}),next=dialog.getByRole('button',{name:'다음 컷'}),previous=dialog.getByRole('button',{name:'이전 컷'});
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const dialog=page.getByRole('dialog',{name:'미리보기'}),next=dialog.getByRole('button',{name:'다음 컷'}),previous=dialog.getByRole('button',{name:'이전 컷'});
   await expect(next).toBeEnabled();
   await next.click();
   await expect(dialog.getByText('2 / 3 컷')).toBeVisible();
@@ -1868,8 +1923,8 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   await page.getByLabel('위쪽',{exact:true}).fill('2500');
   const targetId=await page.locator('.web-panel').last().getAttribute('data-element-id');
   if(viewport.width<760)await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  await page.getByRole('button',{name:'독자 미리보기'}).click();
-  const dialog=page.getByRole('dialog',{name:'독자 미리보기'});
+  await page.getByRole('button',{name:'미리보기'}).click();
+  const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog.getByRole('button',{name:'다음 컷'})).toBeEnabled();
   await dialog.getByRole('button',{name:'다음 컷'}).click();
   await dialog.getByRole('button',{name:'이 컷 편집'}).click();
