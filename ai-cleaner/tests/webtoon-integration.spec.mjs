@@ -130,6 +130,12 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const rotate=await page.getByRole('button',{name:'회전 조절'}).boundingBox();
   expect(move&&rotate).toBeTruthy();
   expect(move.x+move.width<=rotate.x||rotate.x+rotate.width<=move.x||move.y+move.height<=rotate.y||rotate.y+rotate.height<=move.y).toBe(true);
+  const element=await page.locator('.web-element.is-selected').boundingBox();
+  const corner=await page.getByRole('button',{name:'크기 조절 nw'}).boundingBox();
+  expect(corner.x+corner.width/2).toBeLessThan(element.x);
+  expect(corner.y+corner.height/2).toBeLessThan(element.y);
+  const colors=await page.getByRole('button',{name:'선택 요소 이동'}).evaluate(button=>({foreground:getComputedStyle(button).color,background:getComputedStyle(button).backgroundColor}));
+  expect(colors).toEqual({foreground:'rgb(255, 255, 255)',background:'rgb(7, 89, 102)'});
 });
 
 test('system and notice bubbles have distinct tailless shapes and survive save',async({page})=>{
