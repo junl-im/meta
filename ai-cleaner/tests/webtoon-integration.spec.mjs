@@ -117,6 +117,21 @@ test('mobile tool switches clear incompatible modes and loading clears the old b
   await expect(page.getByLabel('지우개 영역')).toHaveCount(0);
 });
 
+for(const width of [1280,390])test(`compact fields and separate move/rotate controls at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.goto(studio);
+  if(width<760)await page.getByRole('button',{name:'도구',exact:true}).click();
+  const section=page.locator('.web-side:not(.web-right) .web-section').first();
+  const episode=section.getByLabel('회차');
+  const sectionBox=await section.boundingBox(),episodeBox=await episode.boundingBox();
+  expect(episodeBox.width).toBeLessThan(sectionBox.width*.65);
+  await page.getByRole('button',{name:'◯ 말풍선'}).click();
+  const move=await page.getByRole('button',{name:'선택 요소 이동'}).boundingBox();
+  const rotate=await page.getByRole('button',{name:'회전 조절'}).boundingBox();
+  expect(move&&rotate).toBeTruthy();
+  expect(move.x+move.width<=rotate.x||rotate.x+rotate.width<=move.x||move.y+move.height<=rotate.y||rotate.y+rotate.height<=move.y).toBe(true);
+});
+
 test('system and notice bubbles have distinct tailless shapes and survive save',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
