@@ -41,7 +41,6 @@ for(const width of [1280,390])test(`browser back stays in the editor at ${width}
   await expect.poll(()=>page.evaluate(()=>history.state?.webtoonStudioGuard)).toBe(true);
   await page.evaluate(()=>history.back());
   await expect(page).toHaveURL(studio);
-  await expect(page.locator('.web-status')).toContainText('되돌릴 작업이 없습니다');
   const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();

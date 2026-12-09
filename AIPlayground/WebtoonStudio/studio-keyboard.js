@@ -8,8 +8,8 @@ document.addEventListener('keydown', event => {
   const app = document.querySelector('.web-app');
   if (!app) return;
   let label;
-  if (key === 's') label = '.wtoon 저장';
-  else if (key === 'o') label = '.wtoon 열기';
+  if (key === 's') label = '저장';
+  else if (key === 'o') label = '불러오기';
   else if (key === 'z') label = event.shiftKey ? '↷ 다시' : '↶ 되돌리기';
   else if (key === 'y') label = '↷ 다시';
   else return;
