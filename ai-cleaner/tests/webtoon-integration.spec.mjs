@@ -17,6 +17,24 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('mobile panel context menu uploads into the long-pressed panel',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 2컷'}).click();
+  await expect(page.locator('.web-panel')).toHaveCount(2);
+  await page.locator('.web-panel').first().click();
+  await page.locator('.web-panel').last().dispatchEvent('contextmenu',{button:2,clientX:180,clientY:380});
+  await expect(page.getByRole('menuitem',{name:'이 컷에 이미지 등록'})).toBeVisible();
+  const chooser=page.waitForEvent('filechooser');
+  await page.getByRole('menuitem',{name:'이 컷에 이미지 등록'}).click();
+  const fileChooser=await chooser;
+  const icon=fs.readFileSync(new URL('../assets/music-play.png',import.meta.url));
+  await fileChooser.setFiles({name:'mobile-panel.png',mimeType:'image/png',buffer:icon});
+  await expect(page.locator('.web-panel')).toHaveCount(2);
+  await expect(page.locator('.web-panel').last().locator('img')).toHaveCount(1);
+  await expect(page.locator('.web-panel').first().locator('img')).toHaveCount(0);
+});
 test('mobile toolbar can be folded for more canvas space without losing editing tools',async({page})=>{
   await page.setViewportSize({width:320,height:568});
   await page.goto(studio);
