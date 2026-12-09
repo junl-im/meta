@@ -74,7 +74,7 @@ test('preview centers speech text as the editor does',async({page})=>{
     const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
     const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
     const count=(top,bottom)=>{let dark=0;const data=ctx.getImageData(75,top,165,bottom-top).data;for(let i=0;i<data.length;i+=4)if(data[i]<100&&data[i+1]<100&&data[i+2]<100)dark++;return dark};
-    return {top:count(88,102),center:count(150,175)};
+    return {top:count(120,140),center:count(150,175)};
   });
   expect(counts.center).toBeGreaterThan(counts.top+25);
 });
