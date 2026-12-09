@@ -684,6 +684,9 @@ test('copying an illustrated panel preserves its image and undo history',async({
   const icon=fs.readFileSync(new URL('../assets/music-play.png',import.meta.url));
   await page.locator('input[type=file][accept="image/*"]').setInputFiles({name:'art.png',mimeType:'image/png',buffer:icon});
   await expect(page.locator('.web-panel img')).toHaveCount(1);
+  // Image rendering can precede the selection state and its shortcut handler.
+  await expect(page.locator('.web-panel.is-selected')).toHaveCount(1);
+  await expect(page.getByText('이미지 1장을 원본 전체가 보이게 새 컷에 배치했습니다.')).toBeVisible();
   await page.keyboard.press('Control+c');
   await page.keyboard.press('Control+v');
   await expect(page.locator('.web-panel img')).toHaveCount(2);
