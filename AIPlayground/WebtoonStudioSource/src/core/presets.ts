@@ -60,6 +60,8 @@ export const BUBBLE_PRESETS: BubblePreset[] = [
   { id: 'shout', label: '외침', detail: '강조형', fill: '#fff6ca', stroke: '#b63b2d', strokeWidth: 4, strokeOpacity: 1, fillOpacity: 1 },
   { id: 'whisper', label: '속삭임', detail: '얇고 흐린 선', fill: '#ffffff', stroke: '#626b79', strokeWidth: 2, strokeOpacity: 0.72, fillOpacity: 0.92 },
   { id: 'narration', label: '내레이션', detail: '각진 자막 상자', fill: '#fff9e8', stroke: '#151923', strokeWidth: 2, strokeOpacity: 1, fillOpacity: 1 },
+  { id: 'system', label: '시스템 창', detail: '창 머리줄이 있는 안내 상자', fill: '#edf5ff', stroke: '#284f74', strokeWidth: 3, strokeOpacity: 1, fillOpacity: 1 },
+  { id: 'notice', label: '알림 창', detail: '짧은 공지형 상자', fill: '#fff6dc', stroke: '#856630', strokeWidth: 2, strokeOpacity: 1, fillOpacity: 1 },
 ]
 
 export function createBubbleFromPreset(kind: BubbleKind, project: ProjectV4, id: string): BubbleElement {

@@ -4,7 +4,7 @@ export interface UserStyle { name:string; type:'panel'|'bubble'|'text'; appearan
 const common = ['fill','stroke','strokeWidth','strokeOpacity','fillOpacity']
 const text = ['fontSize','fontWeight','fontFamily','color','align','textEffect']
 const keys = {panel:[...common,'shape','clipPoints'],bubble:[...common,...text,'kind'],text}
-const enums:Record<string,string[]> = {shape:['rect','rounded','ellipse','slant-left','slant-right','trapezoid','diamond','hexagon','polygon'],kind:['speech','thought','shout','whisper','narration','cloud','burst','tremble','radio','rounded'],align:['left','center','right']}
+const enums:Record<string,string[]> = {shape:['rect','rounded','ellipse','slant-left','slant-right','trapezoid','diamond','hexagon','polygon'],kind:['speech','thought','shout','whisper','narration','cloud','burst','tremble','radio','rounded','system','notice'],align:['left','center','right']}
 const ranges:Record<string,[number,number]> = {fontSize:[1,512],strokeWidth:[0,100],strokeOpacity:[0,1],fillOpacity:[0,1],outlineWidth:[0,12],shadowSize:[0,24],letterSpacing:[-3,16],lineHeight:[.8,2.5],slant:[-20,20]}
 function clean(key:string,value:unknown):unknown {
   if(ranges[key]) {const [min,max]=ranges[key];return typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max?value:undefined}

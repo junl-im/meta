@@ -1,4 +1,5 @@
-import type {BubbleElement} from './types.js'
+import type {BubbleElement,BubbleKind} from './types.js'
+export const bubbleHasTail=(kind:BubbleKind)=>!['narration','system','notice'].includes(kind)
 export function bubbleTail(e:BubbleElement){
   const tx=e.tailX??e.w*.65,ty=e.tailY??e.h+35,dx=tx-e.w/2,dy=ty-e.h/2,length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length
   const radius=1/Math.sqrt((ux/(e.w/2))**2+(uy/(e.h/2))**2||1),ax=e.w/2+ux*radius*.7,ay=e.h/2+uy*radius*.7

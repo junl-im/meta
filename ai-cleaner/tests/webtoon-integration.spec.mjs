@@ -89,6 +89,53 @@ test('browser back closes preview before asking to leave editor',async({page})=>
   await page.evaluate(()=>history.back());
   await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toBeVisible();
 });
+test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await expect(page.getByLabel('펜 그리기 영역')).toBeVisible();
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷'}).click();
+  await expect(page.getByLabel('펜 그리기 영역')).toHaveCount(0);
+  await page.getByRole('button',{name:'여러 개 선택'}).first().click();
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  await expect(page.getByRole('button',{name:'선택 마침'})).toHaveCount(0);
+  await expect(page.getByLabel('지우개 영역')).toBeVisible();
+  const project={schemaVersion:4,title:'다시 불러온 원고',episode:'1화',canvas:{width:900,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[],assets:[],settings:{snap:true,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await expect(page.getByLabel('지우개 영역')).toHaveCount(0);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await expect(page.getByLabel('작품명')).toHaveValue('다시 불러온 원고');
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'새 원고'}).click();
+  await expect(page.getByLabel('지우개 영역')).toHaveCount(0);
+});
+
+test('system and notice bubbles have distinct tailless shapes and survive save',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'시스템 창'}).click();
+  await expect(page.locator('.web-bubble')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'말풍선 꼬리 이동'})).toHaveCount(0);
+  const systemArt=await page.locator('.web-bubble-canvas').evaluate(canvas=>canvas.toDataURL());
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'알림 창'}).click();
+  expect(await page.locator('.web-bubble-canvas').evaluate(canvas=>canvas.toDataURL())).not.toBe(systemArt);
+  await expect(page.locator('.web-bubble')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'말풍선 꼬리 이동'})).toHaveCount(0);
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'저장',exact:true}).click();
+  const file=fs.readFileSync(await (await download).path());
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'shapes.wtoon',mimeType:'application/octet-stream',buffer:file});
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  await page.locator('.web-bubble').click();
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  await expect(page.getByRole('combobox',{name:'말풍선 유형'})).toHaveValue('notice');
+});
 test('mobile toolbar can be folded for more canvas space without losing editing tools',async({page})=>{
   await page.setViewportSize({width:320,height:568});
   await page.goto(studio);
@@ -590,7 +637,7 @@ test('web editor reorders layers and keeps rotation, image filter and text align
   await expect(page.locator('.web-text-content')).toHaveCSS('font-weight','900');
   expect(await page.locator('.web-text-content').evaluate(node=>node.style.lineHeight)).toBe('1.8');
   const savePromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await savePromise;
   const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'styles.wtoon',mimeType:'application/octet-stream',buffer:bytes});
@@ -643,7 +690,7 @@ test('text effect presets survive save and change the PNG artwork',async({page})
   await page.getByRole('combobox',{name:'글자 효과'}).selectOption('ink');
   await expect(page.locator('.web-text-content')).toHaveCSS('-webkit-text-stroke-color','rgb(17, 17, 17)');
   const savedDownload=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await (await savedDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'effects.wtoon',mimeType:'application/octet-stream',buffer:saved});
   await page.locator('.web-text').click();
@@ -823,13 +870,13 @@ test('mobile rotation handle turns a bubble and undo restores its angle',async({
   await expect(page.getByLabel('회전 각도')).toHaveValue('0');
 });
 
-test('all ten bubble kinds draw distinct outlines in the editor',async({page})=>{
+test('all twelve bubble kinds draw distinct outlines in the editor',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto(studio);
   const thumbnails=await page.locator('.web-bubble-types canvas').evaluateAll(nodes=>nodes.map(canvas=>canvas.toDataURL()));
-  expect(new Set(thumbnails).size).toBe(10);
+  expect(new Set(thumbnails).size).toBe(12);
   await page.getByRole('button',{name:'◯ 말풍선'}).click();
-  const kinds=['speech','thought','shout','whisper','narration','cloud','burst','tremble','radio','rounded'];
+  const kinds=['speech','thought','shout','whisper','narration','cloud','burst','tremble','radio','rounded','system','notice'];
   const images=[];
   for(const kind of kinds){
     await page.getByLabel('말풍선 유형').selectOption(kind);
@@ -897,7 +944,7 @@ test('bubble tail width and bend survive save and change preview and PNG',async(
   const changed=await (await changedDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   expect(firstPngFromZip(changed).equals(firstPngFromZip(baseline))).toBe(false);
   const savedDownload=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await (await savedDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tail-shape.wtoon',mimeType:'application/octet-stream',buffer:saved});
   await page.locator('.web-bubble').click();
@@ -948,7 +995,7 @@ test('webtoon studio edits, saves and exports on a narrow mobile screen',async({
   await page.getByRole('button',{name:/레이어·속성/}).click();
   await page.locator('.web-right textarea').fill('웹툰 편집 검사');
   const savePromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await savePromise;
   expect(saved.suggestedFilename()).toMatch(/\.wtoon$/);
   const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
@@ -984,7 +1031,7 @@ test('webtoon draft and imported panel image survive reload and file round trip'
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   await expect(page.locator('.web-panel img')).toHaveCount(1);
   const downloadPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await downloadPromise;
   const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   expect(bytes.includes(Buffer.from('project.json'))).toBe(true);
@@ -1045,7 +1092,7 @@ test('bubble tail moves by touch-sized handle and coordinates survive save and r
   await expect(tailX).not.toHaveValue('210');
   await tailX.fill('130');await tailY.fill('190');
   const savePromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await savePromise;
   const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tail.wtoon',mimeType:'application/octet-stream',buffer:bytes});
@@ -1273,7 +1320,7 @@ test('panel image flip is editable and survives file round trip',async({page})=>
   await expect(flip).toBeVisible();
   await flip.click();
   await expect(flip).toHaveAttribute('aria-pressed','true');
-  const download=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await download;const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'flipped.wtoon',mimeType:'application/octet-stream',buffer:bytes});
   await page.locator('.web-layers button').first().click();
@@ -1363,6 +1410,25 @@ test('pen draws with a real emulated phone touch gesture',async({browser})=>{
 });
 
 
+test('eraser removes imported panel artwork and frame in editor and PNG',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  const image=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=20;c.height=20;const ctx=c.getContext('2d');ctx.fillStyle='#1256ea';ctx.fillRect(0,0,20,20);return c.toDataURL('image/png')});
+  const project={schemaVersion:4,title:'이미지 지우개',episode:'1화',canvas:{width:690,height:600,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'picture',type:'panel',x:100,y:100,w:240,h:180,z:1,image,fill:'#1256ea',stroke:'#111111',strokeWidth:6}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'erase-image.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  await expect(page.getByLabel('지우기 대상')).toHaveValue('all');
+  const surface=await page.getByLabel('지우개 영역').boundingBox(),scale=surface.width/690;
+  await page.mouse.move(surface.x+90*scale,surface.y+170*scale);
+  await page.mouse.down();await page.mouse.move(surface.x+300*scale,surface.y+170*scale,{steps:10});await page.mouse.up();
+  await expect(page.locator('[data-element-id="picture"] .web-erased-artwork')).toHaveCount(1);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안 ZIP'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixels=await page.evaluate(async data=>{const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);return [[100,170],[200,170],[200,125]].map(([x,y])=>[...ctx.getImageData(x,y,1,1).data])},png.toString('base64'));
+  expect(pixels[0][0]).toBeGreaterThan(230);
+  expect(pixels[1][0]).toBeGreaterThan(230);
+  expect(pixels[2][2]).toBeGreaterThan(180);
+});
 test('PC erasure and restore records mask only their own layer in editor and PNG',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const project={schemaVersion:4,title:'마스크 검사',episode:'1화',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[
@@ -1402,7 +1468,7 @@ test('PC masked bubble and drawing retain controls and survive a project file ro
   await page.locator('[data-element-id="bubble"]').click();
   await expect(page.getByRole('button',{name:'말풍선 꼬리 이동'})).toBeVisible();
   await expect(page.getByRole('button',{name:'크기 조절 se'})).toBeVisible();
-  const save=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();const bytes=fs.readFileSync(await (await save).path());
+  const save=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await save).path());
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'again.wtoon',mimeType:'application/octet-stream',buffer:bytes});
   await expect(page.locator('.web-erased-artwork')).toHaveCount(2);
   await page.locator('[data-element-id="bubble"]').click();await expect(page.getByRole('button',{name:'말풍선 꼬리 이동'})).toBeVisible();
@@ -1463,7 +1529,7 @@ test('soft eraser and restore brush preserve a panel through PNG and file round 
   const restored=await pixel();expect(restored[0]).toBeGreaterThan(200);expect(restored[1]).toBeLessThan(erased[1]-50);
   await page.getByRole('button',{name:'↶ 되돌리기'}).click();const undone=await pixel();expect(undone[1]).toBeGreaterThan(100);
   await page.getByRole('button',{name:'↷ 다시'}).click();
-  const save=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();const bytes=fs.readFileSync(await (await save).path());
+  const save=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await save).path());
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'restore.wtoon',mimeType:'application/octet-stream',buffer:bytes});
   const reopened=await pixel();expect(reopened[1]).toBeLessThan(erased[1]-50);
 });
@@ -1494,7 +1560,7 @@ test('PC brush opacity survives web preview, PNG and project round trip',async({
   const shade=await page.evaluate(async data=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(200,125,1,1).data[0]},png.toString('base64'));expect(shade).toBeGreaterThan(165);expect(shade).toBeLessThan(220);
   await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('watercolor');await expect(page.getByLabel('선 불투명도')).toHaveValue('0.25');
   await page.getByLabel('선 브러시 종류').selectOption('pencil');await page.getByLabel('선 불투명도').fill('0.5');
-  const save=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();const bytes=fs.readFileSync(await (await save).path());
+  const save=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await save).path());
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'brush.wtoon',mimeType:'application/octet-stream',buffer:bytes});
   await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('pencil');await expect(page.getByLabel('선 불투명도')).toHaveValue('0.5');
 });
@@ -1524,7 +1590,7 @@ test('PC polygon panels clip artwork consistently in editor and PNG and survive 
   await verify();await panel.click({position:{x:100,y:70}});await expect(page.getByLabel('컷 모양')).toHaveValue('slant-left');
   await page.getByLabel('컷 모양').selectOption('diamond');await verify();
   await page.getByLabel('컷 모양').selectOption('polygon');await page.getByLabel('컷 다각형 꼭짓점').fill('50,0 100,100 0,100');await page.getByLabel('컷 다각형 꼭짓점').blur();await verify();
-  const save=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();const bytes=fs.readFileSync(await (await save).path());
+  const save=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await save).path());
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'polygon.wtoon',mimeType:'application/octet-stream',buffer:bytes});
   await panel.click({position:{x:100,y:70}});await expect(page.getByLabel('컷 모양')).toHaveValue('polygon');await expect(page.getByLabel('컷 다각형 꼭짓점')).toHaveValue('50,0 100,100 0,100');await verify();
 });
@@ -1599,7 +1665,7 @@ test('opening a slow file never overwrites edits made during loading',async({pag
 
 test('oversized declared ZIP entry is rejected while keeping the current draft',async({page})=>{
  await page.setViewportSize({width:1280,height:800});await page.goto(studio);await page.getByRole('textbox',{name:'작품명'}).fill('안전하게 유지');
- const saved=page.waitForEvent('download');await page.getByRole('button',{name:'.wtoon 저장'}).click();const bytes=fs.readFileSync(await (await saved).path());
+ const saved=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await saved).path());
  const central=bytes.indexOf(Buffer.from([0x50,0x4b,0x01,0x02]));expect(central).toBeGreaterThan(0);bytes.writeUInt32LE(301*1024*1024,central+24);
  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'large.wtoon',mimeType:'application/octet-stream',buffer:bytes});
  await expect(page.locator('.web-status')).toContainText('압축을 푼 작품이 300MB를 넘습니다');
@@ -1645,7 +1711,7 @@ test('saving keeps the starting title and episode when edits happen during packa
     crypto.subtle.digest=async(...args)=>{crypto.subtle.digest=original;await new Promise(resolve=>{window.releaseDigest=resolve});return original(...args)};
   });
   const download=page.waitForEvent('download');
-  await page.getByRole('button',{name:'.wtoon 저장'}).click();
+  await page.getByRole('button',{name:'저장',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>typeof window.releaseDigest)).toBe('function');
   await page.getByLabel('작품명').fill('바뀐 제목');
   await page.getByLabel('회차').fill('2화');
@@ -1670,13 +1736,13 @@ test('slow image import cannot overwrite a newer image in the same panel',async(
   await expect(page.locator('.web-panel img')).toHaveCount(1);
   const newer=await page.locator('.web-panel img').getAttribute('src');
   await expect(page.getByRole('button',{name:'새 원고'})).toBeDisabled();
-  await expect(page.getByRole('button',{name:'.wtoon 저장'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'저장',exact:true})).toBeDisabled();
   await page.evaluate(()=>window.releaseImageRead());
   await expect(page.getByText('이미지를 읽는 동안 컷이 바뀌어 기존 이미지를 유지했습니다.')).toBeVisible();
   await expect(page.locator('.web-panel img')).toHaveAttribute('src',newer);
   await expect(page.locator('.web-assets button')).toHaveCount(1);
   await expect(page.getByRole('button',{name:'새 원고'})).toBeEnabled();
-  await expect(page.getByRole('button',{name:'.wtoon 저장'})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'저장',exact:true})).toBeEnabled();
 });
 test('multiple selected elements copy and cut together with relative positions and undo',async({page})=>{
   await page.setViewportSize({width:1280,height:800});

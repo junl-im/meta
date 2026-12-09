@@ -1,5 +1,5 @@
 export type ElementType = 'panel' | 'bubble' | 'text' | 'drawing' | 'scene'
-export type BubbleKind = 'speech' | 'thought' | 'shout' | 'whisper' | 'narration' | 'cloud' | 'burst' | 'tremble' | 'radio' | 'rounded'
+export type BubbleKind = 'speech' | 'thought' | 'shout' | 'whisper' | 'narration' | 'cloud' | 'burst' | 'tremble' | 'radio' | 'rounded' | 'system' | 'notice'
 export type PanelShape = 'rect' | 'rounded' | 'ellipse' | 'slant-left' | 'slant-right' | 'trapezoid' | 'diamond' | 'hexagon' | 'polygon'
 export interface TextEffect { preset?:string; outlineColor?:string; outlineWidth?:number; shadowColor?:string; shadowSize?:number; glow?:boolean; letterSpacing?:number; lineHeight?:number; slant?:number; gradient?:string }
 

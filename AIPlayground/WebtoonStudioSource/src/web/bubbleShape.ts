@@ -1,4 +1,5 @@
 import type {BubbleElement} from '@core/types'
+import {bubbleHasTail} from '@core/bubbleTail'
 import {bubbleTailPoint} from './bubbleGeometry'
 
 function curvedTail(ctx:CanvasRenderingContext2D,from:Point,to:Point,curve:number){
@@ -91,8 +92,14 @@ export function drawBubbleShape(ctx:CanvasRenderingContext2D,e:BubbleElement,tai
     const points=e.kind==='cloud'?cloudPoints(w,h,11,.13):e.kind==='tremble'?cloudPoints(w,h,23,.06):burstPoints(w,h,e.kind==='shout'?9:14,e.kind==='shout'?.19:.3)
     outlinedTail(ctx,e,points,tail,e.kind==='cloud'||e.kind==='tremble'?14:18)
   }else if(e.kind==='radio')radio(ctx,e,tail)
-  else rounded(ctx,e,e.kind==='narration'?5:e.kind==='rounded'?h/2:e.kind==='whisper'?Math.min(26,h/2):Math.min(38,h/2),e.kind==='narration'?undefined:tail)
+  else rounded(ctx,e,e.kind==='system'?10:e.kind==='notice'?8:e.kind==='narration'?5:e.kind==='rounded'?h/2:e.kind==='whisper'?Math.min(26,h/2):Math.min(38,h/2),bubbleHasTail(e.kind)?tail:undefined)
   ctx.fill();ctx.globalAlpha=e.strokeOpacity??(e.kind==='whisper'?.65:1)
   if(e.kind==='whisper')ctx.setLineDash([7,5])
-  ctx.stroke();ctx.restore()
+  ctx.stroke()
+  if(e.kind==='system'){
+    ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(10,Math.min(18,h*.18));ctx.lineTo(w-10,Math.min(18,h*.18));ctx.stroke()
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(18+i*12,10,2.5,0,Math.PI*2);ctx.fillStyle=e.stroke||'#263b47';ctx.fill()}
+  }
+  if(e.kind==='notice'){ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(10,h-12);ctx.lineTo(w-10,h-12);ctx.stroke()}
+  ctx.restore()
 }
