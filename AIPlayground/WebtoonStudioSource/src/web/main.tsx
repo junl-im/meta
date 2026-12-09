@@ -102,7 +102,9 @@ function WebApp(){
       if(readerOpenRef.current){setReaderProject(null);return}
       if(menuOpenRef.current){setMenu(null);return}
       if(exitOpenRef.current){setExitConfirm(false);return}
-      requestExit()
+      const previous=past.current.pop()
+      if(previous){future.current.push(current.current);setProject(previous);setStatus('편집기 안에서 한 단계 되돌렸습니다.')}
+      else setStatus('되돌릴 작업이 없습니다. 편집기를 나가려면 AI놀이터 버튼을 누르세요.')
     }
     window.addEventListener('popstate',onPop)
     return()=>window.removeEventListener('popstate',onPop)

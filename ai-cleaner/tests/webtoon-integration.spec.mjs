@@ -35,15 +35,14 @@ test('mobile panel context menu uploads into the long-pressed panel',async({page
   await expect(page.locator('.web-panel').last().locator('img')).toHaveCount(1);
   await expect(page.locator('.web-panel').first().locator('img')).toHaveCount(0);
 });
-for(const width of [1280,390])test(`editor exit confirmation protects ${width}px navigation`,async({page})=>{
+for(const width of [1280,390])test(`browser back stays in the editor at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:844});
   await page.goto(studio);
   await expect.poll(()=>page.evaluate(()=>history.state?.webtoonStudioGuard)).toBe(true);
   await page.evaluate(()=>history.back());
+  await expect(page).toHaveURL(studio);
+  await expect(page.locator('.web-status')).toContainText('되돌릴 작업이 없습니다');
   const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
-  await expect(confirm).toBeVisible();
-  await expect(confirm.getByRole('button',{name:'계속 편집'})).toBeFocused();
-  await page.keyboard.press('Escape');
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();
   await page.getByRole('link',{name:'✦ AI놀이터'}).click();
@@ -53,14 +52,18 @@ for(const width of [1280,390])test(`editor exit confirmation protects ${width}px
   await expect(page).toHaveURL(studio);
 });
 
-test('confirming browser back returns to the previous playground page',async({page})=>{
+test('browser back undoes an edit without returning to the playground',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(playground);
   await page.locator('.homeWorldGrid a[href="../AIPlayground/WebtoonStudio/"]').click();
   await expect.poll(()=>page.evaluate(()=>history.state?.webtoonStudioGuard)).toBe(true);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷'}).click();
+  await expect(page.locator('.web-panel')).toHaveCount(1);
   await page.evaluate(()=>history.back());
-  await page.getByRole('dialog',{name:'편집기를 나가시겠어요?'}).getByRole('button',{name:'나가기'}).click();
-  await expect(page).toHaveURL(/\/ai-cleaner\/(?:\?.*)?$/);
+  await expect(page).toHaveURL(studio);
+  await expect(page.locator('.web-panel')).toHaveCount(0);
+  await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toHaveCount(0);
 });
 test('preview centers speech text as the editor does',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
@@ -78,7 +81,7 @@ test('preview centers speech text as the editor does',async({page})=>{
   });
   expect(counts.center).toBeGreaterThan(counts.top+25);
 });
-test('browser back closes preview before asking to leave editor',async({page})=>{
+test('browser back closes preview and stays in the editor',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
   await page.getByRole('button',{name:'미리보기'}).click();
@@ -87,7 +90,8 @@ test('browser back closes preview before asking to leave editor',async({page})=>
   await expect(page.getByRole('dialog',{name:'미리보기'})).toHaveCount(0);
   await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toHaveCount(0);
   await page.evaluate(()=>history.back());
-  await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toBeVisible();
+  await expect(page).toHaveURL(studio);
+  await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toHaveCount(0);
 });
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
