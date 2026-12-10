@@ -26,6 +26,5 @@ export function ErasedArtwork({element,zoom,children}:{element:EditorElement;zoo
     paintErasures(ctx,element,pixelScale)
     return{left,top,width,height,url:canvas.toDataURL()}
   },[element.erasures,element.w,element.h,element.type,element.type==='bubble'?element.tailX:0,element.type==='bubble'?element.tailY:0,zoom])
-  if(!mask)return <>{children}</>
-  return <div className="web-erased-artwork" style={{position:'absolute',pointerEvents:'none',left:mask.left*zoom,top:mask.top*zoom,width:mask.width*zoom,height:mask.height*zoom,maskImage:`url(${mask.url})`,maskSize:'100% 100%',maskRepeat:'no-repeat',WebkitMaskImage:`url(${mask.url})`,WebkitMaskSize:'100% 100%',WebkitMaskRepeat:'no-repeat'}}><div style={{position:'absolute',pointerEvents:'auto',left:-mask.left*zoom,top:-mask.top*zoom,width:element.w*zoom,height:element.h*zoom}}>{children}</div></div>
+  return <div className="web-artwork-layer" style={{opacity:element.layerOpacity??1}}>{!mask?children:<div className="web-erased-artwork" style={{position:'absolute',pointerEvents:'none',left:mask.left*zoom,top:mask.top*zoom,width:mask.width*zoom,height:mask.height*zoom,maskImage:`url(${mask.url})`,maskSize:'100% 100%',maskRepeat:'no-repeat',WebkitMaskImage:`url(${mask.url})`,WebkitMaskSize:'100% 100%',WebkitMaskRepeat:'no-repeat'}}><div style={{position:'absolute',pointerEvents:'auto',left:-mask.left*zoom,top:-mask.top*zoom,width:element.w*zoom,height:element.h*zoom}}>{children}</div></div>}</div>
 }

@@ -1558,6 +1558,20 @@ test('bubble defaults agree across styles and custom outline survives a kind cha
   await page.locator('.web-bubble').click();
   await expect(page.getByLabel('말풍선 선 색')).toHaveValue('#bb2255');
 });
+test('layer opacity matches the editor, PNG and restored manuscript',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.getByLabel('말풍선 배경').fill('#000000');
+  await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.5');
+  await expect(page.locator('.web-bubble.is-selected .web-artwork-layer')).toHaveCSS('opacity','0.5');
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixel=await page.evaluate(async data=>{const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [...ctx.getImageData(205,165,1,1).data]},png.toString('base64'));
+  expect(pixel[0]).toBeGreaterThan(100);expect(pixel[0]).toBeLessThan(155);
+  await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
+  await page.reload();await page.locator('.web-bubble').click();
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveValue('0.5');
+});
 test('ink brush is available alongside existing pens',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();

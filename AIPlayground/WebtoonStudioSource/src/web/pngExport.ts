@@ -68,18 +68,20 @@ export async function* renderDraftPages(project:ProjectV4,signal?:AbortSignal,tr
   const exportHeight=trimEmpty&&elements.length?Math.min(project.canvas.height,Math.max(1,Math.ceil(Math.max(...elements.map(item=>item.bottom))+20))):project.canvas.height
   let part=0
   for(let start=0;start<exportHeight;start+=sourceHeight){if(signal?.aborted)return;const end=Math.min(exportHeight,start+sourceHeight),canvas=document.createElement('canvas');canvas.width=690;canvas.height=Math.ceil((end-start)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('브라우저 캔버스를 사용할 수 없습니다.');ctx.fillStyle=project.canvas.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,0,-start*scale);for(const item of elements){if(item.bottom<start||item.top>end)continue;const e=item.element
-    if(!e.erasures?.length){drawElement(ctx,e,images);continue}
+    if(!e.erasures?.length&&(e.layerOpacity??1)>=1){drawElement(ctx,e,images);continue}
     // Render this element separately so erasing never affects the background or another layer.
     const isolated=document.createElement('canvas');isolated.width=canvas.width;isolated.height=canvas.height
     const artwork=isolated.getContext('2d');if(!artwork)throw Error('지우개 효과를 적용하지 못했습니다.')
     artwork.setTransform(scale,0,0,scale,0,-start*scale);drawElement(artwork,e,images)
-    const mask=document.createElement('canvas');mask.width=canvas.width;mask.height=canvas.height
-    const maskCtx=mask.getContext('2d');if(!maskCtx)throw Error('지우개 효과를 적용하지 못했습니다.')
-    maskCtx.fillStyle='#fff';maskCtx.fillRect(0,0,mask.width,mask.height)
-    maskCtx.setTransform(scale,0,0,scale,0,-start*scale);maskCtx.translate(e.x+e.w/2,e.y+e.h/2);maskCtx.rotate((e.rotation||0)*Math.PI/180);maskCtx.translate(-e.w/2,-e.h/2)
-    paintErasures(maskCtx,e,scale)
-    artwork.setTransform(1,0,0,1,0,0);artwork.globalCompositeOperation='destination-in';artwork.drawImage(mask,0,0)
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(isolated,0,0);ctx.restore()
+    if(e.erasures?.length){
+      const mask=document.createElement('canvas');mask.width=canvas.width;mask.height=canvas.height
+      const maskCtx=mask.getContext('2d');if(!maskCtx)throw Error('지우개 효과를 적용하지 못했습니다.')
+      maskCtx.fillStyle='#fff';maskCtx.fillRect(0,0,mask.width,mask.height)
+      maskCtx.setTransform(scale,0,0,scale,0,-start*scale);maskCtx.translate(e.x+e.w/2,e.y+e.h/2);maskCtx.rotate((e.rotation||0)*Math.PI/180);maskCtx.translate(-e.w/2,-e.h/2)
+      paintErasures(maskCtx,e,scale)
+      artwork.setTransform(1,0,0,1,0,0);artwork.globalCompositeOperation='destination-in';artwork.drawImage(mask,0,0)
+    }
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=e.layerOpacity??1;ctx.drawImage(isolated,0,0);ctx.restore()
   }const bytes=await canvasBlob(canvas);if(signal?.aborted)return;yield {name:`${String(++part).padStart(3,'0')}.png`,bytes}}
 }
 

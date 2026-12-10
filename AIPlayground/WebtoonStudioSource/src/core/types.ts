@@ -35,6 +35,7 @@ export interface BaseElement {
   name?: string
   visible?: boolean
   locked?: boolean
+  layerOpacity?: number
   rotation?: number
   erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
   groupId?: string
