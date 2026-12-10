@@ -1084,6 +1084,34 @@ test('webtoon draft and imported panel image survive reload and file round trip'
   expect(errors).toEqual([]);
 });
 
+test('mobile cut image action and recovery history keep an earlier manuscript',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷'}).click();
+  const choose=page.waitForEvent('filechooser');
+  await page.getByRole('button',{name:'▧ 이미지 넣기'}).click();
+  await (await choose).setFiles({name:'panel.png',mimeType:'image/png',buffer:fs.readFileSync(new URL('../assets/music-play.png',import.meta.url))});
+  await expect(page.locator('.web-panel img')).toHaveCount(1);
+  await expect(page.locator('.web-save-indicator')).toHaveText('자동 저장됨');
+  await page.getByRole('button',{name:'복구 기록'}).click();
+  const recovery=page.getByRole('dialog',{name:'복구 기록'});
+  await recovery.getByRole('button',{name:'현재 원고 복구본 저장'}).click();
+  await expect(recovery.getByRole('button',{name:'이 버전 복원'})).toHaveCount(1);
+  await recovery.getByRole('button',{name:'미리보기'}).click();
+  await expect(page.getByRole('dialog',{name:'미리보기'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'미리보기'}).getByRole('button',{name:'이 컷 편집'})).toHaveCount(0);
+  await page.getByRole('dialog',{name:'미리보기'}).getByRole('button',{name:'편집으로 돌아가기'}).click();
+  await recovery.getByRole('button',{name:'닫기'}).click();
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('textbox',{name:'작품명'}).fill('두 번째 원고');
+  await expect(page.locator('.web-save-indicator')).toHaveText('자동 저장됨');
+  await page.getByRole('button',{name:'복구 기록'}).click();
+  await page.getByRole('dialog',{name:'복구 기록'}).getByRole('button',{name:'이 버전 복원'}).click();
+  await expect(page.getByRole('textbox',{name:'작품명'})).toHaveValue('새 웹툰');
+  await expect(page.locator('.web-panel img')).toHaveCount(1);
+});
+
 test('webtoon edit history, layer visibility and damaged-file handling work without losing the draft',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.setViewportSize({width:390,height:844});

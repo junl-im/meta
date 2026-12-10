@@ -243,3 +243,26 @@
 .web-align-controls button{padding:6px 8px}
 .web-danger{width:auto;justify-self:start}
 @media(max-width:760px){.web-layer-select-mode{width:auto;display:inline-flex;margin-bottom:9px}}
+.web-recovery-open{white-space:nowrap}
+.web-save-indicator{flex:none;padding:3px 8px;border-radius:999px;background:#e3f5eb;color:#167052;font-size:11px;white-space:nowrap}
+.web-save-indicator[data-state=saving]{background:#fff4d9;color:#82620f}
+.web-save-indicator[data-state=error]{background:#ffe6e5;color:#a83232}
+.web-status>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.web-recovery-overlay{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:#102a35c9}
+.web-recovery-dialog{width:min(100%,560px);max-height:min(86dvh,720px);display:flex;flex-direction:column;gap:14px;overflow:auto;padding:22px;border:1px solid #cbdfe2;border-radius:18px;background:#fafdfe;box-shadow:0 20px 65px #091d2670}
+.web-recovery-dialog header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.web-recovery-dialog header div{display:grid;gap:3px}
+.web-recovery-dialog header strong{font-size:20px;color:#203c46}
+.web-recovery-dialog header small,.web-recovery-list small{font-size:12px;color:#617d85}
+.web-recovery-dialog header button{flex:none}
+.web-recovery-snapshot{align-self:start;background:#e4f5f2;border-color:#9ccbc7;font-weight:750}
+.web-recovery-list{display:grid;gap:9px;overflow:auto}
+.web-recovery-list article{display:grid;gap:9px;padding:12px;border:1px solid #d4e4e7;border-radius:12px;background:#fff}
+.web-recovery-list article>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.web-recovery-list article>div:first-child{display:grid;gap:3px}
+.web-recovery-list article strong{font-size:14px}
+.web-recovery-list article button{font-size:12px;font-weight:700;padding:7px 10px}
+.web-recovery-empty,.web-recovery-note{margin:0;color:#58737d;font-size:12px;line-height:1.55}
+@media(max-width:760px){.web-recovery-dialog{padding:16px}.web-top-actions{flex-wrap:wrap}.web-recovery-open{order:1}.web-save-indicator{font-size:10px;padding:3px 6px}}
+.web-panel-add-image{position:absolute;z-index:5;left:50%;top:50%;min-width:110px;padding:9px 12px;border-color:#81c2c0;background:#f9fefef0;color:#096b75;font-size:13px;font-weight:800;box-shadow:0 4px 15px #16424f36;transform:translate(-50%,-50%)}
+.web-panel-add-image:hover:not(:disabled){background:#e3f5f4;transform:translate(-50%,-50%)}
