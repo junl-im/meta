@@ -1541,9 +1541,30 @@ test('shaped panels deform by dragging vertices and box lines preview their resi
   expect((await line.boundingBox()).width).toBeGreaterThan(initial.width+25);
   await page.mouse.up();
 });
+test('circle, triangle and pentagon outlines follow the resize handles before release',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  for(const name of ['◯ 원형 컷','△ 삼각 컷','⬠ 오각 컷']){
+    await page.getByRole('button',{name}).click();
+    const panel=page.locator('.web-panel.is-selected');
+    const outline=panel.locator('.web-panel-outline');
+    await expect(outline).toHaveCount(1);
+    const original=await outline.evaluate(node=>({width:node.width,height:node.height}));
+    const corner=await panel.getByRole('button',{name:'크기 조절 se'}).boundingBox();
+    await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();
+    await page.mouse.move(corner.x+corner.width/2+70,corner.y+corner.height/2+40,{steps:5});
+    const preview=await outline.evaluate(node=>({width:node.width,height:node.height,cssWidth:node.getBoundingClientRect().width}));
+    expect(preview.width).toBeGreaterThan(original.width+30);
+    expect(preview.height).toBeGreaterThan(original.height+15);
+    expect(preview.cssWidth).toBeGreaterThan(0);
+    await page.mouse.up();
+    await expect.poll(()=>outline.evaluate(node=>node.width)).toBe(preview.width);
+  }
+});
 test('brush size popup and bundled comic fonts are available',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByRole('slider',{name:'선보정'}).fill('6');
+  await expect(page.getByRole('slider',{name:'선보정'})).toHaveValue('6');
   await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
   await page.getByRole('slider',{name:'빠른 도구 굵기'}).fill('27');
   await expect(page.getByRole('button',{name:'펜 굵기 27px'})).toBeVisible();

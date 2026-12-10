@@ -15,6 +15,7 @@ export function editablePanelPoints(panel:PanelElement):Point[]{
   return [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
 }
 export function panelClip(panel:PanelElement):string|undefined{
+  if(panel.shape==='ellipse')return 'ellipse(50% 50% at 50% 50%)'
   const points=panelPolygon(panel);return points?`polygon(${points.map(p=>`${p.x*100}% ${p.y*100}%`).join(',')})`:undefined
 }
 export function tracePolygon(ctx:CanvasRenderingContext2D,panel:PanelElement,inset=0):boolean{
@@ -27,5 +28,7 @@ export function drawPanelOutline(canvas:HTMLCanvasElement,panel:PanelElement,zoo
   canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.width=Math.max(1,Math.ceil(width*dpr));canvas.height=Math.max(1,Math.ceil(height*dpr))
   const ctx=canvas.getContext('2d'),stroke=Math.max(0,panel.strokeWidth??3);if(!ctx||!stroke)return
   ctx.setTransform(zoom*dpr,0,0,zoom*dpr,0,0);ctx.lineJoin='round';ctx.lineWidth=stroke;ctx.strokeStyle=panel.stroke||'#263b47';ctx.globalAlpha=panel.strokeOpacity??1
-  if(tracePolygon(ctx,panel,stroke/2))ctx.stroke()
+  if(panel.shape==='ellipse'){
+    ctx.beginPath();ctx.ellipse(panel.w/2,panel.h/2,Math.max(0,(panel.w-stroke)/2),Math.max(0,(panel.h-stroke)/2),0,0,Math.PI*2);ctx.stroke()
+  }else if(tracePolygon(ctx,panel,stroke/2))ctx.stroke()
 }
