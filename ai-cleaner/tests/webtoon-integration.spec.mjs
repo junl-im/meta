@@ -130,7 +130,7 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const titleBox=await section.getByLabel('작품명').boundingBox();
   expect(titleBox.width).toBeLessThan(sectionBox.width);
   await expect(page.locator('.web-return')).toHaveText('놀이터 바로가기');
-  await expect(page.locator('.web-empty-mark')).toHaveCSS('background-image',/data:image\/svg\+xml/);
+  await expect(page.locator('.web-empty-mark')).toHaveCSS('background-image',/empty-story-fox(?:-[\w-]+)?\.png/);
   await page.getByRole('button',{name:'◯ 말풍선'}).click();
   const move=await page.getByRole('button',{name:'선택 요소 이동'}).boundingBox();
   const rotate=await page.getByRole('button',{name:'회전 조절'}).boundingBox();
