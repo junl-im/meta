@@ -47,6 +47,7 @@ test('shared palette keeps picked colors and mobile quick brush controls work',a
   await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
   await page.getByRole('combobox',{name:'빠른 붓 유형'}).selectOption('marker');
   await page.getByRole('slider',{name:'빠른 보정'}).fill('5');
+  await page.getByRole('button',{name:'색상 더 보기'}).click();
   await page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'원고 팔레트 #d94452'}).click();
   await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByLabel('빠른 펜 색')).toHaveValue('#d94452');
   await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
@@ -54,7 +55,47 @@ test('shared palette keeps picked colors and mobile quick brush controls work',a
   await page.reload();
   await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByRole('button',{name:'색상 더 보기'}).click();
   await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
+});
+
+test('brushes paint distinct marks and the compact settings panel can move',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const popup=page.locator('.web-brush-floating'),before=await popup.boundingBox();
+  expect(before.width).toBeLessThanOrEqual(240);
+  const handle=await page.getByRole('button',{name:'펜 조절창 이동'}).boundingBox();
+  await page.mouse.move(handle.x+30,handle.y+handle.height/2);await page.mouse.down();
+  await page.mouse.move(handle.x-60,handle.y+handle.height/2+48,{steps:5});await page.mouse.up();
+  const after=await popup.boundingBox();
+  expect(after.x).toBeLessThan(before.x-50);expect(after.y).toBeGreaterThan(before.y+25);
+  await page.getByRole('slider',{name:'빠른 도구 굵기'}).fill('24');
+  const area=page.locator('.web-pen-surface'),box=await area.boundingBox(),images=[];
+  for(const [index,brush] of ['pen','ink','pencil','marker','watercolor'].entries()){
+    await page.getByLabel('브러시 종류').selectOption(brush);
+    await page.mouse.move(box.x+100,box.y+140+index*45);await page.mouse.down();
+    await page.mouse.move(box.x+240,box.y+140+index*45,{steps:12});await page.mouse.up();
+    const canvas=page.locator('.web-drawing-canvas').last();
+    images.push(await canvas.evaluate(node=>node.toDataURL()));
+  }
+  expect(new Set(images).size).toBe(5);
+  await expect(page.locator('.web-drawing-canvas')).toHaveCount(5);
+});
+
+test('mobile brush settings stay inside the screen while moving',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const panel=page.locator('.web-brush-popover'),before=await panel.boundingBox();
+  expect(before.x).toBeGreaterThanOrEqual(0);expect(before.x+before.width).toBeLessThanOrEqual(390);
+  const drag=await page.getByRole('button',{name:'펜 조절창 이동'}).boundingBox();
+  await page.mouse.move(drag.x+25,drag.y+drag.height/2);await page.mouse.down();
+  await page.mouse.move(drag.x-35,drag.y+drag.height/2+35,{steps:4});await page.mouse.up();
+  const after=await panel.boundingBox();
+  expect(after.x).toBeLessThan(before.x-30);expect(after.y).toBeGreaterThan(before.y+20);
+  expect(after.x+after.width).toBeLessThanOrEqual(390);
 });
 
 test('layer names and bulk visibility survive save while locked layers can be hidden',async({page})=>{
