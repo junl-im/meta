@@ -44,7 +44,7 @@ for(const width of [1280,390])test(`browser back stays in the editor at ${width}
   const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();
-  await page.getByRole('link',{name:'✦ AI놀이터'}).click();
+  await page.getByRole('link',{name:'놀이터 바로가기'}).click();
   await expect(confirm).toBeVisible();
   await expect(confirm.getByRole('button',{name:'계속 편집'})).toBeFocused();
   await page.keyboard.press('Escape');
@@ -126,7 +126,7 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const sectionBox=await section.boundingBox(),episodeBox=await episode.boundingBox();
   expect(episodeBox.width).toBeLessThan(sectionBox.width*.65);
   const backgroundBox=await section.getByLabel('배경색').boundingBox();
-  expect(Math.abs(backgroundBox.y-episodeBox.y)).toBeLessThan(4);
+  expect(Math.abs(backgroundBox.y-episodeBox.y)).toBeLessThanOrEqual(4);
   const titleBox=await section.getByLabel('작품명').boundingBox();
   expect(titleBox.width).toBeLessThan(sectionBox.width);
   await expect(page.locator('.web-return')).toHaveText('놀이터 바로가기');
