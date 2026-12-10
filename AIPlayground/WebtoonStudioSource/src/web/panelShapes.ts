@@ -23,12 +23,23 @@ export function tracePolygon(ctx:CanvasRenderingContext2D,panel:PanelElement,ins
   const w=Math.max(1,panel.w-inset*2),h=Math.max(1,panel.h-inset*2)
   ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(inset+p.x*w,inset+p.y*h):ctx.moveTo(inset+p.x*w,inset+p.y*h));ctx.closePath();return true
 }
+export function tracePanelStroke(ctx:CanvasRenderingContext2D,panel:PanelElement,inset:number){
+  if(tracePolygon(ctx,panel,inset))return
+  const w=Math.max(1,panel.w-inset*2),h=Math.max(1,panel.h-inset*2)
+  ctx.beginPath()
+  if(panel.shape==='ellipse')ctx.ellipse(panel.w/2,panel.h/2,w/2,h/2,0,0,Math.PI*2)
+  else if(panel.shape==='rounded')ctx.roundRect(inset,inset,w,h,Math.max(0,24-inset))
+  else ctx.rect(inset,inset,w,h)
+  ctx.closePath()
+}
 export function drawPanelOutline(canvas:HTMLCanvasElement,panel:PanelElement,zoom:number){
   const width=panel.w*zoom,height=panel.h*zoom,dpr=Math.min(devicePixelRatio||1,2,8192/Math.max(1,width),8192/Math.max(1,height),Math.sqrt(4000000/Math.max(1,width*height)))
   canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.width=Math.max(1,Math.ceil(width*dpr));canvas.height=Math.max(1,Math.ceil(height*dpr))
   const ctx=canvas.getContext('2d'),stroke=Math.max(0,panel.strokeWidth??3);if(!ctx||!stroke)return
   ctx.setTransform(zoom*dpr,0,0,zoom*dpr,0,0);ctx.lineJoin='round';ctx.lineWidth=stroke;ctx.strokeStyle=panel.stroke||'#263b47';ctx.globalAlpha=panel.strokeOpacity??1
-  if(panel.shape==='ellipse'){
-    ctx.beginPath();ctx.ellipse(panel.w/2,panel.h/2,Math.max(0,(panel.w-stroke)/2),Math.max(0,(panel.h-stroke)/2),0,0,Math.PI*2);ctx.stroke()
-  }else if(tracePolygon(ctx,panel,stroke/2))ctx.stroke()
+  if(panelClip(panel)){tracePanelStroke(ctx,panel,stroke/2);ctx.stroke()}
+  if(panel.frameStyle==='double'){
+    const inset=Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-stroke/2))
+    tracePanelStroke(ctx,panel,inset);ctx.stroke()
+  }
 }

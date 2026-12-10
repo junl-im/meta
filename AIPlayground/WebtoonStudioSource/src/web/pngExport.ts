@@ -3,7 +3,7 @@ import type {EditorElement,ProjectV4,TextEffect} from '@core/types'
 import {artworkBounds} from '@core/artworkBounds'
 import {imageFilterCss} from './imageFilter'
 import {drawBubbleShape} from './bubbleShape'
-import {tracePolygon} from './panelShapes'
+import {tracePolygon,tracePanelStroke} from './panelShapes'
 import {paintDrawing} from './drawingPaint'
 import {paintErasures} from './erasureMask'
 
@@ -53,7 +53,7 @@ function drawElement(ctx:CanvasRenderingContext2D,e:EditorElement,images:Map<str
     ctx.fillStyle=e.fill||'#fff';panelPath(ctx,e);ctx.fill()
     const image=e.image?images.get(e.image):null
     if(image){ctx.save();panelPath(ctx,e);ctx.clip();const fit=e.imageFit==='contain'?Math.min(e.w/image.width,e.h/image.height):Math.max(e.w/image.width,e.h/image.height),zoom=e.imageTransform?.zoom||1,w=image.width*fit*zoom,h=image.height*fit*zoom;ctx.translate(e.w/2+(e.imageTransform?.offsetX||0),e.h/2+(e.imageTransform?.offsetY||0));if(e.imageTransform?.flipX)ctx.scale(-1,1);ctx.filter=imageFilterCss(e.imageFilter);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore()}
-    if((e.strokeWidth??3)>0){ctx.strokeStyle=e.stroke||'#262b36';ctx.lineWidth=e.strokeWidth??3;ctx.globalAlpha=e.strokeOpacity??1;ctx.lineJoin='round';panelPath(ctx,e);ctx.stroke()}
+    if((e.strokeWidth??3)>0){ctx.strokeStyle=e.stroke||'#262b36';ctx.lineWidth=e.strokeWidth??3;ctx.globalAlpha=e.strokeOpacity??1;ctx.lineJoin='round';panelPath(ctx,e);ctx.stroke();if(e.frameStyle==='double'){const inset=Math.min(Math.max(4,e.frameGap??12)+ctx.lineWidth/2,Math.max(1,Math.min(e.w,e.h)/2-ctx.lineWidth/2));tracePanelStroke(ctx,e,inset);ctx.stroke()}}
   }else if(e.type==='bubble'){
     drawBubbleShape(ctx,e)
     ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'600'} ${e.fontSize||24}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'center';const lineHeight=(e.fontSize||24)*(e.textEffect?.lineHeight??1.3),lines=textLines(ctx,e.text,e.w-28,e.textEffect),textHeight=(lines.length-1)*lineHeight+(e.fontSize||24);wrap(ctx,e.text,e.align==='left'?14:e.align==='right'?e.w-14:e.w/2,Math.max(12,(e.h-textHeight)/2),e.w-28,lineHeight,e.textEffect)

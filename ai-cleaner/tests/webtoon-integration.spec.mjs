@@ -1572,6 +1572,38 @@ test('layer opacity matches the editor, PNG and restored manuscript',async({page
   await page.reload();await page.locator('.web-bubble').click();
   await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveValue('0.5');
 });
+test('mobile canvas keeps zoom and scroll after visiting layers during resize',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  const area=page.locator('.web-canvas-scroll'),zoom=page.locator('.web-toolbar input[type=range]');
+  await area.evaluate(node=>{node.scrollTop=380});
+  const before={zoom:await zoom.inputValue(),top:await area.evaluate(node=>node.scrollTop)};
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  await page.setViewportSize({width:391,height:844});
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  expect(Number(await zoom.inputValue())).toBeGreaterThan(.4);
+  expect(Math.abs(Number(await zoom.inputValue())-Number(before.zoom))).toBeLessThan(.03);
+  expect(Math.abs((await area.evaluate(node=>node.scrollTop))-before.top)).toBeLessThan(5);
+});
+test('double panel frame follows rectangular and polygon cuts into PNG',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  for(const name of ['▣ 컷','△ 삼각 컷']){
+    await page.getByRole('button',{name,exact:true}).click();
+    const panel=page.locator('.web-panel.is-selected');
+    await page.getByLabel('컷 프레임').selectOption('double');
+    await page.getByRole('slider',{name:'프레임 사이 간격'}).fill('18');
+    const outline=panel.locator('.web-panel-outline');await expect(outline).toHaveCount(1);
+    const original=await outline.evaluate(node=>node.width);
+    const corner=await panel.getByRole('button',{name:'크기 조절 se'}).boundingBox();
+    await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();
+    await page.mouse.move(corner.x+corner.width/2+60,corner.y+corner.height/2+25,{steps:4});
+    expect(await outline.evaluate(node=>node.width)).toBeGreaterThan(original+20);
+    await page.mouse.up();
+  }
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();
+  expect(firstPngFromZip(fs.readFileSync(await (await download).path())).length).toBeGreaterThan(1000);
+});
 test('ink brush is available alongside existing pens',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();

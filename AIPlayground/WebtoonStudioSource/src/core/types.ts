@@ -57,6 +57,8 @@ export interface PanelElement extends BaseElement {
   strokeWidth?: number
   strokeOpacity?: number
   fillOpacity?: number
+  frameStyle?: 'single'|'double'
+  frameGap?: number
 }
 
 export interface BubbleElement extends BaseElement {
