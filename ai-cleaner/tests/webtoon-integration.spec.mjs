@@ -141,8 +141,8 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const element=await page.locator('.web-element.is-selected').boundingBox();
   const corner=await page.getByRole('button',{name:'크기 조절 nw'}).boundingBox();
   expect(corner.width).toBe(width<760?28:24);
-  const square=await page.getByRole('button',{name:'크기 조절 nw'}).evaluate(button=>({width:getComputedStyle(button,'::after').width,height:getComputedStyle(button,'::after').height}));
-  expect(square).toEqual({width:width<760?'14px':'12px',height:width<760?'14px':'12px'});
+  const square=await page.getByRole('button',{name:'크기 조절 nw'}).evaluate(button=>{const style=getComputedStyle(button,'::after');return {width:parseFloat(style.width)+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth),height:parseFloat(style.height)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth)}});
+  expect(square).toEqual({width:width<760?14:12,height:width<760?14:12});
   expect(corner.x+corner.width).toBeLessThanOrEqual(element.x);
   expect(corner.y+corner.height).toBeLessThanOrEqual(element.y);
   const colors=await page.getByRole('button',{name:'선택 요소 이동'}).evaluate(button=>({foreground:getComputedStyle(button).color,background:getComputedStyle(button).backgroundColor}));
