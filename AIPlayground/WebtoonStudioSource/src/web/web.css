@@ -227,6 +227,7 @@
 .web-resize-handle::after{content:'';position:absolute;inset:6px;border:2px solid #fff;border-radius:4px;background:#168e9a;box-shadow:0 2px 5px #17445177}
 .web-resize-handle:hover,.web-resize-handle:focus-visible{background:transparent}
 .web-resize-handle:hover::after,.web-resize-handle:focus-visible::after{background:#0b7180}
+.web-resize-handle:hover:not(:disabled){background:transparent;border-color:transparent;transform:translate(-50%,-50%)}
 @media(max-width:760px){.web-resize-handle{width:28px;height:28px}.web-resize-handle::after{inset:7px}.web-resize-nw{left:-15px;top:-15px}.web-resize-n{top:-15px}.web-resize-ne{left:calc(100% + 15px);top:-15px}.web-resize-w{left:-15px}.web-resize-e{left:calc(100% + 15px)}.web-resize-sw{left:-15px;top:calc(100% + 15px)}.web-resize-s{top:calc(100% + 15px)}.web-resize-se{left:calc(100% + 15px);top:calc(100% + 15px)}}
 .web-empty-mark{width:124px;height:104px;margin-bottom:7px;border-radius:0;background:transparent url('./assets/empty-story-fox.png') center/contain no-repeat;color:transparent;font-size:0}
 .web-section input[type=color]{width:52px;height:34px}

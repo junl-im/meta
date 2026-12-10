@@ -145,6 +145,13 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   expect(square).toEqual({width:width<760?14:12,height:width<760?14:12});
   expect(corner.x+corner.width).toBeLessThanOrEqual(element.x);
   expect(corner.y+corner.height).toBeLessThanOrEqual(element.y);
+  const handle=page.getByRole('button',{name:'크기 조절 nw'});
+  const beforeHover=await handle.evaluate(button=>({background:getComputedStyle(button).backgroundColor,transform:getComputedStyle(button).transform}));
+  await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);
+  await expect(handle).toHaveCSS('background-color',beforeHover.background);
+  await expect(handle).toHaveCSS('transform',beforeHover.transform);
+  const afterHover=await handle.boundingBox();
+  expect(Math.abs(afterHover.x-corner.x)+Math.abs(afterHover.y-corner.y)).toBeLessThan(.5);
   const colors=await page.getByRole('button',{name:'선택 요소 이동'}).evaluate(button=>({foreground:getComputedStyle(button).color,background:getComputedStyle(button).backgroundColor}));
   expect(colors).toEqual({foreground:'rgb(255, 255, 255)',background:'rgb(7, 89, 102)'});
 });
