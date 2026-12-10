@@ -147,6 +147,7 @@
 .web-move-handle:active{cursor:grabbing}
 .web-element.is-group-selected:not(.is-selected){outline:2px dashed #c48738;outline-offset:4px}
 .web-layers>div.active{box-shadow:inset 3px 0 #168e9a}
+.web-layer-batch{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0;padding:8px;border:1px solid #d7e5e4;border-radius:10px;background:#f7fbfa}.web-layer-batch span{flex:1 0 100%;font-size:11px;font-weight:750;color:#48666e}.web-layer-batch button{flex:0 0 auto;padding:4px 7px;font-size:11px}.web-layer-batch button:disabled{opacity:.42;cursor:not-allowed}.web-layer-name{display:grid;gap:4px;margin:8px 0}.web-layer-name input{min-width:0;width:100%}
 .web-multi-select-toggle[aria-pressed="true"]{background:#d8f1ee;border-color:#379ca5;color:#115f69;font-weight:800}
 .web-layer-select-mode{display:none}
 .web-selection-marquee{position:absolute;z-index:10;pointer-events:none;border:2px solid #168e9a;background:#45b9bd38;box-shadow:0 0 0 1px #ffffffb0 inset;border-radius:4px}

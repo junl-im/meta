@@ -35,6 +35,28 @@ test('shared palette keeps picked colors and mobile quick brush controls work',a
   await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
 });
 
+test('layer names and bulk visibility survive save while locked layers can be hidden',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'▣ 2컷'}).click();
+  const rows=page.locator('.web-layers>div');
+  await expect(rows).toHaveCount(2);
+  await rows.first().getByRole('button').first().click();
+  await page.getByRole('textbox',{name:'레이어 이름'}).fill('도입 장면');
+  await expect(rows.first()).toContainText('도입 장면');
+  await rows.last().getByRole('button').first().click({modifiers:['Shift']});
+  await expect(page.locator('.web-layer-batch')).toContainText('2개 선택');
+  await page.locator('.web-layer-batch').getByRole('button',{name:'잠금',exact:true}).click();
+  await page.locator('.web-layer-batch').getByRole('button',{name:'숨김'}).click();
+  await expect(page.locator('.web-panel:visible')).toHaveCount(0);
+  await page.locator('.web-layer-batch').getByRole('button',{name:'표시'}).click();
+  await expect(page.locator('.web-panel:visible')).toHaveCount(2);
+  await expect(page.locator('.web-save-indicator')).toHaveAttribute('data-state','saved');
+  await page.reload();
+  await expect(page.locator('.web-layers>div').first()).toContainText('도입 장면');
+  await expect(page.locator('.web-panel:visible')).toHaveCount(2);
+});
+
 test('mobile panel context menu uploads into the long-pressed panel',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
