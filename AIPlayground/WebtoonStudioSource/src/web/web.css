@@ -215,7 +215,7 @@
 .web-resize-nw{left:-13px;top:-13px}.web-resize-n{top:-13px}.web-resize-ne{left:calc(100% + 13px);top:-13px}
 .web-resize-w{left:-13px}.web-resize-e{left:calc(100% + 13px)}
 .web-resize-sw{left:-13px;top:calc(100% + 13px)}.web-resize-s{top:calc(100% + 13px)}.web-resize-se{left:calc(100% + 13px);top:calc(100% + 13px)}
-.web-manuscript{display:grid;grid-template-columns:minmax(0,1fr) 50px 46px;column-gap:6px;align-items:end}
+.web-manuscript{display:grid;grid-template-columns:minmax(0,1fr) 50px 46px;column-gap:6px;align-items:start}
 .web-manuscript>h2,.web-manuscript>.web-canvas-size{grid-column:1/-1}
 .web-manuscript>.web-title-field{grid-column:1;grid-row:2}
 .web-manuscript>.web-episode-field{grid-column:2;grid-row:2}
