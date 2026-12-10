@@ -1,3 +1,4 @@
+import{StudioSelect}from'./StudioSelect'
 import type {BubbleElement,TextElement} from '@core/types'
 
 type TextItem=BubbleElement|TextElement
@@ -13,22 +14,22 @@ export function TypographyControls({element,onChange}:{element:TextItem;onChange
   const lineHeight=element.textEffect?.lineHeight??1.3
   return <div className="web-typography-controls" aria-label="글자 모양">
     <label>글꼴
-      <select value={family} onChange={event=>onChange('fontFamily',event.target.value)}>
+      <StudioSelect value={family} onChange={event=>onChange('fontFamily',event.target.value)}>
         {!families.some(([value])=>value===family)&&<option value={family}>{family} · 원고 글꼴</option>}
         {families.map(([value,label])=><option key={value} value={value}>{label}</option>)}
-      </select>
+      </StudioSelect>
     </label>
     <label>굵기
-      <select value={weight} onChange={event=>onChange('fontWeight',event.target.value)}>
+      <StudioSelect value={weight} onChange={event=>onChange('fontWeight',event.target.value)}>
         {!weights.some(([value])=>value===weight)&&<option value={weight}>{weight} · 원고 설정</option>}
         {weights.map(([value,label])=><option key={value} value={value}>{label}</option>)}
-      </select>
+      </StudioSelect>
     </label>
     <label>줄 간격
-      <select value={lineHeight} onChange={event=>onChange('lineHeight',Number(event.target.value))}>
+      <StudioSelect value={lineHeight} onChange={event=>onChange('lineHeight',Number(event.target.value))}>
         {!lineHeights.some(value=>value===lineHeight)&&<option value={lineHeight}>{lineHeight}배 · 원고 설정</option>}
         {lineHeights.map(value=><option key={value} value={value}>{value}배</option>)}
-      </select>
+      </StudioSelect>
     </label>
   </div>
 }

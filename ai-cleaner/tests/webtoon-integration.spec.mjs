@@ -17,6 +17,28 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+for(const width of [1280,390])test(`studio selection popup handles pointer and keyboard at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.goto(studio);
+  if(width<760)await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  if(width<760)await page.getByRole('button',{name:'도구',exact:true}).click();
+  const picker=page.locator('.web-studio-select').filter({has:page.locator('select[aria-label="브러시 종류"]')});
+  await picker.locator('.web-studio-select__trigger').click();
+  const list=page.getByRole('listbox',{name:'선택 항목 목록'});
+  await expect(list).toBeVisible();
+  await list.getByRole('option',{name:'매끈한 잉크 펜'}).click();
+  await expect(picker.locator('select')).toHaveValue('ink');
+  await picker.locator('.web-studio-select__trigger').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(list).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(list.getByRole('option',{name:'부드러운 붓'})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(picker.locator('select')).toHaveValue('watercolor');
+  await expect(list).toBeHidden();
+});
+
 test('shared palette keeps picked colors and mobile quick brush controls work',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
