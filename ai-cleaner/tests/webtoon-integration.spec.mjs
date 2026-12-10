@@ -125,8 +125,10 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const episode=section.getByLabel('회차');
   const sectionBox=await section.boundingBox(),episodeBox=await episode.boundingBox();
   expect(episodeBox.width).toBeLessThan(sectionBox.width*.65);
-  const backgroundBox=await section.getByLabel('배경색').boundingBox();
-  expect(Math.abs(backgroundBox.y-episodeBox.y)).toBeLessThanOrEqual(4);
+  const fields=await Promise.all(['web-title-field','web-episode-field','web-background-field'].map(name=>section.locator('.'+name).boundingBox()));
+  expect(Math.max(...fields.map(field=>field.y))-Math.min(...fields.map(field=>field.y))).toBeLessThanOrEqual(1);
+  expect(fields[0].x+fields[0].width).toBeLessThanOrEqual(fields[1].x);
+  expect(fields[1].x+fields[1].width).toBeLessThanOrEqual(fields[2].x);
   const titleBox=await section.getByLabel('작품명').boundingBox();
   expect(titleBox.width).toBeLessThan(sectionBox.width);
   await expect(page.locator('.web-return')).toHaveText('놀이터 바로가기');
@@ -138,7 +140,9 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   expect(move.x+move.width<=rotate.x||rotate.x+rotate.width<=move.x||move.y+move.height<=rotate.y||rotate.y+rotate.height<=move.y).toBe(true);
   const element=await page.locator('.web-element.is-selected').boundingBox();
   const corner=await page.getByRole('button',{name:'크기 조절 nw'}).boundingBox();
-  expect(corner.width).toBe(width<760?20:16);
+  expect(corner.width).toBe(width<760?28:24);
+  const square=await page.getByRole('button',{name:'크기 조절 nw'}).evaluate(button=>({width:getComputedStyle(button,'::after').width,height:getComputedStyle(button,'::after').height}));
+  expect(square).toEqual({width:width<760?'14px':'12px',height:width<760?'14px':'12px'});
   expect(corner.x+corner.width).toBeLessThanOrEqual(element.x);
   expect(corner.y+corner.height).toBeLessThanOrEqual(element.y);
   const colors=await page.getByRole('button',{name:'선택 요소 이동'}).evaluate(button=>({foreground:getComputedStyle(button).color,background:getComputedStyle(button).backgroundColor}));
