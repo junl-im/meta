@@ -77,6 +77,15 @@ function radio(ctx:CanvasRenderingContext2D,e:BubbleElement,tail:Point){
 /** One canvas renderer for the editor preview and the exported PNG. */
 export function drawBubbleShape(ctx:CanvasRenderingContext2D,e:BubbleElement,tailX=e.tailX??e.w*.65,tailY=e.tailY??e.h+35){
   const w=e.w,h=e.h,tail=bubbleTailPoint({...e,tailX,tailY})
+  // Reuse the bottom-tail path after rotating the drawing coordinate system.
+  // Text is rendered separately, so it stays upright in the editor and export.
+  if(tail.y<0||tail.x<0||tail.x>w){
+    ctx.save()
+    if(tail.y<0){ctx.translate(w,h);ctx.rotate(Math.PI);drawBubbleShape(ctx,{...e,tailX:w-tail.x,tailY:h-tail.y},w-tail.x,h-tail.y)}
+    else if(tail.x<0){ctx.translate(w,0);ctx.rotate(Math.PI/2);drawBubbleShape(ctx,{...e,w:h,h:w,tailX:tail.y,tailY:w-tail.x},tail.y,w-tail.x)}
+    else{ctx.translate(0,h);ctx.rotate(-Math.PI/2);drawBubbleShape(ctx,{...e,w:h,h:w,tailX:h-tail.y,tailY:tail.x},h-tail.y,tail.x)}
+    ctx.restore();return
+  }
   ctx.save()
   ctx.fillStyle=e.fill||'#fff';ctx.strokeStyle=e.stroke||'#263b47';ctx.lineWidth=e.strokeWidth??3
   ctx.globalAlpha=e.fillOpacity??1

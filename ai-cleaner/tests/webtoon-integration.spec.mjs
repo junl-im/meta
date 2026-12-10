@@ -1499,6 +1499,24 @@ test('eraser removes imported panel artwork and frame in editor and PNG',async({
   expect(pixels[1][0]).toBeGreaterThan(230);
   expect(pixels[2][2]).toBeGreaterThan(180);
 });
+test('bubble tails reach every edge and tool feedback clears after erasing',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  const project={schemaVersion:4,title:'말풍선 방향',episode:'1화',canvas:{width:690,height:600,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[
+    {id:'top',type:'bubble',kind:'speech',text:'위',x:80,y:140,w:140,h:90,z:1,tailX:70,tailY:-35},
+    {id:'left',type:'bubble',kind:'speech',text:'왼쪽',x:260,y:140,w:140,h:90,z:2,tailX:-35,tailY:45},
+    {id:'right',type:'bubble',kind:'speech',text:'오른쪽',x:440,y:140,w:140,h:90,z:3,tailX:175,tailY:45},
+  ],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tails.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  for(const id of ['top','left','right'])await expect(page.locator(`[data-element-id="${id}"] .web-bubble-canvas`)).toBeVisible();
+  await page.locator('[data-element-id="left"]').click();
+  await expect(page.getByRole('spinbutton',{name:'꼬리 좌우'})).toHaveValue('-35');
+  await expect(page.locator('[data-element-id="left"] .web-resize-handle').first()).toHaveCSS('transform',/matrix/);
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  const surface=page.getByLabel('지우개 영역'),box=await surface.boundingBox();
+  await page.mouse.move(box.x+100,box.y+160);await expect(surface.locator('.web-tool-cursor')).toBeVisible();
+  await page.mouse.down();await page.mouse.move(box.x+200,box.y+160);await page.mouse.up();
+  await expect(surface.locator('.web-pen-preview')).toBeHidden();
+});
 test('PC erasure and restore records mask only their own layer in editor and PNG',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const project={schemaVersion:4,title:'마스크 검사',episode:'1화',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[
