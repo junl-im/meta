@@ -1518,6 +1518,44 @@ test('bubble tails reach every edge and tool feedback clears after erasing',asyn
   await page.mouse.down();await page.mouse.move(box.x+200,box.y+160);await page.mouse.up();
   await expect(surface.locator('.web-pen-preview')).toBeHidden();
 });
+test('shaped panels deform by dragging vertices and box lines preview their resize',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'△ 삼각 컷'}).click();
+  const panel=page.locator('.web-panel.is-selected');
+  await expect(panel.locator('.web-vertex-handle')).toHaveCount(3);
+  const before=await panel.locator('.web-panel-content').evaluate(node=>getComputedStyle(node).clipPath);
+  const handle=await panel.getByRole('button',{name:'컷 꼭짓점 1 이동'}).boundingBox();
+  await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();
+  await page.mouse.move(handle.x+handle.width/2+45,handle.y+handle.height/2+30,{steps:5});
+  const during=await panel.locator('.web-panel-content').evaluate(node=>getComputedStyle(node).clipPath);
+  expect(during).not.toBe(before);
+  await page.mouse.up();
+  await expect(panel.locator('.web-panel-content')).toHaveCSS('clip-path',during);
+  await page.getByRole('button',{name:'◯ 원형 컷'}).click();
+  await page.getByRole('button',{name:'꼭짓점으로 형태 변형'}).click();
+  await expect(page.locator('.web-panel.is-selected .web-vertex-handle')).toHaveCount(12);
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  const rect=page.locator('.web-panel.is-selected'),line=rect.locator('.web-panel-content'),initial=await line.boundingBox();
+  const corner=await rect.getByRole('button',{name:'크기 조절 se'}).boundingBox();
+  await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);await page.mouse.down();await page.mouse.move(corner.x+corner.width/2+60,corner.y+corner.height/2+30,{steps:4});
+  expect((await line.boundingBox()).width).toBeGreaterThan(initial.width+25);
+  await page.mouse.up();
+});
+test('brush size popup and bundled comic fonts are available',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
+  await page.getByRole('slider',{name:'빠른 도구 굵기'}).fill('27');
+  await expect(page.getByRole('button',{name:'펜 굵기 27px'})).toBeVisible();
+  await page.locator('.web-canvas').click({position:{x:10,y:10}});
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toHaveCount(0);
+  await page.getByRole('button',{name:'펜 굵기 27px'}).click();
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
+  await page.getByRole('button',{name:'✎ 펜 종료'}).first().click();
+  await page.getByRole('button',{name:'◯ 말풍선'}).click();
+  await page.getByLabel('글꼴').selectOption('Jua');
+  await expect(page.locator('.web-bubble-content')).toHaveCSS('font-family',/Jua/);
+});
 test('PC erasure and restore records mask only their own layer in editor and PNG',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const project={schemaVersion:4,title:'마스크 검사',episode:'1화',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[

@@ -101,7 +101,7 @@ export function drawBubbleShape(ctx:CanvasRenderingContext2D,e:BubbleElement,tai
     const points=e.kind==='cloud'?cloudPoints(w,h,11,.13):e.kind==='tremble'?cloudPoints(w,h,23,.06):burstPoints(w,h,e.kind==='shout'?9:14,e.kind==='shout'?.19:.3)
     outlinedTail(ctx,e,points,tail,e.kind==='cloud'||e.kind==='tremble'?14:18)
   }else if(e.kind==='radio')radio(ctx,e,tail)
-  else rounded(ctx,e,e.kind==='system'?10:e.kind==='notice'?8:e.kind==='narration'?5:e.kind==='rounded'?h/2:e.kind==='whisper'?Math.min(26,h/2):Math.min(38,h/2),bubbleHasTail(e.kind)?tail:undefined)
+  else rounded(ctx,e,e.cornerRadius??(e.kind==='system'?10:e.kind==='notice'?8:e.kind==='narration'?5:e.kind==='rounded'?h/2:e.kind==='whisper'?Math.min(26,h/2):Math.min(38,h/2)),bubbleHasTail(e.kind)?tail:undefined)
   ctx.fill();ctx.globalAlpha=e.strokeOpacity??(e.kind==='whisper'?.65:1)
   if(e.kind==='whisper')ctx.setLineDash([7,5])
   ctx.stroke()

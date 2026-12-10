@@ -4,7 +4,7 @@ type TextItem=BubbleElement|TextElement
 export type TypographySetting='fontWeight'|'fontFamily'|'lineHeight'
 
 const weights=[['400','보통'],['600','약간 굵게'],['700','굵게'],['900','아주 굵게']] as const
-const families=[['sans-serif','고딕'],['serif','명조'],['monospace','고정폭']] as const
+const families=[['sans-serif','기본 고딕'],['Jua','주아 · 선명한 대사'],['Poor Story','푸어 스토리 · 손글씨'],['Gowun Batang','고운바탕 · 서정적 대사'],['serif','기본 명조'],['monospace','고정폭']] as const
 const lineHeights=[1,1.2,1.3,1.5,1.8,2] as const
 
 export function TypographyControls({element,onChange}:{element:TextItem;onChange:(setting:TypographySetting,value:string|number)=>void}){

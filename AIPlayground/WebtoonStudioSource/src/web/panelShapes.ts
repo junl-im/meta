@@ -8,6 +8,12 @@ export function panelPolygon(panel:PanelElement):Point[]|null{
   }
   return shapes[panel.shape||'']?.map(([x,y])=>({x,y}))||null
 }
+export function editablePanelPoints(panel:PanelElement):Point[]{
+  const points=panelPolygon(panel)
+  if(points)return points
+  if(panel.shape==='ellipse')return Array.from({length:12},(_,i)=>({x:.5+Math.cos(-Math.PI/2+i*Math.PI/6)*.5,y:.5+Math.sin(-Math.PI/2+i*Math.PI/6)*.5}))
+  return [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
+}
 export function panelClip(panel:PanelElement):string|undefined{
   const points=panelPolygon(panel);return points?`polygon(${points.map(p=>`${p.x*100}% ${p.y*100}%`).join(',')})`:undefined
 }

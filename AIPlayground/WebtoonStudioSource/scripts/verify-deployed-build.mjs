@@ -19,7 +19,7 @@ for(const name of assets){
 const css=assets.find(name=>name.endsWith('.css'));
 if(css){
   const style=await fs.readFile(path.join(build,'assets',css),'utf8');
-  for(const [,name] of style.matchAll(/url\(\.?\/?([^()]+\.(?:png|webp|jpg))\)/g)){
+  for(const [,name] of style.matchAll(/url\(\.?\/?([^()]+\.(?:png|webp|jpg|ttf|woff2?))\)/g)){
     const built=await fs.readFile(path.join(build,'assets',name));
     const live=await fs.readFile(path.join(deployed,'assets',name));
     if(!built.equals(live))throw Error(`Deployed CSS asset differs: ${name}`);

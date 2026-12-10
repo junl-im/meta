@@ -60,6 +60,7 @@ export interface PanelElement extends BaseElement {
 
 export interface BubbleElement extends BaseElement {
   type: 'bubble'
+  cornerRadius?: number
   kind: BubbleKind
   text: string
   speaker?: string
