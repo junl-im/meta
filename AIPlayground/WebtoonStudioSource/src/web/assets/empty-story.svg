@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" role="img" aria-labelledby="title">
+  <title id="title">새 웹툰의 첫 컷</title>
+  <rect x="5" y="5" width="86" height="62" rx="12" fill="#e3f5f4" stroke="#69adb1" stroke-width="2"/>
+  <rect x="13" y="13" width="35" height="46" rx="5" fill="#fff" stroke="#168e9a" stroke-width="2"/>
+  <path d="M18 46c7-12 14-10 25-19v25H18z" fill="#c6e8df"/>
+  <circle cx="26" cy="27" r="5" fill="#edb974"/>
+  <path d="M54 16h27v20H68l-7 7v-7h-7z" fill="#fff8e8" stroke="#b78a55" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M59 23h16M59 29h11" stroke="#9a7352" stroke-width="2" stroke-linecap="round"/>
+  <path d="M54 52h26" stroke="#168e9a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M54 58h19" stroke="#7bb9b8" stroke-width="3" stroke-linecap="round"/>
+</svg>

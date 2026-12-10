@@ -125,6 +125,12 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   const episode=section.getByLabel('회차');
   const sectionBox=await section.boundingBox(),episodeBox=await episode.boundingBox();
   expect(episodeBox.width).toBeLessThan(sectionBox.width*.65);
+  const backgroundBox=await section.getByLabel('배경색').boundingBox();
+  expect(Math.abs(backgroundBox.y-episodeBox.y)).toBeLessThan(4);
+  const titleBox=await section.getByLabel('작품명').boundingBox();
+  expect(titleBox.width).toBeLessThan(sectionBox.width);
+  await expect(page.locator('.web-return')).toHaveText('놀이터 바로가기');
+  await expect(page.locator('.web-empty-mark')).toHaveCSS('background-image',/data:image\/svg\+xml/);
   await page.getByRole('button',{name:'◯ 말풍선'}).click();
   const move=await page.getByRole('button',{name:'선택 요소 이동'}).boundingBox();
   const rotate=await page.getByRole('button',{name:'회전 조절'}).boundingBox();
@@ -132,6 +138,7 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   expect(move.x+move.width<=rotate.x||rotate.x+rotate.width<=move.x||move.y+move.height<=rotate.y||rotate.y+rotate.height<=move.y).toBe(true);
   const element=await page.locator('.web-element.is-selected').boundingBox();
   const corner=await page.getByRole('button',{name:'크기 조절 nw'}).boundingBox();
+  expect(corner.width).toBe(width<760?20:16);
   expect(corner.x+corner.width).toBeLessThanOrEqual(element.x);
   expect(corner.y+corner.height).toBeLessThanOrEqual(element.y);
   const colors=await page.getByRole('button',{name:'선택 요소 이동'}).evaluate(button=>({foreground:getComputedStyle(button).color,background:getComputedStyle(button).backgroundColor}));
