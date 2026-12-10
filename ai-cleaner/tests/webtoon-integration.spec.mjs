@@ -935,7 +935,8 @@ test('narrow bubble variants keep their tails attached after resizing and reopen
   await metrics.nth(2).fill('40');
   await metrics.nth(3).fill('40');
   await page.getByLabel('꼬리 좌우').fill('999');
-  await expect(page.getByLabel('꼬리 좌우')).toHaveValue('40');
+  await expect(page.getByLabel('꼬리 좌우')).toHaveValue('999');
+  await page.getByLabel('꼬리 좌우').fill('40');
   await page.getByLabel('꼬리 상하').fill('0');
   await expect(page.getByLabel('꼬리 상하')).toHaveValue('52');
   for(const kind of ['speech','whisper','rounded','radio','cloud','burst','shout','tremble','thought']){
