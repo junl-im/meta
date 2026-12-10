@@ -2,6 +2,7 @@ import {sanitizeCharacters} from './characters.js'
 import {MAX_STROKE_POINTS} from './drawingTools.js'
 import {sanitizeImageOrigin,sanitizeStoryOrigin,sanitizeStoryboard} from './productionLinks.js'
 import { createDefaultProject } from './defaultProject.js'
+import {sanitizePalette} from './colorPalette.js'
 import type { Asset, EditorElement, ProjectEvent, ProjectV4, Scene } from './types.js'
 
 function str(v: unknown, fallback: string) { return typeof v === 'string' && v.trim() ? v : fallback }
@@ -82,6 +83,8 @@ export function migrateProject(input: unknown): ProjectV4 {
     },
     scenes,
     elements,
+    palette:Array.isArray(p.palette)?sanitizePalette(p.palette):base.palette,
+    recentColors:sanitizePalette(p.recentColors),
     assets,
     characters:sanitizeCharacters(p.characters),
     storyboard:sanitizeStoryboard(p.storyboard),

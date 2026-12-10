@@ -17,6 +17,24 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('shared palette keeps picked colors and mobile quick brush controls work',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
+  await page.getByRole('combobox',{name:'빠른 붓 유형'}).selectOption('marker');
+  await page.getByRole('slider',{name:'빠른 보정'}).fill('5');
+  await page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'원고 팔레트 #d94452'}).click();
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByLabel('빠른 펜 색')).toHaveValue('#d94452');
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
+  await expect(page.locator('.web-save-indicator')).toHaveAttribute('data-state','saved');
+  await page.reload();
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
+});
+
 test('mobile panel context menu uploads into the long-pressed panel',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);

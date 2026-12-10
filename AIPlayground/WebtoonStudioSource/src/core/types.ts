@@ -159,6 +159,8 @@ export interface ProjectSettings {
 export interface CharacterProfile {id:string;name:string;appearance:string;outfit:string;notes:string;referenceAssetId?:string}
 
 export interface ProjectV4 {
+  palette?: string[]
+  recentColors?: string[]
   characters?: CharacterProfile[]
   storyboard?: import('./storyboard.js').Storyboard
   fonts?: Array<{family:string;name:string;dataUrl:string}>
