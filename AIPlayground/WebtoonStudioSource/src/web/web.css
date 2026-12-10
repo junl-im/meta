@@ -264,5 +264,6 @@
 .web-recovery-list article button{font-size:12px;font-weight:700;padding:7px 10px}
 .web-recovery-empty,.web-recovery-note{margin:0;color:#58737d;font-size:12px;line-height:1.55}
 @media(max-width:760px){.web-recovery-dialog{padding:16px}.web-top-actions{flex-wrap:wrap}.web-recovery-open{order:1}.web-save-indicator{font-size:10px;padding:3px 6px}}
-.web-panel-add-image{position:absolute;z-index:5;left:50%;top:50%;min-width:110px;padding:9px 12px;border-color:#81c2c0;background:#f9fefef0;color:#096b75;font-size:13px;font-weight:800;box-shadow:0 4px 15px #16424f36;transform:translate(-50%,-50%)}
-.web-panel-add-image:hover:not(:disabled){background:#e3f5f4;transform:translate(-50%,-50%)}
+.web-panel-add-image{display:none;position:absolute;z-index:5;right:8px;top:8px;padding:7px 9px;border-color:#81c2c0;background:#f9fefef0;color:#096b75;font-size:12px;font-weight:800;box-shadow:0 4px 15px #16424f36}
+.web-panel-add-image:hover:not(:disabled){background:#e3f5f4}
+@media(max-width:760px){.web-panel-add-image{display:block}}
