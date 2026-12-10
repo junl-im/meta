@@ -1541,6 +1541,36 @@ test('shaped panels deform by dragging vertices and box lines preview their resi
   expect((await line.boundingBox()).width).toBeGreaterThan(initial.width+25);
   await page.mouse.up();
 });
+test('bubble defaults agree across styles and custom outline survives a kind change',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  const fill=page.getByLabel('말풍선 배경'),stroke=page.getByLabel('말풍선 선 색');
+  for(const kind of ['일반','생각','외침','속삭임','내레이션','구름','폭발','떨림','통신','둥근형','시스템 창','알림 창']){
+    await page.locator('.web-bubble-types').getByRole('button',{name:kind,exact:true}).click();
+    await expect(fill).toHaveValue('#ffffff');await expect(stroke).toHaveValue('#263b47');
+  }
+  await stroke.fill('#bb2255');
+  await page.locator('.web-bubble-types').getByRole('button',{name:'시스템 창'}).click();
+  await expect(stroke).toHaveValue('#bb2255');
+  await expect(page.locator('.web-bubble.is-selected canvas.web-bubble-canvas')).toHaveCount(1);
+  await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
+  await page.reload();
+  await page.locator('.web-bubble').click();
+  await expect(page.getByLabel('말풍선 선 색')).toHaveValue('#bb2255');
+});
+test('ink brush is available alongside existing pens',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByLabel('브러시 종류').selectOption('ink');
+  const area=page.locator('.web-pen-surface'),box=await area.boundingBox();
+  await page.mouse.move(box.x+80,box.y+90);await page.mouse.down();await page.mouse.move(box.x+220,box.y+140,{steps:8});await page.mouse.up();
+  await expect(page.locator('.web-drawing')).toHaveCount(1);
+  const ink=await page.locator('.web-drawing-canvas').evaluate(canvas=>canvas.toDataURL());
+  await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
+  await page.reload();
+  await expect(page.locator('.web-drawing')).toHaveCount(1);
+  expect(await page.locator('.web-drawing-canvas').evaluate(canvas=>canvas.toDataURL())).toBe(ink);
+});
 test('circle, triangle and pentagon outlines follow the resize handles before release',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   for(const name of ['◯ 원형 컷','△ 삼각 컷','⬠ 오각 컷']){

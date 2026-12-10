@@ -62,7 +62,7 @@ export const BUBBLE_PRESETS: BubblePreset[] = [
   { id: 'narration', label: '내레이션', detail: '각진 자막 상자', fill: '#fff9e8', stroke: '#151923', strokeWidth: 2, strokeOpacity: 1, fillOpacity: 1 },
   { id: 'system', label: '시스템 창', detail: '창 머리줄이 있는 안내 상자', fill: '#edf5ff', stroke: '#284f74', strokeWidth: 3, strokeOpacity: 1, fillOpacity: 1 },
   { id: 'notice', label: '알림 창', detail: '짧은 공지형 상자', fill: '#fff6dc', stroke: '#856630', strokeWidth: 2, strokeOpacity: 1, fillOpacity: 1 },
-]
+].map(preset => ({ ...preset, fill: '#ffffff', stroke: '#263b47', fillOpacity: 1, strokeOpacity: 1 })) as BubblePreset[]
 
 export function createBubbleFromPreset(kind: BubbleKind, project: ProjectV4, id: string): BubbleElement {
   const preset = BUBBLE_PRESETS.find(item => item.id === kind) ?? BUBBLE_PRESETS[0]
@@ -100,10 +100,10 @@ export const PANEL_PRESETS: PanelPreset[] = [
 export function applyBubblePreset(target: BubbleElement, kind: BubbleKind) {
   const preset = BUBBLE_PRESETS.find(item => item.id === kind) ?? BUBBLE_PRESETS[0]
   target.kind = preset.id
-  target.fill = preset.fill
-  target.stroke = preset.stroke
   target.strokeWidth = preset.strokeWidth
-  target.strokeOpacity = preset.strokeOpacity
-  target.fillOpacity = preset.fillOpacity
+  target.fill ??= preset.fill
+  target.stroke ??= preset.stroke
+  target.strokeOpacity ??= preset.strokeOpacity
+  target.fillOpacity ??= preset.fillOpacity
   if (kind === 'narration') target.h = Math.min(target.h, 120)
 }

@@ -96,7 +96,7 @@ export interface TextElement extends BaseElement {
 export interface DrawingPoint { x: number; y: number }
 export interface DrawingElement extends BaseElement {
   type: 'drawing'
-  brush?: 'pen'|'pencil'|'marker'|'watercolor'
+  brush?: 'pen'|'pencil'|'marker'|'watercolor'|'ink'
   erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
   points: DrawingPoint[]
   stroke: string
