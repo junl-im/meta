@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react'
 import type {BubbleElement,TextElement} from '@core/types'
 import {StudioSelect} from './StudioSelect'
+import {WEB_TEXT_EFFECTS} from './TextEffectControls'
 
 type TextItem=BubbleElement|TextElement
-type Setting='text'|'fontSize'|'color'|'fontFamily'|'fontWeight'|'align'|'lineHeight'
+type Setting='text'|'fontSize'|'color'|'fontFamily'|'fontWeight'|'align'|'lineHeight'|'effect'
 
 export function TextQuickPanel({element,onChange}:{element:TextItem;onChange:(setting:Setting,value:string|number)=>void}){
   const [open,setOpen]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null)
@@ -38,6 +39,7 @@ export function TextQuickPanel({element,onChange}:{element:TextItem;onChange:(se
       <label>내용<textarea aria-label="빠른 글쓰기 내용" value={element.text} onChange={event=>onChange('text',event.target.value)} placeholder="글을 입력하세요"/></label>
       <div className="web-text-row"><label>글씨 크기<input type="number" aria-label="빠른 글씨 크기" min="8" max="200" value={element.fontSize||24} onChange={event=>onChange('fontSize',Math.max(8,Math.min(200,Number(event.target.value)||8)))}/></label><label>글자색<input type="color" aria-label="빠른 글자색" value={element.color||'#172b36'} onChange={event=>onChange('color',event.target.value)}/></label></div>
       <label>글꼴<StudioSelect aria-label="빠른 글꼴" value={element.fontFamily||'sans-serif'} onChange={event=>onChange('fontFamily',event.target.value)}><option value="sans-serif">기본 고딕</option><option value="Jua">주아</option><option value="Poor Story">푸어 스토리</option><option value="Gowun Batang">고운바탕</option><option value="serif">기본 명조</option></StudioSelect></label>
+      <label>글자 효과<StudioSelect aria-label="빠른 글자 효과" value={element.textEffect?.preset||'plain'} onChange={event=>onChange('effect',event.target.value)}>{WEB_TEXT_EFFECTS.map(effect=><option key={effect.id} value={effect.id}>{effect.label}</option>)}</StudioSelect></label>
       <div className="web-text-align" aria-label="빠른 글 정렬">{(['left','center','right'] as const).map((align,index)=><button key={align} type="button" aria-label={`${['왼쪽','가운데','오른쪽'][index]} 정렬`} aria-pressed={(element.align||(element.type==='bubble'?'center':'left'))===align} onClick={()=>onChange('align',align)}>{['왼쪽','가운데','오른쪽'][index]}</button>)}</div>
       <div className="web-text-row"><label>굵기<StudioSelect aria-label="빠른 글씨 굵기" value={element.fontWeight||(element.type==='bubble'?'600':'700')} onChange={event=>onChange('fontWeight',event.target.value)}><option value="400">보통</option><option value="600">약간 굵게</option><option value="700">굵게</option><option value="900">아주 굵게</option></StudioSelect></label><label>줄 간격<StudioSelect aria-label="빠른 줄 간격" value={element.textEffect?.lineHeight??1.3} onChange={event=>onChange('lineHeight',Number(event.target.value))}>{[1,1.2,1.3,1.5,1.8,2].map(value=><option key={value} value={value}>{value}배</option>)}</StudioSelect></label></div>
     </div>}

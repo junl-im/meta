@@ -366,6 +366,8 @@ test('speech and text have movable quick writing controls that edit the artwork'
     const trigger=page.locator('.web-text-trigger');await expect(trigger).toBeVisible();await trigger.click();
     await page.getByRole('textbox',{name:'빠른 글쓰기 내용'}).fill('새 대사');
     await page.getByRole('spinbutton',{name:'빠른 글씨 크기'}).fill('42');
+    await page.getByLabel('빠른 글자 효과').selectOption('yellow');
+    await expect(page.getByLabel('빠른 글자색')).toHaveValue('#ffe13b');
     await expect(page.getByRole('textbox',{name:label})).toHaveValue('새 대사');
     const before=await trigger.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
     await page.mouse.move(before.x+before.width/2-55,before.y+before.height/2+50,{steps:5});await page.mouse.up();
