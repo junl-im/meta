@@ -1689,6 +1689,8 @@ test('layer opacity matches the editor, PNG and restored manuscript',async({page
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.getByLabel('말풍선 배경').fill('#000000');
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
+  await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.5');
   await expect(page.locator('.web-bubble.is-selected .web-artwork-layer')).toHaveCSS('opacity','0.5');
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();
@@ -1697,7 +1699,25 @@ test('layer opacity matches the editor, PNG and restored manuscript',async({page
   expect(pixel[0]).toBeGreaterThan(100);expect(pixel[0]).toBeLessThan(155);
   await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
   await page.reload();await page.locator('.web-bubble').click();
+  await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveValue('0.5');
+});
+test('mobile property dials keep sliders closed while scrolling and open on demand',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  const control=page.locator('.web-layer-opacity'),area=page.locator('.web-right');
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
+  const before=await area.evaluate(node=>node.scrollTop),box=await control.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.wheel(0,280);
+  await expect.poll(()=>area.evaluate(node=>node.scrollTop)).toBeGreaterThan(before);
+  await expect(control.locator('output')).toHaveText('100%');
+  await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
+  await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.4');
+  await expect(control.locator('output')).toHaveText('40%');
+  await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
 });
 test('layer blend mode is visible in the list and matches PNG after reload',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
@@ -1736,6 +1756,7 @@ test('double panel frame follows rectangular and polygon cuts into PNG',async({p
     await page.getByRole('button',{name,exact:true}).click();
     const panel=page.locator('.web-panel.is-selected');
     await page.getByLabel('컷 프레임').selectOption('double');
+    await page.getByRole('button',{name:'프레임 사이 간격 조절'}).click();
     await page.getByRole('slider',{name:'프레임 사이 간격'}).fill('18');
     const outline=panel.locator('.web-panel-outline');await expect(outline).toHaveCount(1);
     const original=await outline.evaluate(node=>node.width);
@@ -1926,11 +1947,11 @@ test('PC brush opacity survives web preview, PNG and project round trip',async({
   const alpha=await canvas.evaluate(c=>c.getContext('2d').getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data[3]);expect(alpha).toBeGreaterThan(35);expect(alpha).toBeLessThan(85);
   const out=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();const png=firstPngFromZip(fs.readFileSync(await (await out).path()));
   const shade=await page.evaluate(async data=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(200,125,1,1).data[0]},png.toString('base64'));expect(shade).toBeGreaterThan(165);expect(shade).toBeLessThan(220);
-  await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('watercolor');await expect(page.getByLabel('선 불투명도')).toHaveValue('0.25');
-  await page.getByLabel('선 브러시 종류').selectOption('pencil');await page.getByLabel('선 불투명도').fill('0.5');
+  await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('watercolor');await page.getByRole('button',{name:'선 불투명도 조절'}).click();await expect(page.getByLabel('선 불투명도',{exact:true})).toHaveValue('0.25');
+  await page.getByLabel('선 브러시 종류').selectOption('pencil');await page.getByLabel('선 불투명도',{exact:true}).fill('0.5');
   const save=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await save).path());
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'brush.wtoon',mimeType:'application/octet-stream',buffer:bytes});
-  await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('pencil');await expect(page.getByLabel('선 불투명도')).toHaveValue('0.5');
+  await page.locator('[data-element-id="line"]').click();await expect(page.getByLabel('선 브러시 종류')).toHaveValue('pencil');await page.getByRole('button',{name:'선 불투명도 조절'}).click();await expect(page.getByLabel('선 불투명도',{exact:true})).toHaveValue('0.5');
 });
 
 test('mobile touch creates a stroke with the chosen brush and opacity',async({browser})=>{
@@ -1975,7 +1996,7 @@ test('asymmetric split preserves image composition and erasure positions',async(
  const project={schemaVersion:4,title:'분할 보존',episode:'1',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'original',type:'panel',x:80,y:80,w:300,h:250,z:1,fill:'#ffffff',strokeWidth:0,image:red,imageFit:'cover',erasures:[{points:[{x:240,y:20},{x:240,y:180}],width:30,soft:false}]}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'split.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
  const original=page.locator('[data-element-id="original"]');await original.click({position:{x:50,y:50}});
- await page.getByLabel('컷 분할 위치').fill('0.3');await page.getByLabel('컷 사이 간격').fill('20');await page.getByRole('button',{name:'좌우로 나누기'}).click();
+ await page.getByRole('button',{name:'컷 분할 위치 조절'}).click();await page.getByLabel('컷 분할 위치',{exact:true}).fill('0.3');await page.getByLabel('컷 사이 간격').fill('20');await page.getByRole('button',{name:'좌우로 나누기'}).click();
  await expect(page.locator('.web-panel')).toHaveCount(2);await expect(page.locator('.web-status')).toContainText('컷을 좌우로 나눴습니다');
  const data=await page.locator('.web-panel').evaluateAll(nodes=>nodes.map(n=>({left:parseFloat(n.style.left),width:parseFloat(n.style.width)})));const zoom=await page.locator('.web-canvas').evaluate(n=>parseFloat(n.style.width)/690);
  expect(data[0].width/zoom).toBeCloseTo(80,0);expect((data[1].left-data[0].left-data[0].width)/zoom).toBeCloseTo(20,0);expect(data[1].width/zoom).toBeCloseTo(200,0);
