@@ -14,7 +14,7 @@ export function TypographyControls({element,onChange}:{element:TextItem;onChange
   const lineHeight=element.textEffect?.lineHeight??1.3
   return <div className="web-typography-controls" aria-label="글자 모양">
     <label>글꼴
-      <StudioSelect value={family} onChange={event=>onChange('fontFamily',event.target.value)}>
+      <StudioSelect value={family} fontPreview onChange={event=>onChange('fontFamily',event.target.value)}>
         {!families.some(([value])=>value===family)&&<option value={family}>{family} · 원고 글꼴</option>}
         {families.map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </StudioSelect>

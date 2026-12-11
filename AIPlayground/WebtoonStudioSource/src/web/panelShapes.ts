@@ -39,7 +39,9 @@ export function drawPanelOutline(canvas:HTMLCanvasElement,panel:PanelElement,zoo
   ctx.setTransform(zoom*dpr,0,0,zoom*dpr,0,0);ctx.lineJoin='round';ctx.lineWidth=stroke;ctx.strokeStyle=panel.stroke||'#263b47';ctx.globalAlpha=panel.strokeOpacity??1
   if(panelClip(panel)){tracePanelStroke(ctx,panel,stroke/2);ctx.stroke()}
   if(panel.frameStyle==='double'){
-    const inset=Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-stroke/2))
+    const innerWidth=Math.max(1,Math.min(20,panel.frameInnerWidth??stroke))
+    const inset=Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-innerWidth/2))
+    ctx.lineWidth=innerWidth;ctx.strokeStyle=panel.frameInnerColor||panel.stroke||'#263b47'
     tracePanelStroke(ctx,panel,inset);ctx.stroke()
   }
 }

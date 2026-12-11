@@ -61,6 +61,8 @@ export interface PanelElement extends BaseElement {
   fillOpacity?: number
   frameStyle?: 'single'|'double'
   frameGap?: number
+  frameInnerColor?: string
+  frameInnerWidth?: number
 }
 
 export interface BubbleElement extends BaseElement {

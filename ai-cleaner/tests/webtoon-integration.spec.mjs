@@ -17,6 +17,33 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('text quick settings preview the font and disappear after deselection',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 글'}).click();
+  await page.locator('.web-text-trigger').click();
+  await page.getByLabel('빠른 글쓰기 내용').fill('새 글꼴 확인');
+  await page.locator('.web-text-popover').getByRole('button',{name:'선택 목록 열기'}).first().click();
+  await page.getByRole('listbox').getByRole('option',{name:'주아',exact:true}).click();
+  await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('font-family',/Jua/);
+  await expect(page.getByLabel('선택한 글꼴 미리보기')).toHaveCSS('font-family',/Jua/);
+  await expect(page.getByLabel('선택한 글꼴 미리보기')).toContainText('새 글꼴 확인');
+  await page.getByRole('button',{name:'선택 해제'}).click();
+  await expect(page.locator('.web-text-floating')).toHaveCount(0);
+  await expect(page.locator('.web-layers>div.active')).toHaveCount(0);
+});
+
+test('layer lock symbol changes and empty layer art is shown',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await expect(page.locator('.web-layer-empty-art')).toBeVisible();
+  await page.getByRole('button',{name:'＋ 컷'}).click();
+  const lock=page.locator('.web-layers>div').first().getByTitle('잠금 전환');
+  await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','false');
+  await lock.click();
+  await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','true');
+  await lock.click();
+  await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','false');
+});
+
 test('independent paint layer keeps strokes together and alpha lock protects transparent pixels',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
