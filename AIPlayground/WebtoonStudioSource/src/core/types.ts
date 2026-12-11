@@ -1,6 +1,7 @@
 export type ElementType = 'panel' | 'bubble' | 'text' | 'drawing' | 'scene'
 export type BubbleKind = 'speech' | 'thought' | 'shout' | 'whisper' | 'narration' | 'cloud' | 'burst' | 'tremble' | 'radio' | 'rounded' | 'system' | 'notice'
 export type PanelShape = 'rect' | 'rounded' | 'ellipse' | 'slant-left' | 'slant-right' | 'trapezoid' | 'diamond' | 'hexagon' | 'polygon'
+export type LayerBlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten'
 export interface TextEffect { preset?:string; outlineColor?:string; outlineWidth?:number; shadowColor?:string; shadowSize?:number; glow?:boolean; letterSpacing?:number; lineHeight?:number; slant?:number; gradient?:string }
 
 export interface CanvasSpec {
@@ -36,6 +37,7 @@ export interface BaseElement {
   visible?: boolean
   locked?: boolean
   layerOpacity?: number
+  blendMode?: LayerBlendMode
   rotation?: number
   erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
   groupId?: string

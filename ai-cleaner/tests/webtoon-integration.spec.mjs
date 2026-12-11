@@ -1635,7 +1635,11 @@ test('shaped panels deform by dragging vertices and box lines preview their resi
   await page.mouse.up();
   await expect(panel.locator('.web-panel-content')).toHaveCSS('clip-path',during);
   await page.getByRole('button',{name:'◯ 원형 컷'}).click();
-  await page.getByRole('button',{name:'꼭짓점으로 형태 변형'}).click();
+  await page.getByRole('button',{name:'◇ 꼭짓점 편집 켜기'}).last().click();
+  await expect(page.locator('.web-panel.is-selected .web-vertex-handle')).toHaveCount(12);
+  await page.getByRole('button',{name:'◆ 꼭짓점 편집 끄기'}).last().click();
+  await expect(page.locator('.web-panel.is-selected .web-vertex-handle')).toHaveCount(0);
+  await page.getByRole('button',{name:'◇ 꼭짓점 편집 켜기'}).last().click();
   await expect(page.locator('.web-panel.is-selected .web-vertex-handle')).toHaveCount(12);
   await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
   const rect=page.locator('.web-panel.is-selected'),line=rect.locator('.web-panel-content'),initial=await line.boundingBox();
@@ -1674,6 +1678,23 @@ test('layer opacity matches the editor, PNG and restored manuscript',async({page
   await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
   await page.reload();await page.locator('.web-bubble').click();
   await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveValue('0.5');
+});
+test('layer blend mode is visible in the list and matches PNG after reload',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.getByLabel('말풍선 배경').fill('#000000');
+  const picker=page.locator('.web-studio-select').filter({has:page.locator('select[aria-label="레이어 혼합 방식"]')});
+  await picker.locator('.web-studio-select__trigger').click();
+  await page.getByRole('listbox',{name:'선택 항목 목록'}).getByRole('option',{name:/스크린/}).click();
+  await expect(page.locator('.web-bubble.is-selected')).toHaveCSS('mix-blend-mode','screen');
+  await expect(page.locator('.web-layers>div.active')).toContainText('100% · 스크린');
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixel=await page.evaluate(async data=>{const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [...ctx.getImageData(205,165,1,1).data]},png.toString('base64'));
+  expect(pixel[0]).toBeGreaterThan(245);
+  await expect(page.locator('.web-save-indicator')).toHaveAttribute('data-state','saved');
+  await page.reload();await page.locator('.web-bubble').click();
+  await expect(page.locator('.web-bubble.is-selected')).toHaveCSS('mix-blend-mode','screen');
 });
 test('mobile canvas keeps zoom and scroll after visiting layers during resize',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
