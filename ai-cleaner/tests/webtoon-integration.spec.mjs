@@ -264,7 +264,7 @@ for(const width of [1280,390])test(`browser back stays in the editor at ${width}
   const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();
-  await page.getByRole('link',{name:'놀이터 바로가기'}).click();
+  await page.getByRole('link',{name:'놀이터 가기'}).click();
   await expect(confirm).toBeVisible();
   await expect(confirm.getByRole('button',{name:'계속 편집'})).toBeFocused();
   await page.keyboard.press('Escape');
@@ -312,6 +312,22 @@ test('browser back closes preview and stays in the editor',async({page})=>{
   await expect(page).toHaveURL(studio);
   await expect(page.getByRole('dialog',{name:'편집기를 나가시겠어요?'})).toHaveCount(0);
 });
+test('range dial drags directly and mobile swipes switch only the workspace tabs',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  await page.getByRole('button',{name:'레이어·속성'}).click();
+  const dial=page.getByRole('button',{name:'레이어 불투명도 조절'});
+  const box=await dial.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+  await expect(dial.locator('xpath=../..')).toHaveAttribute('data-active','true');
+  await page.mouse.move(box.x-70,box.y+box.height/2,{steps:5});await page.mouse.up();
+  expect(await page.getByRole('slider',{name:'레이어 불투명도'}).inputValue(),JSON.stringify({box,active:await dial.locator('xpath=../..').getAttribute('data-active')})).not.toBe('1');
+  await page.evaluate(()=>{const node=document.querySelector('.web-right');const touch=(x,y)=>new Touch({identifier:1,target:node,clientX:x,clientY:y});node.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(40,400)],changedTouches:[touch(40,400)]}));node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[touch(180,402)]}))});
+  await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','canvas');
+  await page.evaluate(()=>{const node=document.querySelector('.web-canvas-scroll');const touch=(x,y)=>new Touch({identifier:2,target:node,clientX:x,clientY:y});node.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(250,600)],changedTouches:[touch(250,600)]}));node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[touch(100,602)]}))});
+  await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','properties');
+});
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
@@ -351,7 +367,7 @@ for(const width of [1280,390])test(`compact fields and separate move/rotate cont
   expect(fields[1].x+fields[1].width).toBeLessThanOrEqual(fields[2].x);
   const titleBox=await section.getByLabel('작품명').boundingBox();
   expect(titleBox.width).toBeLessThan(sectionBox.width);
-  await expect(page.locator('.web-return')).toHaveText('놀이터 바로가기');
+  await expect(page.locator('.web-return')).toHaveText('놀이터 가기');
   await expect(page.locator('.web-empty-mark')).toHaveCSS('background-image',/empty-story-fox(?:-[\w-]+)?\.png/);
   await page.getByRole('button',{name:'◯ 말풍선'}).click();
   const move=await page.getByRole('button',{name:'선택 요소 이동'}).boundingBox();
@@ -1320,7 +1336,7 @@ test('mobile cut image action and recovery history keep an earlier manuscript',a
   await (await choose).setFiles({name:'panel.png',mimeType:'image/png',buffer:fs.readFileSync(new URL('../assets/music-play.png',import.meta.url))});
   await expect(page.locator('.web-panel img')).toHaveCount(1);
   await expect(page.locator('.web-save-indicator')).toHaveText('자동 저장됨');
-  await page.getByRole('button',{name:'복구 기록'}).click();
+  await page.getByRole('button',{name:'기록복구'}).click();
   const recovery=page.getByRole('dialog',{name:'복구 기록'});
   await recovery.getByRole('button',{name:'현재 원고 복구본 저장'}).click();
   await expect(recovery.getByRole('button',{name:'이 버전 복원'})).toHaveCount(1);
@@ -1332,7 +1348,7 @@ test('mobile cut image action and recovery history keep an earlier manuscript',a
   await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('textbox',{name:'작품명'}).fill('두 번째 원고');
   await expect(page.locator('.web-save-indicator')).toHaveText('자동 저장됨');
-  await page.getByRole('button',{name:'복구 기록'}).click();
+  await page.getByRole('button',{name:'기록복구'}).click();
   await page.getByRole('dialog',{name:'복구 기록'}).getByRole('button',{name:'이 버전 복원'}).click();
   await expect(page.getByRole('textbox',{name:'작품명'})).toHaveValue('새 웹툰');
   await expect(page.locator('.web-panel img')).toHaveCount(1);
