@@ -5,6 +5,7 @@ import {imageFilterCss} from './imageFilter'
 import {drawBubbleShape} from './bubbleShape'
 import {tracePolygon,tracePanelStroke} from './panelShapes'
 import {paintDrawing} from './drawingPaint'
+import {paintLayerStrokes} from './paintLayer'
 import {paintErasures} from './erasureMask'
 
 const loadImage=(src:string)=>new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('이미지를 읽지 못했습니다.'));image.src=src})
@@ -58,17 +59,17 @@ function drawElement(ctx:CanvasRenderingContext2D,e:EditorElement,images:Map<str
     drawBubbleShape(ctx,e)
     ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'600'} ${e.fontSize||24}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'center';const lineHeight=(e.fontSize||24)*(e.textEffect?.lineHeight??1.3),lines=textLines(ctx,e.text,e.w-28,e.textEffect),textHeight=(lines.length-1)*lineHeight+(e.fontSize||24);wrap(ctx,e.text,e.align==='left'?14:e.align==='right'?e.w-14:e.w/2,Math.max(12,(e.h-textHeight)/2),e.w-28,lineHeight,e.textEffect)
   }else if(e.type==='text'){ctx.fillStyle=e.color||'#1a2331';ctx.font=`${e.fontWeight||'700'} ${e.fontSize||36}px ${e.fontFamily||'sans-serif'}`;ctx.textBaseline='top';ctx.textAlign=e.align||'left';wrap(ctx,e.text,e.align==='center'?e.w/2:e.align==='right'?e.w-4:4,4,e.w-8,(e.fontSize||36)*(e.textEffect?.lineHeight??1.3),e.textEffect)}
-  else if(e.type==='drawing'){const transform=ctx.getTransform();paintDrawing(ctx,e.points,e.stroke,e.strokeWidth,e.brush||'pen',e.opacity??1,Math.hypot(transform.a,transform.b))}
+  else if(e.type==='drawing'){const transform=ctx.getTransform(),scale=Math.hypot(transform.a,transform.b);if(e.paintLayer)paintLayerStrokes(ctx,e,scale);else paintDrawing(ctx,e.points,e.stroke,e.strokeWidth,e.brush||'pen',e.opacity??1,scale)}
   ctx.restore()
 }
 export async function* renderDraftPages(project:ProjectV4,signal?:AbortSignal,trimEmpty=false){
   const images=new Map<string,HTMLImageElement>()
   for(const src of new Set(project.elements.filter(e=>e.type==='panel'&&e.image).map(e=>(e as {image:string}).image)))images.set(src,await loadImage(src))
-  const scale=690/project.canvas.width,sourceHeight=Math.max(1,Math.floor(2000/scale)),elements=project.elements.filter(e=>e.visible!==false&&e.type!=='scene').sort((a,b)=>a.z-b.z).map(element=>{const bounds=artworkBounds(element),stroke=element.type==='drawing'?element.strokeWidth:element.type==='panel'||element.type==='bubble'?(element.strokeWidth??3):0,pad=Math.max(2,Number.isFinite(stroke)?Math.max(0,stroke)/2:0)+(element.type==='drawing'&&element.brush==='watercolor'?4:0);return{element,top:bounds.top-pad,bottom:bounds.bottom+pad}})
+  const scale=690/project.canvas.width,sourceHeight=Math.max(1,Math.floor(2000/scale)),elements=project.elements.filter(e=>e.visible!==false&&e.type!=='scene'&&!(e.type==='drawing'&&e.paintLayer&&!e.points.length&&!e.strokes?.length)).sort((a,b)=>a.z-b.z).map(element=>{const bounds=artworkBounds(element),stroke=element.type==='drawing'?element.strokeWidth:element.type==='panel'||element.type==='bubble'?(element.strokeWidth??3):0,pad=Math.max(2,Number.isFinite(stroke)?Math.max(0,stroke)/2:0)+(element.type==='drawing'&&element.brush==='watercolor'?4:0);return{element,top:bounds.top-pad,bottom:bounds.bottom+pad}})
   const exportHeight=trimEmpty&&elements.length?Math.min(project.canvas.height,Math.max(1,Math.ceil(Math.max(...elements.map(item=>item.bottom))+20))):project.canvas.height
   let part=0
   for(let start=0;start<exportHeight;start+=sourceHeight){if(signal?.aborted)return;const end=Math.min(exportHeight,start+sourceHeight),canvas=document.createElement('canvas');canvas.width=690;canvas.height=Math.ceil((end-start)*scale);const ctx=canvas.getContext('2d');if(!ctx)throw Error('브라우저 캔버스를 사용할 수 없습니다.');ctx.fillStyle=project.canvas.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,0,-start*scale);for(const item of elements){if(item.bottom<start||item.top>end)continue;const e=item.element
-    if(!e.erasures?.length&&(e.layerOpacity??1)>=1&&(!e.blendMode||e.blendMode==='normal')){drawElement(ctx,e,images);continue}
+    if(!(e.type==='drawing'&&e.paintLayer)&&!e.erasures?.length&&(e.layerOpacity??1)>=1&&(!e.blendMode||e.blendMode==='normal')){drawElement(ctx,e,images);continue}
     // Render this element separately so erasing never affects the background or another layer.
     const isolated=document.createElement('canvas');isolated.width=canvas.width;isolated.height=canvas.height
     const artwork=isolated.getContext('2d');if(!artwork)throw Error('지우개 효과를 적용하지 못했습니다.')

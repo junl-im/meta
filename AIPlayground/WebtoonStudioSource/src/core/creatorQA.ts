@@ -68,5 +68,9 @@ export function inspectWebtoon(project: ProjectV4, plan: SlicePlan | null = null
 }
 
 export function elementsInMarquee(project: ProjectV4, box: {x:number;y:number;w:number;h:number}): string[] {
-  return project.elements.filter(e => e.visible !== false && !e.locked && e.type !== 'scene' && e.x < box.x+box.w && e.x+e.w > box.x && e.y < box.y+box.h && e.y+e.h > box.y).map(e=>e.id)
+  return project.elements.filter(e => {
+    if(e.visible===false||e.locked||e.type==='scene')return false
+    if(e.type==='drawing'&&e.paintLayer){if(!e.points.length&&!e.strokes?.length)return false;const b=artworkBounds(e);return b.left<box.x+box.w&&b.right>box.x&&b.top<box.y+box.h&&b.bottom>box.y}
+    return e.x<box.x+box.w&&e.x+e.w>box.x&&e.y<box.y+box.h&&e.y+e.h>box.y
+  }).map(e=>e.id)
 }

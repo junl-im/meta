@@ -99,8 +99,19 @@ export interface TextElement extends BaseElement {
 
 
 export interface DrawingPoint { x: number; y: number }
+export interface PaintLayerStroke {
+  points: DrawingPoint[]
+  stroke: string
+  strokeWidth: number
+  brush: 'pen'|'pencil'|'marker'|'watercolor'|'ink'
+  opacity: number
+  alphaLocked?: boolean
+}
 export interface DrawingElement extends BaseElement {
   type: 'drawing'
+  paintLayer?: boolean
+  alphaLock?: boolean
+  strokes?: PaintLayerStroke[]
   brush?: 'pen'|'pencil'|'marker'|'watercolor'|'ink'
   erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
   points: DrawingPoint[]

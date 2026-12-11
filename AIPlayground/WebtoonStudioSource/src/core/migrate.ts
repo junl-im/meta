@@ -3,11 +3,20 @@ import {MAX_STROKE_POINTS} from './drawingTools.js'
 import {sanitizeImageOrigin,sanitizeStoryOrigin,sanitizeStoryboard} from './productionLinks.js'
 import { createDefaultProject } from './defaultProject.js'
 import {sanitizePalette} from './colorPalette.js'
-import type { Asset, EditorElement, ProjectEvent, ProjectV4, Scene } from './types.js'
+import type { Asset, EditorElement, PaintLayerStroke, ProjectEvent, ProjectV4, Scene } from './types.js'
 
 function str(v: unknown, fallback: string) { return typeof v === 'string' && v.trim() ? v : fallback }
 function num(v: unknown, fallback: number) { const n = Number(v); return Number.isFinite(n) ? n : fallback }
 function bool(v: unknown, fallback: boolean) { return typeof v === 'boolean' ? v : fallback }
+function paintStrokes(value:unknown):PaintLayerStroke[]{
+  if(!Array.isArray(value))return []
+  return value.slice(0,2000).flatMap((item:any)=>{
+    if(!item||typeof item!=='object'||!Array.isArray(item.points))return []
+    const points=item.points.filter((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)).slice(0,2500).map((p:any)=>({x:p.x,y:p.y}))
+    if(!points.length)return []
+    return [{points,stroke:typeof item.stroke==='string'?item.stroke:'#263b47',strokeWidth:Math.max(1,Math.min(150,num(item.strokeWidth,5))),brush:['pen','pencil','marker','watercolor','ink'].includes(item.brush)?item.brush:'pen',opacity:Math.max(0,Math.min(1,num(item.opacity,1))),alphaLocked:item.alphaLocked===true} as PaintLayerStroke]
+  })
+}
 function uid(prefix: string) { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}` }
 function projectId(v: unknown) {
   const candidate = str(v, uid('project'))
@@ -37,7 +46,7 @@ export function migrateProject(input: unknown): ProjectV4 {
         blendMode:['normal','multiply','screen','overlay','darken','lighten'].includes(e.blendMode)?e.blendMode:'normal',
         erasures:(Array.isArray(e.erasures)?e.erasures:[]).filter((r:any)=>Number.isFinite(r?.width)&&r.width>=1&&r.width<=150&&Array.isArray(r.points)&&r.points.length>=2&&r.points.length<=4096&&r.points.every((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y))).slice(0,100).map((r:any)=>({width:r.width,soft:r.soft===true,...(r.restore===true?{restore:true}:{}),points:r.points.map((p:any)=>({x:p.x,y:p.y}))})),
         ...(e.type==='panel'?{fourPanelScript:typeof e.fourPanelScript==='string'&&e.fourPanelScript.trim()&&e.fourPanelScript.length<=4000?e.fourPanelScript:undefined,storyOrigin:sanitizeStoryOrigin(e.storyOrigin),imageOrigin:sanitizeImageOrigin(e.imageOrigin)}:{}),
-        ...(e.type==='drawing'?{brush:['pen','pencil','marker','watercolor','ink'].includes(e.brush)?e.brush:'pen',points:(Array.isArray(e.points)?e.points:[]).filter((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)).slice(0,MAX_STROKE_POINTS),erasures:(Array.isArray(e.erasures)?e.erasures:[]).filter((r:any)=>Number.isFinite(r?.width)&&r.width>=1&&r.width<=150&&Array.isArray(r.points)&&r.points.length>=2&&r.points.length<=4096&&r.points.every((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y))).slice(0,100).map((r:any)=>({width:r.width,soft:r.soft===true,...(r.restore===true?{restore:true}:{}),points:r.points.map((p:any)=>({x:p.x,y:p.y}))}))}:{}),
+        ...(e.type==='drawing'?{paintLayer:e.paintLayer===true,alphaLock:e.alphaLock===true,strokes:paintStrokes(e.strokes),brush:['pen','pencil','marker','watercolor','ink'].includes(e.brush)?e.brush:'pen',points:(Array.isArray(e.points)?e.points:[]).filter((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)).slice(0,MAX_STROKE_POINTS),erasures:(Array.isArray(e.erasures)?e.erasures:[]).filter((r:any)=>Number.isFinite(r?.width)&&r.width>=1&&r.width<=150&&Array.isArray(r.points)&&r.points.length>=2&&r.points.length<=4096&&r.points.every((p:any)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y))).slice(0,100).map((r:any)=>({width:r.width,soft:r.soft===true,...(r.restore===true?{restore:true}:{}),points:r.points.map((p:any)=>({x:p.x,y:p.y}))}))}:{}),
         id: str(e.id, uid('el')),
         x: num(e.x, 80),
         y: num(e.y, 80),

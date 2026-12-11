@@ -17,6 +17,86 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('independent paint layer keeps strokes together and alpha lock protects transparent pixels',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  const surface=page.getByLabel('펜 그리기 영역'),box=await surface.boundingBox();
+  await page.getByLabel('펜 색').fill('#123456');
+  await page.mouse.move(box.x+100*.72,box.y+100*.72);await page.mouse.down();await page.mouse.move(box.x+220*.72,box.y+100*.72,{steps:8});await page.mouse.up();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await page.getByRole('button',{name:'투명 영역 잠금 꺼짐'}).click();
+  await page.getByLabel('펜 색').fill('#ee2222');
+  await page.mouse.move(box.x+160*.72,box.y+50*.72);await page.mouse.down();await page.mouse.move(box.x+160*.72,box.y+150*.72,{steps:8});await page.mouse.up();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  const samples=await page.locator('.web-drawing.is-paint-layer canvas').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'),scale=canvas.width/Number.parseFloat(canvas.style.width);
+    const at=(x,y)=>Array.from(ctx.getImageData(Math.round(x*.72*scale),Math.round(y*.72*scale),1,1).data);
+    return{inside:at(160,100),outside:at(160,60)};
+  });
+  expect(samples.inside[0]).toBeGreaterThan(samples.inside[2]);
+  expect(samples.outside[3]).toBe(0);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안 ZIP'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const exported=await page.evaluate(async encoded=>{
+    const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+    return{inside:Array.from(ctx.getImageData(160,100,1,1).data),outside:Array.from(ctx.getImageData(160,60,1,1).data)};
+  },png.toString('base64'));
+  expect(exported.inside[0]).toBeGreaterThan(exported.inside[2]);
+  expect(exported.outside.slice(0,3)).toEqual([255,255,255]);
+  const savedDownload=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();
+  const saved=fs.readFileSync(await (await savedDownload).path());
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'paint-layer.wtoon',mimeType:'application/octet-stream',buffer:saved});
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await page.locator('.web-layers>div>button').first().click();
+  await expect(page.getByRole('button',{name:'투명 영역 잠금 켜짐'})).toBeVisible();
+  const restored=await page.locator('.web-drawing.is-paint-layer canvas').evaluate(canvas=>{
+    const scale=canvas.width/Number.parseFloat(canvas.style.width);
+    return Array.from(canvas.getContext('2d').getImageData(Math.round(160*.72*scale),Math.round(60*.72*scale),1,1).data);
+  });
+  expect(restored[3]).toBe(0);
+});
+test('mobile paint layer remains selected between canvas and layer tabs',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  const surface=page.getByLabel('펜 그리기 영역'),box=await surface.boundingBox();
+  await page.mouse.move(box.x+50,box.y+60);await page.mouse.down();await page.mouse.move(box.x+115,box.y+60,{steps:5});await page.mouse.up();
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  await expect(page.locator('.web-layers>div.active')).toHaveCount(1);
+  await page.getByRole('button',{name:'투명 영역 잠금 꺼짐'}).click();
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  await expect(surface).toBeVisible();
+  const again=await surface.boundingBox();
+  await page.mouse.move(again.x+80,again.y+35);await page.mouse.down();await page.mouse.move(again.x+80,again.y+90,{steps:5});await page.mouse.up();
+  await page.getByRole('button',{name:/레이어·속성/}).click();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'투명 영역 잠금 켜짐'})).toBeVisible();
+});
+test('eraser removes paint from a grouped drawing layer without deleting it',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  const surface=page.getByLabel('펜 그리기 영역'),box=await surface.boundingBox();
+  await page.mouse.move(box.x+100*.72,box.y+100*.72);await page.mouse.down();await page.mouse.move(box.x+220*.72,box.y+100*.72,{steps:6});await page.mouse.up();
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  const eraser=page.getByLabel('지우개 영역');
+  await page.mouse.move(box.x+160*.72,box.y+70*.72);await page.mouse.down();await page.mouse.move(box.x+160*.72,box.y+130*.72,{steps:6});await page.mouse.up();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await expect(page.locator('.web-drawing.is-paint-layer .web-erased-artwork')).toBeVisible();
+  await expect(eraser).toBeVisible();
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안 ZIP'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixels=await page.evaluate(async encoded=>{
+    const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+    return{erased:Array.from(ctx.getImageData(160,100,1,1).data),untouched:Array.from(ctx.getImageData(110,100,1,1).data)};
+  },png.toString('base64'));
+  expect(pixels.erased.slice(0,3)).toEqual([255,255,255]);
+  expect(pixels.untouched.slice(0,3)).not.toEqual([255,255,255]);
+});
+
 test('layer stack quick actions add and duplicate while keeping selection and visibility',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto(studio);
