@@ -369,3 +369,23 @@
 .web-tool-cursor[data-tool=restore]::before{left:11px;top:8px;width:18px;height:18px;border:4px solid #2c9a88;border-radius:50%;background:#dbf7ea;transform:none}
 @media(max-width:760px){.web-brush-floating{top:132px;right:8px}.web-vertex-handle{width:26px;height:26px}.web-vertex-handle::after{inset:6px}}
 .web-brush-floating{width:min(236px,calc(100% - 16px));justify-items:stretch}.web-brush-size-trigger{justify-self:end;padding:5px 9px;font-size:11px}.web-brush-popover,.web-brush-popover:has(.web-brush-quick){width:100%;max-height:min(62vh,430px);display:grid;grid-template-columns:minmax(0,1fr);gap:7px;overflow:auto;padding:8px;border-radius:11px}.web-brush-head{display:flex;align-items:center;gap:4px}.web-brush-head button{padding:3px 6px;border:0;background:transparent;color:#30616b;font-size:12px}.web-brush-head button:last-child{margin-left:auto;font-size:18px;line-height:1}.web-brush-drag{flex:1;text-align:left;font-weight:800;cursor:grab;touch-action:none;user-select:none}.web-brush-drag:active{cursor:grabbing}.web-brush-size-label{display:grid;grid-template-columns:1fr auto;gap:3px;align-items:center;color:#285461;font-size:11px;font-weight:700}.web-brush-size-label output{grid-column:2;grid-row:1}.web-brush-size-label input{grid-column:1/-1!important}.web-brush-quick{gap:6px;padding-top:6px}.web-brush-quick label{font-size:11px}.web-brush-quick .web-studio-select__trigger{min-height:29px;padding:4px 8px;font-size:11px}.web-brush-color{display:flex;align-items:end;gap:6px}.web-brush-color label{flex:none}.web-brush-color input[type=color]{width:33px;height:28px}.web-quick-swatches{display:flex;flex-wrap:wrap;gap:4px}.web-quick-swatches .web-color-swatch{width:19px;height:19px;min-width:19px}.web-quick-more{justify-self:start;padding:3px 5px;border:0;background:transparent;color:#147b83;font-size:11px;font-weight:750}.web-brush-popover .web-color-palette{margin:0;padding:7px}.web-brush-popover .web-color-palette__heading button{font-size:10px}
+.web-layer-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:-4px 0 8px}
+.web-layer-create button{min-width:0;padding:6px 7px;border-color:#b8d9d9;background:#edf7f5;color:#175f69;font-size:11px;font-weight:800}
+.web-layer-order-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.web-layer-order-actions button{min-width:0;padding:5px 3px;font-size:10px;white-space:nowrap}
+.web-layers{max-height:min(43vh,430px);gap:6px;padding:2px;align-content:start}
+.web-layers>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px;border-color:#d7e4e5;border-radius:10px;background:#f9fcfc;box-shadow:0 2px 5px #193e480d}
+.web-layers>div.active{border-color:#57aeb1;background:#eaf7f5;box-shadow:inset 3px 0 #168e9a,0 3px 9px #1b777522}
+.web-layers>div>button:first-child{grid-column:1/-1;min-height:42px;border-radius:6px}
+.web-layers>div>button:not(:first-child){min-height:28px;border-radius:6px;background:#eaf1f1;color:#2a626b;font-size:14px}
+.web-layers>div>button:not(:first-child):hover:not(:disabled){background:#d3ebea;color:#0d6570}
+.web-layers>div>button[aria-pressed="true"]:not(:first-child){background:#cce7e4;color:#0b646a}
+.web-layer-number{flex:none;display:grid;place-items:center;width:19px;height:24px;color:#5d7a80;font-size:10px;font-weight:800}
+.web-layer-thumb{width:36px;height:36px;border-color:#a4b9bb;border-radius:5px;background-image:linear-gradient(45deg,#dce8e8 25%,transparent 25%),linear-gradient(-45deg,#dce8e8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dce8e8 75%),linear-gradient(-45deg,transparent 75%,#dce8e8 75%);background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0}
+.web-layer-title strong{font-size:12px}.web-layer-title small{font-size:10px}
+.web-studio-select__menu:popover-open,.web-context-menu,.web-brush-popover{background:#203139c7;border-color:#c9eeeb85;box-shadow:0 12px 28px #0b232a66;backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px)}
+.web-studio-select__menu:popover-open{padding:4px;gap:1px}
+.web-studio-select__menu [role=option]{min-height:34px;padding:6px 9px;font-size:11px}
+.web-context-menu{max-width:min(215px,calc(100vw - 16px))}.web-context-menu button{min-height:32px;padding:6px 8px;font-size:11px}
+.web-menu-bubbles button{min-height:31px}
+@media(max-width:760px){.web-layers{max-height:36vh}.web-layers>div>button:not(:first-child){min-height:34px}.web-layer-create button{min-height:34px}}

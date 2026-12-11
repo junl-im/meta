@@ -17,6 +17,23 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('layer stack quick actions add and duplicate while keeping selection and visibility',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 컷'}).click();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await page.getByRole('button',{name:'＋ 말풍선'}).click();
+  await expect(page.locator('.web-layers>div')).toHaveCount(2);
+  await page.locator('.web-layer-order-actions').getByRole('button',{name:'레이어 복제'}).click();
+  await expect(page.locator('.web-layers>div')).toHaveCount(3);
+  await expect(page.locator('.web-layers>div.active')).toHaveCount(1);
+  const chosen=page.locator('.web-layers>div.active');
+  await chosen.getByRole('button',{name:/숨기기/}).click();
+  await expect(chosen).toHaveClass(/is-hidden/);
+  await chosen.getByRole('button',{name:/표시/}).click();
+  await expect(chosen).not.toHaveClass(/is-hidden/);
+});
+
 for(const width of [1280,390])test(`studio selection popup handles pointer and keyboard at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:844});
   await page.goto(studio);
