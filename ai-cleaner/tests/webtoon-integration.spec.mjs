@@ -17,6 +17,17 @@ function pngPagesFromZip(bytes){
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 
+test('bubble writing and pen settings share the same surface treatment',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const brush=await page.locator('.web-brush-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
+  await page.getByRole('button',{name:'펜 종료'}).first().click();
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.locator('.web-text-trigger').click();
+  const writing=await page.locator('.web-text-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
+  expect(writing).toEqual(brush);
+});
+
 test('text quick settings preview the font and disappear after deselection',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'＋ 글'}).click();
