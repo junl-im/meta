@@ -165,7 +165,7 @@
 
 .web-pen-preview{position:absolute;pointer-events:none}
 
-.web-panel-outline{position:absolute;inset:0;pointer-events:none}
+.web-panel-outline{position:absolute;z-index:2;inset:0;pointer-events:none}
 .web-layers button:first-child{display:flex;align-items:center;gap:8px;min-width:0}
 .web-layer-thumb{width:28px;height:28px;flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid #89a8ac;color:#365d67;font-size:18px;font-weight:800;line-height:1}
 .web-layer-thumb img{width:100%;height:100%;object-fit:cover;display:block}

@@ -1676,6 +1676,12 @@ test('shaped panels deform by dragging vertices and box lines preview their resi
   expect(during).not.toBe(before);
   await page.mouse.up();
   await expect(panel.locator('.web-panel-content')).toHaveCSS('clip-path',during);
+  const paintOrder=await panel.evaluate(node=>{
+    const fill=node.querySelector('.web-panel-content'),outline=node.querySelector('.web-panel-outline');
+    return {fill:Number(getComputedStyle(fill).zIndex),outline:Number(getComputedStyle(outline).zIndex),visible:outline.getContext('2d').getImageData(0,0,outline.width,outline.height).data.some((value,index)=>index%4===3&&value>160)};
+  });
+  expect(paintOrder.outline).toBeGreaterThan(paintOrder.fill);
+  expect(paintOrder.visible).toBe(true);
   await page.getByRole('button',{name:'◯ 원형 컷'}).click();
   await page.getByRole('button',{name:'◇ 꼭짓점 편집 켜기'}).last().click();
   await expect(page.locator('.web-panel.is-selected .web-vertex-handle')).toHaveCount(12);
