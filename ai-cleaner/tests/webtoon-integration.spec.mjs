@@ -1100,7 +1100,7 @@ test('bubble tail width and bend survive save and change preview and PNG',async(
   const baselineDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const baseline=await (await baselineDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
-  await expect(page.getByRole('slider',{name:'꼬리 폭'})).toHaveCount(0);
+  await expect(page.getByRole('slider',{name:'꼬리 폭'})).toBeDisabled();
   await page.getByRole('button',{name:'꼬리 폭 조절'}).click();
   await page.getByRole('slider',{name:'꼬리 폭'}).fill('110');
   await expect(page.locator('.web-tail-shape')).toContainText('110px');
@@ -1694,7 +1694,7 @@ test('layer opacity matches the editor, PNG and restored manuscript',async({page
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.getByLabel('말풍선 배경').fill('#000000');
-  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toBeDisabled();
   await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.5');
   await expect(page.locator('.web-bubble.is-selected .web-artwork-layer')).toHaveCSS('opacity','0.5');
@@ -1713,7 +1713,11 @@ test('mobile property dials keep sliders closed while scrolling and open on dema
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.getByRole('button',{name:/레이어·속성/}).click();
   const control=page.locator('.web-layer-opacity'),area=page.locator('.web-right');
-  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toBeVisible();
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toBeDisabled();
+  const track=await control.locator('.web-range-track').boundingBox();
+  await page.mouse.click(track.x+track.width*.2,track.y+track.height/2);
+  await expect(control.locator('output')).toHaveText('100%');
   const before=await area.evaluate(node=>node.scrollTop),box=await control.boundingBox();
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.wheel(0,280);
   await expect.poll(()=>area.evaluate(node=>node.scrollTop)).toBeGreaterThan(before);
@@ -1721,8 +1725,10 @@ test('mobile property dials keep sliders closed while scrolling and open on dema
   await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.4');
   await expect(control.locator('output')).toHaveText('40%');
-  await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
-  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
+  await page.locator('.web-right h2').first().click();
+  await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toBeDisabled();
+  const trackAfter=await control.locator('.web-range-track').boundingBox(),knob=await control.getByRole('button',{name:'레이어 불투명도 조절'}).boundingBox();
+  expect(Math.abs(knob.x+knob.width/2-(trackAfter.x+12.5+(trackAfter.width-25)*.4))).toBeLessThan(3);
 });
 test('mobile pen settings keep their values while the tools sidebar scrolls',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
@@ -1730,7 +1736,7 @@ test('mobile pen settings keep their values while the tools sidebar scrolls',asy
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
   await page.getByRole('button',{name:'도구',exact:true}).click();
   const control=page.locator('.web-pen-settings .web-range-control').filter({hasText:'펜 불투명도'});
-  await expect(page.getByRole('slider',{name:'펜 불투명도'})).toHaveCount(0);
+  await expect(page.getByRole('slider',{name:'펜 불투명도'})).toBeDisabled();
   await control.scrollIntoViewIfNeeded();
   const area=page.locator('.web-body>.web-side').first(),before=await area.evaluate(node=>node.scrollTop),box=await control.boundingBox();
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.wheel(0,before>0?-280:280);
