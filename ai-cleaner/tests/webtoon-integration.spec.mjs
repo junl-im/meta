@@ -1100,9 +1100,12 @@ test('bubble tail width and bend survive save and change preview and PNG',async(
   const baselineDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const baseline=await (await baselineDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
+  await expect(page.getByRole('slider',{name:'꼬리 폭'})).toHaveCount(0);
+  await page.getByRole('button',{name:'꼬리 폭 조절'}).click();
   await page.getByRole('slider',{name:'꼬리 폭'}).fill('110');
+  await expect(page.locator('.web-tail-shape')).toContainText('110px');
+  await page.getByRole('button',{name:'꼬리 휘어짐 조절'}).click();
   await page.getByRole('slider',{name:'꼬리 휘어짐'}).fill('36');
-  await expect(page.getByRole('slider',{name:'꼬리 폭'})).toHaveValue('110');
   await expect(page.getByRole('slider',{name:'꼬리 휘어짐'})).toHaveValue('36');
   expect(await page.locator('.web-bubble-canvas').evaluate(canvas=>canvas.toDataURL())).not.toBe(before);
   const changedDownload=page.waitForEvent('download');
@@ -1114,7 +1117,9 @@ test('bubble tail width and bend survive save and change preview and PNG',async(
   const saved=await (await savedDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tail-shape.wtoon',mimeType:'application/octet-stream',buffer:saved});
   await page.locator('.web-bubble').click();
+  await page.getByRole('button',{name:'꼬리 폭 조절'}).click();
   await expect(page.getByRole('slider',{name:'꼬리 폭'})).toHaveValue('110');
+  await page.getByRole('button',{name:'꼬리 휘어짐 조절'}).click();
   await expect(page.getByRole('slider',{name:'꼬리 휘어짐'})).toHaveValue('36');
 });
 
@@ -1719,6 +1724,22 @@ test('mobile property dials keep sliders closed while scrolling and open on dema
   await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toHaveCount(0);
 });
+test('mobile pen settings keep their values while the tools sidebar scrolls',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  const control=page.locator('.web-pen-settings .web-range-control').filter({hasText:'펜 불투명도'});
+  await expect(page.getByRole('slider',{name:'펜 불투명도'})).toHaveCount(0);
+  await control.scrollIntoViewIfNeeded();
+  const area=page.locator('.web-body>.web-side').first(),before=await area.evaluate(node=>node.scrollTop),box=await control.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.wheel(0,before>0?-280:280);
+  await expect.poll(()=>area.evaluate(node=>node.scrollTop)).not.toBe(before);
+  await expect(control.locator('output')).toHaveText('100%');
+  await page.getByRole('button',{name:'펜 불투명도 조절'}).click();
+  await page.getByRole('slider',{name:'펜 불투명도'}).fill('0.45');
+  await expect(control.locator('output')).toHaveText('45%');
+});
 test('layer blend mode is visible in the list and matches PNG after reload',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
@@ -1804,8 +1825,10 @@ test('circle, triangle and pentagon outlines follow the resize handles before re
 test('brush size popup and bundled comic fonts are available',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByRole('button',{name:'선보정 조절'}).click();
   await page.getByRole('slider',{name:'선보정'}).fill('6');
   await expect(page.getByRole('slider',{name:'선보정'})).toHaveValue('6');
+  await page.locator('.web-brush-size-trigger').click();
   await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
   await page.getByRole('slider',{name:'빠른 도구 굵기'}).fill('27');
   await expect(page.getByRole('button',{name:'펜 굵기 27px'})).toBeVisible();
@@ -1957,7 +1980,7 @@ test('PC brush opacity survives web preview, PNG and project round trip',async({
 test('mobile touch creates a stroke with the chosen brush and opacity',async({browser})=>{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{const page=await context.newPage();await page.goto(studio);await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
- await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByLabel('브러시 종류').selectOption('marker');await page.getByLabel('펜 불투명도').fill('0.4');await page.getByRole('button',{name:'캔버스',exact:true}).click();
+ await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByLabel('브러시 종류').selectOption('marker');await page.getByRole('button',{name:'펜 불투명도 조절'}).click();await page.getByLabel('펜 불투명도',{exact:true}).fill('0.4');await page.getByRole('button',{name:'캔버스',exact:true}).click();
  const box=await page.getByLabel('펜 그리기 영역').boundingBox(),x=box.x+45,y=box.y+55,cdp=await context.newCDPSession(page);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+45,y:y+35}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await expect(page.locator('.web-drawing')).toHaveCount(1);await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
