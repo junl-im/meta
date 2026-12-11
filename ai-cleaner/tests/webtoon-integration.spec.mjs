@@ -328,6 +328,18 @@ test('range dial drags directly and mobile swipes switch only the workspace tabs
   await page.evaluate(()=>{const node=document.querySelector('.web-canvas-scroll');const touch=(x,y)=>new Touch({identifier:2,target:node,clientX:x,clientY:y});node.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(250,600)],changedTouches:[touch(250,600)]}));node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[touch(100,602)]}))});
   await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','properties');
 });
+test('pen size badge moves its settings window and still opens by tap',async({page})=>{
+  await page.goto(studio);await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const badge=page.locator('.web-brush-size-trigger');
+  await expect(page.locator('.web-brush-popover')).toBeVisible();
+  const before=await badge.boundingBox();
+  await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
+  await page.mouse.move(before.x+before.width/2-85,before.y+before.height/2+55,{steps:5});await page.mouse.up();
+  const after=await badge.boundingBox();expect(after.x).toBeLessThan(before.x-60);expect(after.y).toBeGreaterThan(before.y+35);
+  await expect(page.locator('.web-brush-popover')).toBeVisible();
+  await badge.click();await expect(page.locator('.web-brush-popover')).toHaveCount(0);
+  await badge.click();await expect(page.locator('.web-brush-popover')).toBeVisible();
+});
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
