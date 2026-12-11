@@ -20,10 +20,16 @@ const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
 test('bubble writing and pen settings share the same surface treatment',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const brushBox=await page.locator('.web-brush-popover').boundingBox();
+  expect(brushBox.width).toBeLessThanOrEqual(221);
+  const brushSelect=await page.locator('.web-brush-popover .web-studio-select__trigger').first().boundingBox();
+  expect(brushSelect.width).toBeLessThan(brushBox.width-25);
   const brush=await page.locator('.web-brush-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
   await page.getByRole('button',{name:'펜 종료'}).first().click();
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.locator('.web-text-trigger').click();
+  const textBox=await page.locator('.web-text-popover').boundingBox();
+  expect(textBox.width).toBeLessThanOrEqual(221);
   const writing=await page.locator('.web-text-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
   expect(writing).toEqual(brush);
 });
@@ -36,8 +42,7 @@ test('text quick settings preview the font and disappear after deselection',asyn
   await page.locator('.web-text-popover').getByRole('button',{name:'선택 목록 열기'}).first().click();
   await page.getByRole('listbox').getByRole('option',{name:'주아',exact:true}).click();
   await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('font-family',/Jua/);
-  await expect(page.getByLabel('선택한 글꼴 미리보기')).toHaveCSS('font-family',/Jua/);
-  await expect(page.getByLabel('선택한 글꼴 미리보기')).toContainText('새 글꼴 확인');
+  await expect(page.getByLabel('선택한 글꼴 미리보기')).toHaveCount(0);
   await page.getByRole('button',{name:'선택 해제'}).click();
   await expect(page.locator('.web-text-floating')).toHaveCount(0);
   await expect(page.locator('.web-layers>div.active')).toHaveCount(0);
@@ -53,6 +58,29 @@ test('layer lock symbol changes and empty layer art is shown',async({page})=>{
   await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','true');
   await lock.click();
   await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','false');
+});
+
+test('layer dock controls stay inside the sidebar and show artwork',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 컷'}).click();
+  await page.getByRole('button',{name:'＋ 말풍선'}).click();
+  await page.getByRole('button',{name:'＋ 글'}).click();
+  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  const rows=page.locator('.web-layers>div');
+  await expect(rows).toHaveCount(4);
+  for(const row of await rows.all()){
+    const bounds=await row.boundingBox(),side=await page.locator('.web-right').boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(side.x);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(side.x+side.width);
+    await expect(row.locator('.web-layer-art')).toBeVisible();
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'레이어·속성'}).click();
+  for(const row of await rows.all()){
+    const bounds=await row.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(390);
+  }
 });
 
 test('independent paint layer keeps strokes together and alpha lock protects transparent pixels',async({page})=>{
