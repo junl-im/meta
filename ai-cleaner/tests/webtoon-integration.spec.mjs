@@ -340,6 +340,39 @@ test('pen size badge moves its settings window and still opens by tap',async({pa
   await badge.click();await expect(page.locator('.web-brush-popover')).toHaveCount(0);
   await badge.click();await expect(page.locator('.web-brush-popover')).toBeVisible();
 });
+test('mobile pen settings badge can move vertically with the long popup open',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const badge=page.locator('.web-brush-size-trigger'),before=await badge.boundingBox();
+  await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
+  await page.mouse.move(before.x+before.width/2-65,before.y+before.height/2+95,{steps:8});await page.mouse.up();
+  const after=await badge.boundingBox();expect(after.y).toBeGreaterThan(before.y+60);
+  await expect(page.locator('.web-brush-popover')).toBeVisible();
+});
+test('touch dragging moves the pen settings badge on a phone',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const badge=page.locator('.web-brush-size-trigger'),before=await badge.boundingBox(),session=await page.context().newCDPSession(page);
+  const x=before.x+before.width/2,y=before.y+before.height/2;
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=5;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-12*i,y:y+18*i}]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const after=await badge.boundingBox();expect(after.y).toBeGreaterThan(before.y+55);
+});
+test('speech and text have movable quick writing controls that edit the artwork',async({page})=>{
+  await page.goto(studio);
+  for(const [add,label] of [['◯ 말풍선','말풍선에 바로 글쓰기'],['T 텍스트','텍스트에 바로 글쓰기']]){
+    await page.getByRole('button',{name:add,exact:true}).click();
+    const trigger=page.locator('.web-text-trigger');await expect(trigger).toBeVisible();await trigger.click();
+    await page.getByRole('textbox',{name:'빠른 글쓰기 내용'}).fill('새 대사');
+    await page.getByRole('spinbutton',{name:'빠른 글씨 크기'}).fill('42');
+    await expect(page.getByRole('textbox',{name:label})).toHaveValue('새 대사');
+    const before=await trigger.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
+    await page.mouse.move(before.x+before.width/2-55,before.y+before.height/2+50,{steps:5});await page.mouse.up();
+    const after=await trigger.boundingBox();expect(after.y).toBeGreaterThan(before.y+30);
+    await page.locator('.web-text-head button').click();
+  }
+});
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
