@@ -4,7 +4,7 @@ export type LayerMove = 'forward' | 'backward' | 'front' | 'back'
 
 /** Reorder selected elements while keeping their relative order stable. */
 export function reorderLayers(project: ProjectV4, selectedIds: string[], move: LayerMove): boolean {
-  const selected = new Set(selectedIds.filter(id=>project.elements.some(e=>e.id===id&&!e.locked&&e.visible!==false)))
+  const selected = new Set(selectedIds.filter(id=>project.elements.some(e=>e.id===id&&!e.locked)))
   if (!selected.size) return false
   const ordered = [...project.elements].sort((a, b) => a.z - b.z || a.id.localeCompare(b.id))
   if (!ordered.some(element => selected.has(element.id))) return false

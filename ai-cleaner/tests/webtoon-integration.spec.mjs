@@ -123,6 +123,22 @@ test('layer names and bulk visibility survive save while locked layers can be hi
   await expect(page.locator('.web-layers>div').first()).toContainText('도입 장면');
   await expect(page.locator('.web-panel:visible')).toHaveCount(2);
 });
+test('layer filters find named artwork and hidden layers can be reordered',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.getByLabel('레이어 이름',{exact:true}).fill('첫 대사');
+  await page.locator('.web-layer-filters').getByRole('button',{name:'말풍선'}).click();
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await page.getByLabel('레이어 이름 검색').fill('없는 이름');
+  await expect(page.locator('.web-layer-empty')).toBeVisible();
+  await page.getByLabel('레이어 이름 검색').fill('첫 대사');
+  await expect(page.locator('.web-layers>div')).toHaveCount(1);
+  await page.locator('.web-layers>div').getByTitle('숨김 전환').click();
+  await page.getByRole('button',{name:'맨 뒤로'}).click();
+  await page.getByRole('button',{name:'전체',exact:true}).click();
+  await expect(page.locator('.web-layers>div').last()).toContainText('첫 대사');
+});
 
 test('mobile panel context menu uploads into the long-pressed panel',async({page})=>{
   await page.setViewportSize({width:390,height:844});
