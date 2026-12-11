@@ -27,6 +27,10 @@ for(const width of [1280,390])test(`studio selection popup handles pointer and k
   await picker.locator('.web-studio-select__trigger').click();
   const list=page.getByRole('listbox',{name:'선택 항목 목록'});
   await expect(list).toBeVisible();
+  const visual=await list.evaluate(node=>({background:getComputedStyle(node).backgroundColor,box:node.getBoundingClientRect().toJSON()}));
+  expect(visual.background).toMatch(/^rgba\(/);
+  expect(visual.box.x).toBeGreaterThanOrEqual(0);
+  expect(visual.box.x+visual.box.width).toBeLessThanOrEqual(width);
   await list.getByRole('option',{name:'매끈한 잉크 펜'}).click();
   await expect(picker.locator('select')).toHaveValue('ink');
   await picker.locator('.web-studio-select__trigger').focus();

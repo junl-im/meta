@@ -314,6 +314,24 @@
 .web-layer-title small{font-size:10px;color:#66818a;font-weight:500}
 .web-layers>div>button:not(:first-child){min-width:23px;min-height:28px;font-size:13px}
 .web-layer-blend{margin-top:8px}
+.web-studio-select__menu:popover-open,.web-context-menu{border:1px solid #a9d9d4a8;background:#203139f3;color:#f4fbfa;box-shadow:0 16px 38px #0b232a80;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.web-studio-select__menu:popover-open{padding:5px;gap:2px;border-radius:11px;scrollbar-color:#81aaa9 transparent}
+.web-studio-select__menu [role=option]{min-height:38px;padding:7px 9px;border-radius:7px;color:#f2f8f7;font-size:12px;line-height:1.3;font-weight:650}
+.web-studio-select__menu [role=option]:hover:not(:disabled),.web-studio-select__menu [role=option]:focus-visible{background:#ffffff24;color:#fff}
+.web-studio-select__menu [role=option][aria-selected=true]{background:#43b4ad40;color:#fff}
+.web-studio-select__menu [role=option][aria-selected=true]::after{border-color:#93eee4}
+.web-context-menu{min-width:170px;max-width:min(226px,calc(100vw - 16px));padding:5px;border-radius:11px}
+.web-context-menu button{min-height:34px;padding:7px 9px;border-radius:7px;color:#f2f8f7;font-size:12px;line-height:1.3}
+.web-context-menu button:hover:not(:disabled),.web-context-menu button:focus-visible{background:#ffffff26;color:#fff}
+.web-menu-heading{padding:7px 9px 4px;color:#a9d5d2;font-size:10px;letter-spacing:.02em}
+.web-menu-bubbles button{background:#ffffff13;border-color:#d8f4ef26;color:#f2f8f7;min-height:34px}
+.web-menu-bubbles button:hover:not(:disabled){background:#ffffff2b}
+.web-brush-popover{border-color:#a9d9d4a8;background:#203139f3;box-shadow:0 16px 38px #0b232a80;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.web-brush-popover strong,.web-brush-popover .web-brush-size-label,.web-brush-popover .web-brush-quick label{color:#f2f8f7}
+.web-brush-popover output,.web-brush-popover .web-brush-head button,.web-brush-popover .web-quick-more{color:#9be8df}
+.web-brush-popover .web-brush-quick{border-top-color:#d9f3ef35}
+.web-brush-popover .web-studio-select__trigger{background:#f5fbf9;color:#244750}
+.web-brush-popover .web-color-palette{background:#eaf3f1}
 .web-tool-cursor{width:34px;height:34px;border:1px solid #b6d6d5;border-radius:50%;background:#fffdf2e8;box-shadow:0 2px 7px #183d4966;transform:translate(2px,2px);text-shadow:none}
 .web-tool-cursor::after{left:0;top:0;width:5px;height:5px;border:1px solid #fff;background:#134b59;box-shadow:0 0 0 1px #134b59}
 .web-tool-cursor::before{content:'';position:absolute;left:12px;top:8px;width:8px;height:23px;border:1px solid #17404b;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,#f5d59a,#ca8d4b 38%,#e7b76a 70%,#744b30);box-shadow:0 2px 4px #142b354d;transform:rotate(42deg)}

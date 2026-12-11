@@ -28,10 +28,11 @@ export function StudioSelect({children,value,onChange,disabled,className,style,.
     if(open){close();return}
     const rect=trigger.current?.getBoundingClientRect(),panel=menu.current
     if(!rect||!panel)return
-    const width=Math.max(rect.width,Math.min(280,window.innerWidth-24))
+    const width=Math.min(window.innerWidth-16,Math.max(rect.width,Math.min(254,window.innerWidth-24)))
     const below=window.innerHeight-rect.bottom-8,above=rect.top-8
-    const placeAbove=below<220&&above>below
-    const height=Math.min(330,Math.max(70,placeAbove?above:below))
+    const desiredHeight=Math.min(300,options.length*40+12)
+    const placeAbove=below<Math.min(desiredHeight,180)&&above>below
+    const height=Math.min(desiredHeight,Math.max(70,placeAbove?above:below))
     panel.style.width=`${width}px`
     panel.style.maxHeight=`${height}px`
     panel.style.left=`${Math.max(8,Math.min(rect.left,window.innerWidth-width-8))}px`
