@@ -527,10 +527,14 @@ test('all mobile creation tools show a small icon and readable label without ove
   await page.getByRole('button',{name:'도구',exact:true}).click();
   const grid=page.locator('.web-actions');
   await expect(grid.locator('button')).toHaveCount(15);
-  const presentation=await grid.evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,items:[...node.querySelectorAll('button')].map(button=>({label:button.textContent?.trim(),icon:!!button.querySelector('.web-tool-icon')})),art:getComputedStyle(node.querySelector('.web-tool-icon--panel')).backgroundImage}));
+  const presentation=await grid.evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,items:[...node.querySelectorAll('button')].map(button=>({label:button.textContent?.trim(),icon:!!button.querySelector('.web-tool-icon')})),cuts:[1,2,3,4].map(count=>node.querySelector(`.web-tool-icon--cut-grid[data-count="${count}"]`)?.querySelectorAll('i').length)}));
   expect(presentation.overflow).toBe(false);
   expect(presentation.items.every(item=>item.icon&&item.label)).toBe(true);
-  expect(presentation.art).not.toBe('none');
+  expect(presentation.cuts).toEqual([1,2,3,4]);
+  const ratio=await page.locator('.web-ratio-options').evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,buttons:[...node.querySelectorAll('button')].map(button=>({width:button.getBoundingClientRect().width,label:button.textContent?.trim()}))}));
+  expect(ratio.overflow).toBe(false);
+  expect(ratio.buttons).toHaveLength(5);
+  expect(ratio.buttons.every(button=>button.width>30&&button.label)).toBe(true);
 });
 test('quick text colors use a compact in-app picker and update the editing artwork',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);

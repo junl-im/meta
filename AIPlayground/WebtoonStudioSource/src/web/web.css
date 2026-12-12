@@ -520,6 +520,11 @@
 .web-tool-icon{display:grid;place-items:center;width:23px;height:23px;flex:none;font-size:20px;line-height:1;color:#126976;background-position:center;background-repeat:no-repeat;background-size:contain}
 .web-app{--icon-panel:url('./assets/layer-panel.png');--icon-bubble:url('./assets/layer-bubble.png');--icon-text:url('./assets/layer-text.png');--icon-drawing:url('./assets/layer-drawing.png')}
 .web-tool-icon--panel{background-image:var(--icon-panel)}
+.web-tool-icon--cut-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:2px;width:24px;height:24px;padding:2px;border:1.5px solid currentColor;border-radius:3px;background:#fff}
+.web-tool-icon--cut-grid i{display:block;min-width:0;min-height:0;border:1.5px solid currentColor;border-radius:1px;background:#dbf2ee}
+.web-tool-icon--cut-grid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.web-tool-icon--cut-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.web-tool-icon--cut-grid[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .web-tool-icon--bubble{background-image:var(--icon-bubble)}
 .web-tool-icon--text{background-image:var(--icon-text)}
 .web-tool-icon--circle{width:22px;height:22px;border:2px solid #147681;border-radius:50%}
@@ -529,6 +534,8 @@
 .web-tool-icon--soft-eraser{font-size:26px}
 .web-tool-icon--restore{font-size:24px}
 .web-tool-icon--image,.web-tool-icon--paste{font-size:24px}
+.web-ratio-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.web-ratio-options button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;width:100%;min-height:48px;padding:4px 1px;font-size:10px;font-weight:700;line-height:1.1}
 .web-layer-create__icon{display:block;width:22px;height:22px;font-size:0;background-position:center;background-repeat:no-repeat;background-size:contain}
 .web-layer-create button:nth-child(1) .web-layer-create__icon{background-image:var(--icon-panel)}
 .web-layer-create button:nth-child(2) .web-layer-create__icon{background-image:var(--icon-bubble)}
