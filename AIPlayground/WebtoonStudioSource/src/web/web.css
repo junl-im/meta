@@ -520,7 +520,7 @@
 .web-tool-icon{display:grid;place-items:center;width:23px;height:23px;flex:none;font-size:20px;line-height:1;color:#126976;background-position:center;background-repeat:no-repeat;background-size:contain}
 .web-app{--icon-panel:url('./assets/layer-panel.png');--icon-bubble:url('./assets/layer-bubble.png');--icon-text:url('./assets/layer-text.png');--icon-drawing:url('./assets/layer-drawing.png')}
 .web-tool-icon--panel{background-image:var(--icon-panel)}
-.web-tool-icon--cut-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:2px;width:24px;height:24px;padding:2px;border:1.5px solid currentColor;border-radius:3px;background:#fff}
+.web-tool-icon--cut-grid{display:grid;place-items:stretch;grid-template-columns:repeat(1,minmax(0,1fr));gap:2px;width:24px;height:24px;padding:2px;border:1.5px solid currentColor;border-radius:3px;background:#fff}
 .web-tool-icon--cut-grid i{display:block;min-width:0;min-height:0;border:1.5px solid currentColor;border-radius:1px;background:#dbf2ee}
 .web-tool-icon--cut-grid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .web-tool-icon--cut-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -530,10 +530,24 @@
 .web-tool-icon--circle{width:22px;height:22px;border:2px solid #147681;border-radius:50%}
 .web-tool-icon--triangle{width:24px;height:21px;background:#147681;clip-path:polygon(50% 3%,98% 98%,2% 98%)}
 .web-tool-icon--pentagon{width:23px;height:22px;background:#147681;clip-path:polygon(50% 2%,98% 38%,80% 98%,20% 98%,2% 38%)}
+.web-tool-icon--triangle::after{content:"";width:16px;height:14px;background:#f6fbfa;clip-path:polygon(50% 7%,94% 95%,6% 95%)}
+.web-tool-icon--pentagon::after{content:"";width:17px;height:16px;background:#f6fbfa;clip-path:polygon(50% 3%,97% 39%,78% 96%,22% 96%,3% 39%)}
 .web-tool-icon--eraser{transform:rotate(-35deg);font-size:24px}
 .web-tool-icon--soft-eraser{font-size:26px}
 .web-tool-icon--restore{font-size:24px}
 .web-tool-icon--image,.web-tool-icon--paste{font-size:24px}
+.web-tool-icon--pen,.web-tool-icon--eraser,.web-tool-icon--soft-eraser,.web-tool-icon--restore,.web-tool-icon--image,.web-tool-icon--paste{position:relative;font-size:0;transform:none}
+.web-tool-icon--pen::before{content:"";width:9px;height:17px;border:1.5px solid #126976;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#b5e8df 0 40%,#fff 40% 62%,#86c9c1 62%);transform:rotate(35deg) translate(-1px,-1px)}
+.web-tool-icon--pen::after{content:"";position:absolute;left:5px;bottom:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:7px solid #126976;transform:rotate(35deg)}
+.web-tool-icon--eraser::before,.web-tool-icon--soft-eraser::before{content:"";position:absolute;width:16px;height:12px;border:1.5px solid #126976;border-radius:2px;background:linear-gradient(90deg,#f6b8aa 0 54%,#fff 54%);transform:rotate(-32deg)}
+.web-tool-icon--eraser::after{content:"";position:absolute;left:3px;bottom:1px;width:18px;border-bottom:1.5px solid #126976}
+.web-tool-icon--soft-eraser::after{content:"";position:absolute;inset:1px;border:1.5px dashed #168b91;border-radius:50%}
+.web-tool-icon--restore::before{content:"";position:absolute;left:3px;top:4px;width:15px;height:15px;border:2px solid #126976;border-left-color:transparent;border-radius:50%;transform:rotate(-25deg)}
+.web-tool-icon--restore::after{content:"";position:absolute;left:1px;top:3px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:7px solid #126976;transform:rotate(18deg)}
+.web-tool-icon--image::before{content:"";position:absolute;inset:2px;border:1.5px solid #126976;border-radius:2px;background:linear-gradient(145deg,transparent 52%,#8ad3bd 53% 71%,transparent 72%),linear-gradient(35deg,transparent 57%,#a8ded9 58% 78%,transparent 79%),#fff}
+.web-tool-icon--image::after{content:"";position:absolute;right:5px;top:5px;width:4px;height:4px;border-radius:50%;background:#efa971}
+.web-tool-icon--paste::before{content:"";position:absolute;left:4px;top:4px;width:16px;height:18px;border:1.5px solid #126976;border-radius:2px;background:repeating-linear-gradient(to bottom,#fff 0 5px,#a8d8d6 5px 6px)}
+.web-tool-icon--paste::after{content:"";position:absolute;left:9px;top:1px;width:7px;height:5px;border:1.5px solid #126976;border-radius:2px;background:#e5f5f0}
 .web-ratio-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .web-ratio-options button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;width:100%;min-height:48px;padding:4px 1px;font-size:10px;font-weight:700;line-height:1.1}
 .web-layer-create__icon{display:block;width:22px;height:22px;font-size:0;background-position:center;background-repeat:no-repeat;background-size:contain}

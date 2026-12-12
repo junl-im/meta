@@ -531,6 +531,8 @@ test('all mobile creation tools show a small icon and readable label without ove
   expect(presentation.overflow).toBe(false);
   expect(presentation.items.every(item=>item.icon&&item.label)).toBe(true);
   expect(presentation.cuts).toEqual([1,2,3,4]);
+  const iconArt=await grid.evaluate(node=>['pen','eraser','soft-eraser','restore','image','paste'].map(name=>({name,art:getComputedStyle(node.querySelector(`.web-tool-icon--${name}`),'::before').content})));
+  expect(iconArt.every(icon=>icon.art!=='none')).toBe(true);
   const ratio=await page.locator('.web-ratio-options').evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,buttons:[...node.querySelectorAll('button')].map(button=>({width:button.getBoundingClientRect().width,label:button.textContent?.trim()}))}));
   expect(ratio.overflow).toBe(false);
   expect(ratio.buttons).toHaveLength(5);
