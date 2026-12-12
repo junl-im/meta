@@ -18,6 +18,17 @@ export function panelClip(panel:PanelElement):string|undefined{
   if(panel.shape==='ellipse')return 'ellipse(50% 50% at 50% 50%)'
   const points=panelPolygon(panel);return points?`polygon(${points.map(p=>`${p.x*100}% ${p.y*100}%`).join(',')})`:undefined
 }
+export function panelInnerInset(panel:PanelElement):number{
+  const stroke=Math.max(0,panel.strokeWidth??3),inner=Math.max(1,Math.min(20,panel.frameInnerWidth??stroke))
+  return Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-inner/2))
+}
+export function panelImageClip(panel:PanelElement,zoom:number):string|undefined{
+  if(panel.frameStyle!=='double'||!panel.frameImageGapHidden)return undefined
+  const inset=panelInnerInset(panel),points=panelPolygon(panel)
+  if(points)return `polygon(${points.map(p=>`${(inset+p.x*(panel.w-2*inset))/panel.w*100}% ${(inset+p.y*(panel.h-2*inset))/panel.h*100}%`).join(',')})`
+  if(panel.shape==='ellipse')return `ellipse(${Math.max(0,(panel.w/2-inset)/panel.w*100)}% ${Math.max(0,(panel.h/2-inset)/panel.h*100)}% at 50% 50%)`
+  return `inset(${inset*zoom}px round ${panel.shape==='rounded'?Math.max(0,24-inset)*zoom:0}px)`
+}
 export function tracePolygon(ctx:CanvasRenderingContext2D,panel:PanelElement,inset=0):boolean{
   const points=panelPolygon(panel);if(!points)return false
   const w=Math.max(1,panel.w-inset*2),h=Math.max(1,panel.h-inset*2)

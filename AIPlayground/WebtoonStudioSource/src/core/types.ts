@@ -63,6 +63,7 @@ export interface PanelElement extends BaseElement {
   frameGap?: number
   frameInnerColor?: string
   frameInnerWidth?: number
+  frameImageGapHidden?: boolean
 }
 
 export interface BubbleElement extends BaseElement {
@@ -75,6 +76,8 @@ export interface BubbleElement extends BaseElement {
   tailY?: number
   tailCurve?:number
   tailWidth?:number
+  tailStyle?:'straight'|'curved'|'kink'
+  outlinePoints?:Array<{x:number;y:number}>
   textEffect?:TextEffect
   fontSize?: number
   fontWeight?: string

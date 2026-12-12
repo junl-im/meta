@@ -2,8 +2,10 @@ import type {BubbleElement} from '@core/types'
 import {bubbleHasTail} from '@core/bubbleTail'
 import {bubbleTailPoint} from './bubbleGeometry'
 
-function curvedTail(ctx:CanvasRenderingContext2D,from:Point,to:Point,curve:number){
-  ctx.quadraticCurveTo((from.x+to.x)/2+curve,(from.y+to.y)/2,to.x,to.y)
+function curvedTail(ctx:CanvasRenderingContext2D,from:Point,to:Point,curve:number,style:BubbleElement['tailStyle']){
+  if(style==='straight')ctx.lineTo(to.x,to.y)
+  else if(style==='kink')ctx.lineTo((from.x+to.x)/2+curve,(from.y+to.y)/2),ctx.lineTo(to.x,to.y)
+  else ctx.quadraticCurveTo((from.x+to.x)/2+curve,(from.y+to.y)/2,to.x,to.y)
 }
 
 function tailCurve(e:BubbleElement,tail:Point){
@@ -24,12 +26,30 @@ function rounded(ctx:CanvasRenderingContext2D,e:BubbleElement,r:number,tail?:Poi
   ctx.lineTo(w,h-r);ctx.quadraticCurveTo(w,h,w-r,h)
   if(tail){
     const right={x:base+half,y:h},left={x:base-half,y:h},curve=tailCurve(e,tail)
-    ctx.lineTo(right.x,right.y);curvedTail(ctx,right,tail,curve);curvedTail(ctx,tail,left,curve)
+    ctx.lineTo(right.x,right.y);curvedTail(ctx,right,tail,curve,e.tailStyle);curvedTail(ctx,tail,left,curve,e.tailStyle)
   }
   ctx.lineTo(r,h);ctx.quadraticCurveTo(0,h,0,h-r);ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.closePath()
 }
 
 type Point={x:number;y:number}
+
+function customOutline(ctx:CanvasRenderingContext2D,e:BubbleElement,tail:Point){
+  const points=e.outlinePoints!.map(p=>({x:p.x*e.w,y:p.y*e.h})),hasTail=bubbleHasTail(e.kind)
+  const edge=tail.y<0?0:tail.x>e.w?1:tail.y>e.h?2:tail.x<0?3:-1
+  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y)
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length]
+    if(hasTail&&i===edge){
+      const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1
+      const t=Math.max(.1,Math.min(.9,((tail.x-a.x)*dx+(tail.y-a.y)*dy)/(length*length)))
+      const spread=Math.min(.35,(e.tailWidth??48)/2/length)
+      const first={x:a.x+dx*(t-spread),y:a.y+dy*(t-spread)},last={x:a.x+dx*(t+spread),y:a.y+dy*(t+spread)}
+      ctx.lineTo(first.x,first.y);curvedTail(ctx,first,tail,e.tailCurve??0,e.tailStyle);curvedTail(ctx,tail,last,e.tailCurve??0,e.tailStyle)
+    }
+    ctx.lineTo(b.x,b.y)
+  }
+  ctx.closePath()
+}
 
 function burstPoints(w:number,h:number,points:number,depth:number):Point[]{
   const cx=w/2,cy=h/2,rx=w/2,ry=h/2
@@ -60,8 +80,8 @@ function outlinedTail(ctx:CanvasRenderingContext2D,e:BubbleElement,points:Point[
   const right=index(center-widthSpread),left=index(center+widthSpread)
   ctx.beginPath();ctx.moveTo(points[0].x,points[0].y)
   for(let i=1;i<=right;i++)ctx.lineTo(points[i].x,points[i].y)
-  curvedTail(ctx,points[right],tail,tailCurve(e,tail))
-  curvedTail(ctx,tail,points[left],tailCurve(e,tail))
+  curvedTail(ctx,points[right],tail,tailCurve(e,tail),e.tailStyle)
+  curvedTail(ctx,tail,points[left],tailCurve(e,tail),e.tailStyle)
   for(let i=left;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y)
   ctx.closePath()
 }
@@ -70,13 +90,17 @@ function radio(ctx:CanvasRenderingContext2D,e:BubbleElement,tail:Point){
   const {w,h}=e,cut=Math.min(18,w/9,h/5),half=tailHalf(e,(w-2*cut)/2),base=Math.max(cut+half,Math.min(w-cut-half,tail.x))
   const right={x:base+half,y:h},left={x:base-half,y:h},curve=tailCurve(e,tail)
   ctx.beginPath();ctx.moveTo(cut,0);ctx.lineTo(w-cut,0);ctx.lineTo(w,cut);ctx.lineTo(w,h-cut)
-  ctx.lineTo(w-cut,h);ctx.lineTo(right.x,right.y);curvedTail(ctx,right,tail,curve);curvedTail(ctx,tail,left,curve)
+  ctx.lineTo(w-cut,h);ctx.lineTo(right.x,right.y);curvedTail(ctx,right,tail,curve,e.tailStyle);curvedTail(ctx,tail,left,curve,e.tailStyle)
   ctx.lineTo(cut,h);ctx.lineTo(0,h-cut);ctx.lineTo(0,cut);ctx.closePath()
 }
 
 /** One canvas renderer for the editor preview and the exported PNG. */
 export function drawBubbleShape(ctx:CanvasRenderingContext2D,e:BubbleElement,tailX=e.tailX??e.w*.65,tailY=e.tailY??e.h+35){
   const w=e.w,h=e.h,tail=bubbleTailPoint({...e,tailX,tailY})
+  if(e.outlinePoints?.length===4){
+    ctx.save();ctx.fillStyle=e.fill||'#fff';ctx.strokeStyle=e.stroke||'#263b47';ctx.lineWidth=e.strokeWidth??3
+    customOutline(ctx,e,tail);ctx.globalAlpha=e.fillOpacity??1;ctx.fill();ctx.globalAlpha=e.strokeOpacity??1;ctx.stroke();ctx.restore();return
+  }
   // Reuse the bottom-tail path after rotating the drawing coordinate system.
   // Text is rendered separately, so it stays upright in the editor and export.
   if(tail.y<0||tail.x<0||tail.x>w){

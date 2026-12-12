@@ -3,7 +3,7 @@ import type {EditorElement,ProjectV4,TextEffect} from '@core/types'
 import {artworkBounds} from '@core/artworkBounds'
 import {imageFilterCss} from './imageFilter'
 import {drawBubbleShape} from './bubbleShape'
-import {tracePolygon,tracePanelStroke} from './panelShapes'
+import {tracePolygon,tracePanelStroke,panelInnerInset} from './panelShapes'
 import {paintDrawing} from './drawingPaint'
 import {paintLayerStrokes} from './paintLayer'
 import {paintErasures} from './erasureMask'
@@ -53,7 +53,7 @@ function drawElement(ctx:CanvasRenderingContext2D,e:EditorElement,images:Map<str
   if(e.type==='panel'){
     ctx.fillStyle=e.fill||'#fff';panelPath(ctx,e);ctx.fill()
     const image=e.image?images.get(e.image):null
-    if(image){ctx.save();panelPath(ctx,e);ctx.clip();const fit=e.imageFit==='contain'?Math.min(e.w/image.width,e.h/image.height):Math.max(e.w/image.width,e.h/image.height),zoom=e.imageTransform?.zoom||1,w=image.width*fit*zoom,h=image.height*fit*zoom;ctx.translate(e.w/2+(e.imageTransform?.offsetX||0),e.h/2+(e.imageTransform?.offsetY||0));if(e.imageTransform?.flipX)ctx.scale(-1,1);ctx.filter=imageFilterCss(e.imageFilter);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore()}
+    if(image){ctx.save();if(e.frameStyle==='double'&&e.frameImageGapHidden)tracePanelStroke(ctx,e,panelInnerInset(e));else panelPath(ctx,e);ctx.clip();const fit=e.imageFit==='contain'?Math.min(e.w/image.width,e.h/image.height):Math.max(e.w/image.width,e.h/image.height),zoom=e.imageTransform?.zoom||1,w=image.width*fit*zoom,h=image.height*fit*zoom;ctx.translate(e.w/2+(e.imageTransform?.offsetX||0),e.h/2+(e.imageTransform?.offsetY||0));if(e.imageTransform?.flipX)ctx.scale(-1,1);ctx.filter=imageFilterCss(e.imageFilter);ctx.drawImage(image,-w/2,-h/2,w,h);ctx.restore()}
     if((e.strokeWidth??3)>0){ctx.strokeStyle=e.stroke||'#262b36';ctx.lineWidth=e.strokeWidth??3;ctx.globalAlpha=e.strokeOpacity??1;ctx.lineJoin='round';panelPath(ctx,e);ctx.stroke();if(e.frameStyle==='double'){const outerWidth=ctx.lineWidth,innerWidth=Math.max(1,Math.min(20,e.frameInnerWidth??outerWidth));const inset=Math.min(Math.max(4,e.frameGap??12)+outerWidth/2,Math.max(1,Math.min(e.w,e.h)/2-innerWidth/2));ctx.lineWidth=innerWidth;ctx.strokeStyle=e.frameInnerColor||e.stroke||'#262b36';tracePanelStroke(ctx,e,inset);ctx.stroke()}}
   }else if(e.type==='bubble'){
     drawBubbleShape(ctx,e)

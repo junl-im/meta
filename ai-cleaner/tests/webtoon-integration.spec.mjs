@@ -2437,6 +2437,35 @@ test('mobile touch creates a stroke with the chosen brush and opacity',async({br
 });
 
 
+test('double frame can hide artwork in its gap in editor and PNG',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  const red=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=8;c.height=8;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,8,8);return c.toDataURL()});
+  const project={schemaVersion:4,title:'이중 프레임',episode:'1',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'panel',type:'panel',x:100,y:100,w:200,h:150,z:1,fill:'#ffffff',stroke:'#000000',strokeWidth:4,frameStyle:'double',frameGap:20,frameImageGapHidden:true,image:red,imageFit:'cover'}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'frame.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  const panel=page.locator('[data-element-id="panel"]');await expect(panel.locator('.web-panel-image-window')).toHaveCSS('clip-path',/inset/);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixels=await page.evaluate(async data=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return [[112,112],[200,175]].map(([a,b])=>[...x.getImageData(a,b,1,1).data])},png.toString('base64'));
+  expect(pixels[0][0]).toBeGreaterThan(220);expect(pixels[0][1]).toBeGreaterThan(220);expect(pixels[1][0]).toBeGreaterThan(220);expect(pixels[1][1]).toBeLessThan(40);
+  await panel.click({position:{x:100,y:70}});await expect(page.getByRole('button',{name:/프레임 사이 이미지 숨김/})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:/프레임 사이 이미지 숨김/}).click();await expect(panel.locator('.web-panel-image-window')).toHaveCSS('clip-path','none');
+});
+
+test('bubble vertices, tail bend, lock marker and direct delete work with undo',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  const project={schemaVersion:4,title:'말풍선',episode:'1',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'bubble',type:'bubble',x:100,y:100,w:220,h:120,z:1,kind:'speech',text:'안녕',tailX:160,tailY:155,fill:'#ffffff',stroke:'#222222',locked:false}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'bubble.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  const bubble=page.locator('[data-element-id="bubble"]');await bubble.click({position:{x:80,y:50}});
+  await page.getByRole('button',{name:'◇ 꼭짓점 편집 켜기'}).last().click();await expect(bubble.getByRole('button',{name:'말풍선 꼭짓점 1 이동'})).toBeVisible();
+  await page.getByRole('button',{name:'꺾임',exact:true}).click();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
+  await page.getByTitle('잠금 전환').first().click();await expect(bubble.getByLabel('잠긴 요소')).toBeVisible();
+  await page.getByTitle('잠금 전환').first().click();await expect(bubble.getByLabel('잠긴 요소')).toHaveCount(0);
+  await bubble.getByRole('button',{name:'선택 요소 삭제'}).click();await expect(bubble).toHaveCount(0);
+  await page.getByRole('button',{name:/되돌리기/}).click();await expect(bubble).toHaveCount(1);
+  const saved=page.waitForEvent('download');await page.getByRole('button',{name:'저장',exact:true}).click();const bytes=fs.readFileSync(await (await saved).path());
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'bubble.wtoon',mimeType:'application/octet-stream',buffer:bytes});
+  await expect(bubble).toHaveCount(1);await bubble.click({position:{x:80,y:50}});await expect(bubble.getByRole('button',{name:'말풍선 꼭짓점 1 이동'})).toBeVisible();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
+});
+
 test('PC polygon panels clip artwork consistently in editor and PNG and survive saving',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const red=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=10;c.height=10;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,10,10);return c.toDataURL()});

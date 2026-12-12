@@ -22,6 +22,14 @@
   .web-mobile-nav button[aria-pressed=true]{background:#d9f2f4;color:#097f8a}
   .web-status span:last-child{display:none}
 }
+.web-panel-image-window{position:absolute;inset:0;overflow:hidden}
+.web-panel-image-window img{width:100%;height:100%}
+.web-tail-style{display:flex;gap:4px}.web-tail-style button{flex:1;min-width:0;padding:4px 5px;font-size:10px}.web-tail-style button[aria-pressed=true],.web-gap-image-toggle[aria-pressed=true]{background:#d7f2ee;border-color:#5dbfc0;color:#075c68}
+.web-gap-image-toggle{width:100%;padding:6px 8px;font-size:11px}
+.web-element-locked{position:absolute;z-index:12;top:-22px;left:0;display:grid;place-items:center;width:21px;height:21px;border:1px solid #ad7d39;border-radius:6px;background:#fff8e7;box-shadow:0 2px 5px #183e4a44;font-size:12px;pointer-events:none}
+.web-delete-handle{position:absolute;z-index:12;top:-37px;right:34px;display:grid;place-items:center;width:27px;height:27px;padding:0;border:2px solid #fff;border-radius:50%;background:#a9474c;color:#fff;box-shadow:0 2px 7px #44242b66;font-size:18px;line-height:1}.web-delete-handle:hover:not(:disabled){background:#c53f49;color:#fff}
+.web-context-menu{z-index:140}.web-brush-floating,.web-text-floating{z-index:120}
+@media(max-width:760px){.web-side .web-section button:not(.web-color-swatch):not(.web-lock-glyph){font-size:10px;padding:5px 6px;line-height:1.2}.web-panel-add-image,.web-image-adjust{font-size:10px;padding:4px 6px}.web-context-menu button{font-size:10px;min-height:29px}.web-element.is-narrow-controls .web-delete-handle{top:-76px;right:34px}}
 
 .web-mark{
   width:42px;
@@ -607,7 +615,7 @@
   .web-toolbar.is-compact .web-toolbar__controls>:not(.web-zoom-control){display:none}
   .web-toolbar:not(.is-compact) .web-toolbar__controls{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
   .web-toolbar__controls>button{font-size:9px;line-height:1.12}
-  .web-toolbar__controls>.web-zoom-control{position:fixed;z-index:1000;top:auto;right:9px;bottom:calc(72px + env(safe-area-inset-bottom));grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:29px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .web-toolbar__controls>.web-zoom-control{position:fixed;z-index:80;top:auto;right:9px;bottom:calc(72px + env(safe-area-inset-bottom));grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:29px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
   .web-zoom-control>button{width:28px;height:28px;border:1px solid #93c5c9;border-radius:8px;background:#fff;color:#087888;box-shadow:0 2px 7px #183e4a24;font-size:17px}
   .web-zoom-control>button:hover:not(:disabled){background:#e3f4f2}
   .web-zoom-control label{display:grid;grid-template-rows:18px 10px;justify-items:center;align-items:center;gap:0;color:#1e5e69;text-shadow:0 1px #fff}
@@ -620,3 +628,9 @@
   .web-status{height:23px;min-height:23px;gap:7px;padding:0 8px;font-size:10px}
   .web-save-indicator{padding:2px 5px;font-size:9px}
 }
+
+/* Floating editor controls must remain below menus and dialogs. */
+.web-context-menu{z-index:140}.web-brush-floating,.web-text-floating{z-index:120}
+@media(max-width:760px){.web-side .web-section button:not(.web-color-swatch):not(.web-lock-glyph){font-size:10px;padding:5px 6px;line-height:1.2}.web-panel-add-image,.web-image-adjust{font-size:10px;padding:4px 6px}.web-context-menu button{font-size:10px;min-height:29px}}
+
+.web-element-locked{color:#8c581e}.web-element-locked .web-lock-glyph{transform:scale(.78)}
