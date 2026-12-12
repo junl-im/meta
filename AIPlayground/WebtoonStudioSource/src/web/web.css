@@ -548,6 +548,11 @@
 .web-tool-icon--image::after{content:"";position:absolute;right:5px;top:5px;width:4px;height:4px;border-radius:50%;background:#efa971}
 .web-tool-icon--paste::before{content:"";position:absolute;left:4px;top:4px;width:16px;height:18px;border:1.5px solid #126976;border-radius:2px;background:repeating-linear-gradient(to bottom,#fff 0 5px,#a8d8d6 5px 6px)}
 .web-tool-icon--paste::after{content:"";position:absolute;left:9px;top:1px;width:7px;height:5px;border:1.5px solid #126976;border-radius:2px;background:#e5f5f0}
+.web-zoom-control{display:flex;align-items:center;gap:3px;min-width:0;padding:2px 3px;border:1px solid #d5e4e6;border-radius:8px;background:#f0f8f9}
+.web-zoom-control>button{display:grid;place-items:center;flex:none;width:22px;height:24px;min-width:0;padding:0;border-radius:6px;font-size:15px;font-weight:800;line-height:1}
+.web-zoom-control label{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0;white-space:nowrap;font-size:10px}
+.web-zoom-control input{width:70px;min-width:30px;accent-color:#1596a1}
+.web-zoom-control output{min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
 .web-ratio-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .web-ratio-options button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;width:100%;min-height:48px;padding:4px 1px;font-size:10px;font-weight:700;line-height:1.1}
 .web-layer-create__icon{display:block;width:22px;height:22px;font-size:0;background-position:center;background-repeat:no-repeat;background-size:contain}
@@ -579,9 +584,15 @@
   .web-toolbar{gap:5px;padding:5px 8px}
   .web-toolbar:not(.is-compact) .web-toolbar__controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px;align-items:stretch}
   .web-toolbar__controls>button{min-width:0;min-height:29px;padding:2px 2px;font-size:10px;line-height:1.15;white-space:normal;text-align:center}
-  .web-toolbar__controls>label{display:flex;grid-column:2/4;grid-row:2;justify-content:center;min-width:0;min-height:29px;gap:4px;padding:2px 3px;border:1px solid #d5e4e6;border-radius:8px;background:#f0f8f9;white-space:nowrap;font-size:10px}
-  .web-toolbar__controls>label input{width:min(100%,82px);min-width:40px}
+  .web-toolbar__controls>.web-zoom-control{grid-column:2/4;grid-row:2;justify-content:center;min-height:29px}
+  .web-zoom-control label{display:flex}
+  .web-zoom-control input{width:min(16vw,70px)}
   .web-toolbar__controls .web-shortcut-help{grid-column:span 2}
   .web-toolbar__heading strong{font-size:11px}
   .web-toolbar .web-toolbar__toggle{font-size:10px;min-height:28px;padding:3px 7px}
+}
+@media(max-width:360px){
+  .web-top .web-brand{flex:none}
+  .web-top .web-brand div{display:none}
+  .web-top .web-top-actions{flex:1;min-width:0}
 }

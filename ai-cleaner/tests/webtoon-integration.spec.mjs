@@ -550,13 +550,26 @@ test('four cut template places two panels above two and keeps zoom in its toolba
   expect(Math.abs(boxes[0].y-boxes[1].y)).toBeLessThan(2);
   expect(Math.abs(boxes[2].y-boxes[3].y)).toBeLessThan(2);
   expect(boxes[2].y).toBeGreaterThan(boxes[0].y+20);
-  const zoom=page.locator('.web-toolbar__controls>label');
+  const zoom=page.getByRole('group',{name:'캔버스 확대'});
   await expect(zoom).toBeVisible();
   expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+  const slider=page.getByRole('slider',{name:'캔버스 확대 슬라이더'});
+  const before=Number(await slider.inputValue());
+  await zoom.getByRole('button',{name:'10% 확대'}).click();
+  expect(Number(await slider.inputValue())).toBeCloseTo(Math.min(1.25,before+.1),2);
+  await zoom.getByRole('button',{name:'10% 축소'}).click();
+  expect(Number(await slider.inputValue())).toBeCloseTo(before,2);
   await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+});
+test('narrow phone header keeps the brand and project actions apart',async({page})=>{
+  await page.setViewportSize({width:320,height:568});await page.goto(studio);
+  const top=await page.locator('.web-top').evaluate(node=>{const brand=node.querySelector('.web-brand').getBoundingClientRect(),actions=node.querySelector('.web-top-actions').getBoundingClientRect();return {brandRight:brand.right,actionsLeft:actions.left,actionsRight:actions.right,width:innerWidth}});
+  expect(top.brandRight).toBeLessThanOrEqual(top.actionsLeft);
+  expect(top.actionsRight).toBeLessThanOrEqual(top.width);
+  await expect(page.getByRole('button',{name:'저장',exact:true})).toBeVisible();
 });
 test('quick text colors use a compact in-app picker and update the editing artwork',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
