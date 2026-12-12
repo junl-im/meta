@@ -16,6 +16,17 @@ function pngPagesFromZip(bytes){
   return pages;
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
+async function countYellowPixels(page,locator){
+  const png=(await locator.screenshot()).toString('base64');
+  return page.evaluate(async encoded=>{
+    const image=new Image();image.src=`data:image/png;base64,${encoded}`;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const context=canvas.getContext('2d');context.drawImage(image,0,0);
+    const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;let count=0;
+    for(let i=0;i<rgba.length;i+=4)if(rgba[i]>220&&rgba[i+1]>165&&rgba[i+2]<125)count++;
+    return count;
+  },png);
+}
 
 test('bubble writing and pen settings share the same surface treatment',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
@@ -474,7 +485,7 @@ test('speech and text have movable quick writing controls that edit the artwork'
     await expect(page.getByRole('button',{name:'빠른 글자색'}).locator('span')).toHaveCSS('background-color','rgb(255, 225, 59)');
     await expect(page.getByRole('textbox',{name:label})).toHaveCSS('color','rgb(255, 225, 59)');
     await expect(page.getByRole('textbox',{name:'빠른 글쓰기 내용'})).toHaveCSS('color','rgb(255, 225, 59)');
-    await expect(page.getByRole('textbox',{name:label})).not.toHaveCSS('-webkit-text-stroke-width','0px');
+    await expect(page.getByRole('textbox',{name:label})).not.toHaveCSS('text-shadow','none');
     await expect(page.getByRole('textbox',{name:label})).toHaveValue('새 대사');
     const before=await trigger.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
     await page.mouse.move(before.x+before.width/2-55,before.y+before.height/2+50,{steps:5});await page.mouse.up();
@@ -496,6 +507,19 @@ test('quick text colors use a compact in-app picker and update the editing artwo
   await picker.getByRole('button',{name:'적용'}).click();
   await expect(page.getByRole('textbox',{name:'말풍선에 바로 글쓰기'})).toHaveCSS('color','rgb(163, 69, 222)');
   await expect(page.getByRole('textbox',{name:'빠른 글쓰기 내용'})).toHaveCSS('color','rgb(163, 69, 222)');
+});
+test('yellow text effect stays visibly yellow in mobile editing and quick content',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  for(const [add,inline] of [['◯ 말풍선','말풍선에 바로 글쓰기'],['T 텍스트','텍스트에 바로 글쓰기']]){
+    await page.goto(studio);
+    await page.getByRole('button',{name:'도구',exact:true}).click();
+    await page.getByRole('button',{name:add,exact:true}).click();
+    await page.locator('.web-text-trigger').click();
+    await page.getByRole('textbox',{name:'빠른 글쓰기 내용'}).fill('응?');
+    await page.getByLabel('빠른 글자 효과').selectOption('yellow');
+    expect(await countYellowPixels(page,page.getByRole('textbox',{name:'빠른 글쓰기 내용'}))).toBeGreaterThan(10);
+    expect(await countYellowPixels(page,page.getByRole('textbox',{name:inline}))).toBeGreaterThan(5);
+  }
 });
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -1135,7 +1159,7 @@ test('text effect presets survive save and change the PNG artwork',async({page})
   await page.getByRole('button',{name:'T 텍스트'}).click();
   await page.locator('.web-right textarea').fill('효과 검사');
   await page.getByRole('combobox',{name:'글자 효과'}).selectOption('ink');
-  await expect(page.locator('.web-text-content')).toHaveCSS('-webkit-text-stroke-color','rgb(17, 17, 17)');
+  await expect(page.locator('.web-text-content')).not.toHaveCSS('text-shadow','none');
   const savedDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'저장',exact:true}).click();
   const saved=await (await savedDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
