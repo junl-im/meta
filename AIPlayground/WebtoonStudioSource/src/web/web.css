@@ -450,12 +450,32 @@
 @media(max-width:760px){.web-layers{max-height:42vh}.web-layers>div>button:not(:first-child){min-height:32px}}
 
 /* Compact floating controls: short fields and the pen gauge fit a smaller panel. */
-.web-text-floating{width:min(184px,calc(100% - 16px))}
-.web-brush-floating{width:min(194px,calc(100% - 16px))}
+.web-text-floating{width:min(190px,calc(100% - 16px))}
+.web-brush-floating{width:min(178px,calc(100% - 16px))}
+.web-text-popover .web-text-row,.web-text-popover .web-text-row:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+.web-text-popover .web-text-row--three{grid-template-columns:48px 38px minmax(0,1fr)}
+.web-text-popover .web-text-row input[type=number]{width:100%}
+.web-text-popover .web-studio-select,.web-text-popover .web-studio-select__trigger{width:100%;min-width:0}
+.web-text-popover .web-studio-select__trigger{justify-content:space-between;overflow:hidden;white-space:nowrap;padding:4px 5px}
+.web-text-popover .web-studio-select__trigger span{overflow:hidden;text-overflow:ellipsis}
+.web-text-color-field,.web-brush-color-field{display:grid;gap:3px;color:#effaf8;font-size:11px;font-weight:700}
+.web-brush-color-field{flex:none}
+.web-brush-popover .web-brush-size-label input[type=range],.web-brush-quick input[type=range]{width:min(100%,140px)}
+.web-quick-color__trigger{width:30px;height:29px;padding:3px;border:1px solid #a4c9c8;border-radius:8px;background:#f6fbfa;cursor:pointer}
+.web-quick-color__trigger span{display:block;width:100%;height:100%;border:1px solid #19394255;border-radius:4px}
+.web-quick-color__panel:popover-open{position:fixed;margin:0;padding:9px;max-height:min(220px,calc(100vh - 16px));overflow:auto;border:1px solid #a7d9d4;border-radius:12px;background:#203139ef;color:#f2f8f7;box-shadow:0 12px 32px #0b232a70;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:9999}
+.web-quick-color__panel strong{font-size:12px}
+.web-quick-color__swatches{display:grid;grid-template-columns:repeat(5,26px);gap:6px;margin:8px 0}
+.web-quick-color__swatches button{width:26px;height:26px;padding:0;border:2px solid #dce9e8;border-radius:6px;cursor:pointer}
+.web-quick-color__swatches button[aria-pressed=true]{outline:2px solid #73ded4;outline-offset:2px}
+.web-quick-color__custom{display:flex;gap:5px}
+.web-quick-color__custom input{min-width:0;width:100%;padding:4px 5px;border:1px solid #a4c9c8;border-radius:6px;background:#f6fbfa;color:#203139;font-size:11px}
+.web-quick-color__custom button{padding:4px 7px;border:0;border-radius:6px;background:#19a1a7;color:white;font-size:11px;font-weight:700}
+.web-quick-color__custom button:disabled{opacity:.45}
 .web-text-popover textarea{width:100%;min-height:44px;max-height:80px}
 .web-text-popover .web-studio-select{min-width:0}
-.web-text-popover .web-text-row:last-child{grid-template-columns:minmax(0,1fr) 68px}
+.web-text-popover .web-text-row:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .web-text-popover .web-text-row:last-child .web-studio-select__trigger{min-width:0}
-.web-brush-size-label input[type=range]{max-width:164px}
+.web-brush-size-label input[type=range]{max-width:140px}
 .web-app,.web-app *:not(input):not(textarea):not([contenteditable=true]){-webkit-user-select:none;user-select:none}
 .web-app :is(input,textarea,[contenteditable=true]),.web-app [contenteditable=true] *{-webkit-user-select:text;user-select:text}

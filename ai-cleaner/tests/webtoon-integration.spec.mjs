@@ -31,7 +31,7 @@ test('bubble writing and pen settings share the same surface treatment',async({p
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.locator('.web-text-trigger').click();
   const textBox=await page.locator('.web-text-popover').boundingBox();
-  expect(textBox.width).toBeLessThanOrEqual(185);
+  expect(textBox.width).toBeLessThanOrEqual(190);
   const writing=await page.locator('.web-text-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
   expect(writing).toEqual(brush);
 });
@@ -44,7 +44,7 @@ test('text quick settings preview the font and disappear after deselection',asyn
   await page.locator('.web-text-popover label').filter({hasText:'정렬'}).locator('.web-studio-select__trigger').click();
   await page.getByRole('listbox').getByRole('option',{name:'오른쪽',exact:true}).click();
   await expect(page.locator('.web-text-content')).toHaveCSS('text-align','right');
-  await page.locator('.web-text-popover').getByRole('button',{name:'선택 목록 열기'}).first().click();
+  await page.locator('.web-text-popover label').filter({hasText:'글꼴'}).locator('.web-studio-select__trigger').click();
   await page.getByRole('listbox').getByRole('option',{name:'주아',exact:true}).click();
   await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('font-family',/Jua/);
   await expect(page.getByLabel('선택한 글꼴 미리보기')).toHaveCount(0);
@@ -254,7 +254,7 @@ test('shared palette keeps picked colors and mobile quick brush controls work',a
   await page.getByRole('slider',{name:'빠른 보정'}).fill('5');
   await page.getByRole('button',{name:'색상 더 보기'}).click();
   await page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'원고 팔레트 #d94452'}).click();
-  await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByLabel('빠른 펜 색')).toHaveValue('#d94452');
+  await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'빠른 펜 색'}).locator('span')).toHaveCSS('background-color','rgb(217, 68, 82)');
   await expect(page.getByRole('group',{name:'도구 굵기 조절'}).getByRole('button',{name:'최근 사용 #d94452'})).toBeVisible();
   await expect(page.locator('.web-save-indicator')).toHaveAttribute('data-state','saved');
   await page.reload();
@@ -471,13 +471,31 @@ test('speech and text have movable quick writing controls that edit the artwork'
     await page.getByRole('textbox',{name:'빠른 글쓰기 내용'}).fill('새 대사');
     await page.getByRole('spinbutton',{name:'빠른 글씨 크기'}).fill('42');
     await page.getByLabel('빠른 글자 효과').selectOption('yellow');
-    await expect(page.getByLabel('빠른 글자색')).toHaveValue('#ffe13b');
+    await expect(page.getByRole('button',{name:'빠른 글자색'}).locator('span')).toHaveCSS('background-color','rgb(255, 225, 59)');
+    await expect(page.getByRole('textbox',{name:label})).toHaveCSS('color','rgb(255, 225, 59)');
+    await expect(page.getByRole('textbox',{name:'빠른 글쓰기 내용'})).toHaveCSS('color','rgb(255, 225, 59)');
+    await expect(page.getByRole('textbox',{name:label})).not.toHaveCSS('-webkit-text-stroke-width','0px');
     await expect(page.getByRole('textbox',{name:label})).toHaveValue('새 대사');
     const before=await trigger.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
     await page.mouse.move(before.x+before.width/2-55,before.y+before.height/2+50,{steps:5});await page.mouse.up();
     const after=await trigger.boundingBox();expect(after.y).toBeGreaterThan(before.y+30);
     await page.locator('.web-text-head button').click();
   }
+});
+test('quick text colors use a compact in-app picker and update the editing artwork',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.locator('.web-text-trigger').click();
+  await expect(page.locator('.web-text-popover input[type=color]')).toHaveCount(0);
+  await page.getByRole('button',{name:'빠른 글자색'}).click();
+  const picker=page.getByRole('dialog',{name:'색상 선택'});
+  await expect(picker).toBeVisible();
+  expect((await picker.boundingBox()).width).toBeLessThanOrEqual(188);
+  await picker.getByRole('textbox',{name:'색상 코드'}).fill('#a345de');
+  await picker.getByRole('button',{name:'적용'}).click();
+  await expect(page.getByRole('textbox',{name:'말풍선에 바로 글쓰기'})).toHaveCSS('color','rgb(163, 69, 222)');
+  await expect(page.getByRole('textbox',{name:'빠른 글쓰기 내용'})).toHaveCSS('color','rgb(163, 69, 222)');
 });
 test('mobile tool switches clear incompatible modes and loading clears the old brush',async({page})=>{
   await page.setViewportSize({width:390,height:844});
