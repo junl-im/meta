@@ -685,3 +685,13 @@
   .web-mobile-option-sheet button[aria-pressed=true]{background:#c3eee5;border-color:#d8fff7;color:#11525b;font-weight:800}
   .web-mobile-option-sheet__row{display:flex;gap:4px;margin-top:7px}.web-mobile-option-sheet__row button{flex:1}
 }
+@media(max-width:760px){
+  .web-mobile-option-sheet__grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px}
+  .web-mobile-option-sheet__grid button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .web-mobile-shape-icon{display:block;flex:none;width:32px;height:21px;border:2px solid #d8f5ee;border-radius:2px;background:#ffffff19}
+  .web-mobile-shape-icon--rounded{border-radius:7px}.web-mobile-shape-icon--ellipse{border-radius:50%}
+  .web-mobile-shape-icon--slant-left{clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}.web-mobile-shape-icon--slant-right{clip-path:polygon(0 0,82% 0,100% 100%,18% 100%)}
+  .web-mobile-shape-icon--trapezoid{clip-path:polygon(17% 0,83% 0,100% 100%,0 100%)}.web-mobile-shape-icon--diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.web-mobile-shape-icon--hexagon{clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%)}
+  .web-mobile-option-sheet__grid canvas{display:block;width:42px;height:25px;object-fit:contain;border-radius:3px;background:#f9fffe}
+  .web-mobile-option-sheet button[aria-pressed=true] .web-mobile-shape-icon{border-color:#0d7380;background:#2aa3a621}
+}

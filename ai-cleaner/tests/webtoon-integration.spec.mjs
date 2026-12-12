@@ -668,6 +668,7 @@ test('mobile canvas quick settings change cut frames and bubble kinds',async({pa
   await quick.getByRole('button',{name:'컷',exact:true}).click();
   await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'컷 모양'}).click();
   const cutSettings=page.getByRole('group',{name:'컷 빠른 설정'});
+  await expect(cutSettings.locator('.web-mobile-shape-icon')).toHaveCount(8);
   await cutSettings.getByRole('button',{name:'원형'}).click();
   await expect(cutSettings.getByRole('button',{name:'원형'})).toHaveAttribute('aria-pressed','true');
   await cutSettings.getByRole('button',{name:'이중 프레임 꺼짐'}).click();
@@ -676,6 +677,7 @@ test('mobile canvas quick settings change cut frames and bubble kinds',async({pa
   await expect(cutSettings).toHaveCount(0);
   await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'말풍선 종류'}).click();
   const bubbleSettings=page.getByRole('group',{name:'말풍선 빠른 설정'});
+  await expect(bubbleSettings.locator('canvas')).toHaveCount(12);
   await bubbleSettings.getByRole('button',{name:'생각'}).click();
   await expect(bubbleSettings.getByRole('button',{name:'생각'})).toHaveAttribute('aria-pressed','true');
 });
