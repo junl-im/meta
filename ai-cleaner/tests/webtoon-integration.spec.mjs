@@ -2466,6 +2466,17 @@ test('bubble vertices, tail bend, lock marker and direct delete work with undo',
   await expect(bubble).toHaveCount(1);await bubble.click({position:{x:80,y:50}});await expect(bubble.getByRole('button',{name:'말풍선 꼭짓점 1 이동'})).toBeVisible();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
+test('mobile bubble tail modes can be adjusted on the canvas',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const project={schemaVersion:4,title:'꼬리 빠른 설정',episode:'1',canvas:{width:690,height:800,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'bubble',type:'bubble',x:80,y:100,w:340,h:150,z:1,kind:'speech',text:'안녕',tailX:260,tailY:190,fill:'#ffffff',stroke:'#222222'}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tail.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  const bubble=page.locator('[data-element-id="bubble"]');await bubble.click({position:{x:50,y:30}});
+  const trigger=bubble.getByRole('button',{name:'캔버스 꼬리 모양'});await expect(trigger).toBeVisible();await trigger.click();
+  await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toBeVisible();await bubble.getByRole('button',{name:'꺾임',exact:true}).click();
+  await expect(bubble.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');await bubble.getByRole('slider',{name:'캔버스 꼬리 굽힘'}).fill('20');
+  await page.getByRole('button',{name:/레이어·속성/}).click();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
+});
+
 test('PC polygon panels clip artwork consistently in editor and PNG and survive saving',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const red=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=10;c.height=10;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,10,10);return c.toDataURL()});
