@@ -2477,8 +2477,18 @@ test('mobile bubble tail modes can be adjusted on the canvas',async({page})=>{
   await expect.poll(async()=>{const moved=await handle.boundingBox();return Math.round(moved.x-b.x)}).toBeGreaterThan(5);await trigger.click();
   const openHandle=await handle.boundingBox();await page.mouse.move(openHandle.x+openHandle.width/2,openHandle.y+openHandle.height/2);await page.mouse.down();await page.mouse.move(openHandle.x+openHandle.width/2+12,openHandle.y+openHandle.height/2+10,{steps:3});await page.mouse.up();
   await expect.poll(async()=>{const moved=await handle.boundingBox();return Math.round(moved.x-openHandle.x)}).toBeGreaterThan(3);
+  await expect(trigger).toHaveAttribute('aria-expanded','false');await trigger.click();
   await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toBeVisible();await bubble.getByRole('button',{name:'꺾임',exact:true}).click();
   await expect(bubble.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');await bubble.getByRole('slider',{name:'캔버스 꼬리 굽힘'}).fill('20');
+  await bubble.getByRole('slider',{name:'캔버스 꼬리 길이'}).fill('80');await bubble.getByRole('slider',{name:'캔버스 꼬리 폭'}).fill('70');
+  await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toContainText('80px');await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toContainText('70px');
+  const widthSlider=bubble.getByRole('slider',{name:'캔버스 꼬리 폭'});await widthSlider.dispatchEvent('pointerdown',{pointerId:99,button:0});await widthSlider.fill('72');await widthSlider.fill('74');await widthSlider.dispatchEvent('pointerup',{pointerId:99,button:0});
+  await page.getByRole('button',{name:/되돌리기/}).click();await trigger.click();await expect(widthSlider).toHaveValue('70');
+  await page.locator('.web-toolbar__heading').click();await expect(trigger).toHaveAttribute('aria-expanded','false');await expect(bubble).toHaveClass(/is-selected/);
+  await trigger.click();await page.keyboard.press('Escape');await expect(trigger).toHaveAttribute('aria-expanded','false');await expect(bubble).toHaveClass(/is-selected/);
+  await trigger.click();await page.goBack();await expect(trigger).toHaveAttribute('aria-expanded','false');await expect(bubble).toHaveCount(1);
+  await trigger.click();await bubble.getByRole('button',{name:'꼬리 기본값'}).click();await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toContainText('35px');
+  await bubble.getByRole('button',{name:'꺾임',exact:true}).click();
   await page.getByRole('button',{name:/레이어·속성/}).click();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 

@@ -639,4 +639,6 @@
 
 
 .web-tail-quick{pointer-events:none}.web-tail-quick__trigger,.web-tail-quick__panel{pointer-events:auto}.web-tail-quick__panel{position:absolute;left:0;bottom:calc(100% + 24px)}
+.web-tail-quick__panel{max-height:min(44dvh,245px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.web-tail-quick__reset{justify-self:end;padding:3px 6px;border:0;background:transparent;color:#a9e6dc;font-size:10px;font-weight:700}.web-tail-quick__reset:hover:not(:disabled){background:#ffffff1d;color:#fff}
+.web-tail-quick.is-below .web-tail-quick__panel{bottom:auto;top:calc(100% + 16px)}
 
