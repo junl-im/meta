@@ -2471,7 +2471,12 @@ test('mobile bubble tail modes can be adjusted on the canvas',async({page})=>{
   const project={schemaVersion:4,title:'꼬리 빠른 설정',episode:'1',canvas:{width:690,height:800,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'bubble',type:'bubble',x:80,y:100,w:340,h:150,z:1,kind:'speech',text:'안녕',tailX:260,tailY:190,fill:'#ffffff',stroke:'#222222'}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'tail.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   const bubble=page.locator('[data-element-id="bubble"]');await bubble.click({position:{x:50,y:30}});
-  const trigger=bubble.getByRole('button',{name:'캔버스 꼬리 모양'});await expect(trigger).toBeVisible();await trigger.click();
+  const trigger=bubble.getByRole('button',{name:'캔버스 꼬리 모양'}),handle=bubble.getByRole('button',{name:'말풍선 꼬리 이동'});await expect(trigger).toBeVisible();
+  const a=await trigger.boundingBox(),b=await handle.boundingBox();expect(a.x>=b.x+b.width+4||a.x+a.width<=b.x-4||a.y>=b.y+b.height+4||a.y+a.height<=b.y-4).toBe(true);
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+20,b.y+b.height/2+12,{steps:4});await page.mouse.up();
+  await expect.poll(async()=>{const moved=await handle.boundingBox();return Math.round(moved.x-b.x)}).toBeGreaterThan(5);await trigger.click();
+  const openHandle=await handle.boundingBox();await page.mouse.move(openHandle.x+openHandle.width/2,openHandle.y+openHandle.height/2);await page.mouse.down();await page.mouse.move(openHandle.x+openHandle.width/2+12,openHandle.y+openHandle.height/2+10,{steps:3});await page.mouse.up();
+  await expect.poll(async()=>{const moved=await handle.boundingBox();return Math.round(moved.x-openHandle.x)}).toBeGreaterThan(3);
   await expect(bubble.getByRole('group',{name:'캔버스 꼬리 설정'})).toBeVisible();await bubble.getByRole('button',{name:'꺾임',exact:true}).click();
   await expect(bubble.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');await bubble.getByRole('slider',{name:'캔버스 꼬리 굽힘'}).fill('20');
   await page.getByRole('button',{name:/레이어·속성/}).click();await expect(page.getByRole('button',{name:'꺾임',exact:true})).toHaveAttribute('aria-pressed','true');
