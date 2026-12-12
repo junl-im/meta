@@ -69,6 +69,23 @@ test('mobile menus resist text selection while floating settings still move',asy
   await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('user-select','text');
 });
 
+test('empty guide and manuscript labels do not become drag-selected',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const heading=page.locator('.web-empty-guide strong');
+  await expect(heading).toHaveCSS('user-select','none');
+  await expect(page.locator('.web-empty-guide p')).toHaveCSS('user-select','none');
+  const guide=await heading.boundingBox();
+  await page.mouse.move(guide.x+3,guide.y+guide.height/2);await page.mouse.down();
+  await page.mouse.move(guide.x+guide.width-3,guide.y+guide.height/2,{steps:5});await page.mouse.up();
+  expect(await page.evaluate(()=>window.getSelection()?.toString())).toBe('');
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await expect(page.locator('.web-manuscript label').first()).toHaveCSS('user-select','none');
+  const title=page.locator('.web-manuscript input').first();
+  await expect(title).toHaveCSS('user-select','text');
+  await title.focus();await title.evaluate(input=>input.select());
+  expect(await title.evaluate(input=>input.selectionEnd-input.selectionStart)).toBeGreaterThan(0);
+});
+
 test('layer lock symbol changes and empty layer art is shown',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await expect(page.locator('.web-layer-empty-art')).toBeVisible();

@@ -457,5 +457,5 @@
 .web-text-popover .web-text-row:last-child{grid-template-columns:minmax(0,1fr) 68px}
 .web-text-popover .web-text-row:last-child .web-studio-select__trigger{min-width:0}
 .web-brush-size-label input[type=range]{max-width:164px}
-.web-top,.web-toolbar,.web-side,.web-status,.web-mobile-tabs,.web-text-floating,.web-brush-floating{-webkit-user-select:none;user-select:none}
-.web-app input,.web-app textarea,.web-app [contenteditable=true]{-webkit-user-select:text;user-select:text}
+.web-app,.web-app *:not(input):not(textarea):not([contenteditable=true]){-webkit-user-select:none;user-select:none}
+.web-app :is(input,textarea,[contenteditable=true]),.web-app [contenteditable=true] *{-webkit-user-select:text;user-select:text}
