@@ -496,8 +496,41 @@ test('speech and text have movable quick writing controls that edit the artwork'
     const before=await trigger.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();
     await page.mouse.move(before.x+before.width/2-55,before.y+before.height/2+50,{steps:5});await page.mouse.up();
     const after=await trigger.boundingBox();expect(after.y).toBeGreaterThan(before.y+30);
-    await page.locator('.web-text-head button').click();
+    await page.getByRole('button',{name:'글쓰기 설정 닫기'}).click();
   }
+});
+test('writing settings panel moves by its own title on desktop and phone',async({page})=>{
+  for(const mobile of [false,true]){
+    await page.setViewportSize(mobile?{width:390,height:844}:{width:1280,height:800});
+    await page.goto(studio);
+    if(mobile)await page.getByRole('button',{name:'도구',exact:true}).click();
+    await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+    await page.locator('.web-text-trigger').click();
+    const panel=page.locator('.web-text-floating'),handle=page.getByRole('button',{name:'글쓰기 설정창 이동'});
+    const before=await panel.boundingBox(),rect=await handle.boundingBox();
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+    if(mobile){
+      const session=await page.context().newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      for(let step=1;step<=5;step++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-9*step,y:y+11*step}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else{
+      await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-45,y+55,{steps:5});await page.mouse.up();
+    }
+    const after=await panel.boundingBox();
+    expect(after.y).toBeGreaterThan(before.y+30);
+    await expect(page.getByRole('group',{name:'글쓰기 설정'})).toBeVisible();
+  }
+});
+test('all mobile creation tools show a small icon and readable label without overflow',async({page})=>{
+  await page.setViewportSize({width:320,height:568});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  const grid=page.locator('.web-actions');
+  await expect(grid.locator('button')).toHaveCount(15);
+  const presentation=await grid.evaluate(node=>({overflow:node.scrollWidth>node.clientWidth,items:[...node.querySelectorAll('button')].map(button=>({label:button.textContent?.trim(),icon:!!button.querySelector('.web-tool-icon')})),art:getComputedStyle(node.querySelector('.web-tool-icon--panel')).backgroundImage}));
+  expect(presentation.overflow).toBe(false);
+  expect(presentation.items.every(item=>item.icon&&item.label)).toBe(true);
+  expect(presentation.art).not.toBe('none');
 });
 test('quick text colors use a compact in-app picker and update the editing artwork',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
