@@ -661,6 +661,24 @@ test('mobile workbench adds and navigates cuts without opening the tools panel',
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   await expect(quick).toBeVisible();
 });
+test('mobile canvas quick settings change cut frames and bubble kinds',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await expect(page.getByLabel('컷 바로 이동')).toHaveCount(0);
+  const quick=page.getByLabel('요소 빠른 추가');
+  await quick.getByRole('button',{name:'컷',exact:true}).click();
+  await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'컷 모양'}).click();
+  const cutSettings=page.getByRole('group',{name:'컷 빠른 설정'});
+  await cutSettings.getByRole('button',{name:'원형'}).click();
+  await expect(cutSettings.getByRole('button',{name:'원형'})).toHaveAttribute('aria-pressed','true');
+  await cutSettings.getByRole('button',{name:'이중 프레임 꺼짐'}).click();
+  await expect(cutSettings.getByRole('button',{name:'이중 프레임 켜짐'})).toHaveAttribute('aria-pressed','true');
+  await quick.getByRole('button',{name:'말풍선',exact:true}).click();
+  await expect(cutSettings).toHaveCount(0);
+  await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'말풍선 종류'}).click();
+  const bubbleSettings=page.getByRole('group',{name:'말풍선 빠른 설정'});
+  await bubbleSettings.getByRole('button',{name:'생각'}).click();
+  await expect(bubbleSettings.getByRole('button',{name:'생각'})).toHaveAttribute('aria-pressed','true');
+});
 test('yellow text effect stays visibly yellow in mobile editing and quick content',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   for(const [add,inline] of [['◯ 말풍선','말풍선에 바로 글쓰기'],['T 텍스트','텍스트에 바로 글쓰기']]){

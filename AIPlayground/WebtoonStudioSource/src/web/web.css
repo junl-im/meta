@@ -677,3 +677,11 @@
   .web-mobile-cutstrip__thumb--hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
   .web-mobile-context button[aria-pressed=true],.web-mobile-context button[aria-expanded=true]{background:#d2eeea;border-color:#2d9c9e;color:#075d65;font-weight:800}
 }
+@media(max-width:760px){
+  .web-mobile-workbench{position:relative;z-index:125}
+  .web-mobile-option-sheet{position:absolute;right:6px;bottom:calc(100% + 5px);width:min(350px,calc(100vw - 12px));max-height:min(42dvh,270px);overflow:auto;overscroll-behavior:contain;padding:9px;border:1px solid #90b9b9b8;border-radius:13px;background:#233b43e8;color:#f5fbfa;box-shadow:0 9px 25px #12313968;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .web-mobile-option-sheet__head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}.web-mobile-option-sheet__head strong{font-size:12px}.web-mobile-option-sheet__head button{width:24px;height:24px;padding:0;border:0;background:transparent;color:#cff4ed;font-size:20px;line-height:1}
+  .web-mobile-option-sheet__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.web-mobile-option-sheet__grid button,.web-mobile-option-sheet__row button{min-width:0;min-height:29px;padding:3px 4px;border-color:#7faaa9;border-radius:7px;background:#ffffff18;color:#fff;font-size:10px;line-height:1.15}
+  .web-mobile-option-sheet button[aria-pressed=true]{background:#c3eee5;border-color:#d8fff7;color:#11525b;font-weight:800}
+  .web-mobile-option-sheet__row{display:flex;gap:4px;margin-top:7px}.web-mobile-option-sheet__row button{flex:1}
+}
