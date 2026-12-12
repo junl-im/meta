@@ -16,6 +16,12 @@ function pngPagesFromZip(bytes){
   return pages;
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
+async function setStudioColor(page,label,color){
+  await page.getByRole('button',{name:label,exact:true}).click();
+  const chooser=page.getByRole('dialog',{name:'색상 선택'});
+  await chooser.getByRole('textbox',{name:'색상 코드'}).fill(color);
+  await chooser.getByRole('button',{name:'적용'}).click();
+}
 async function countYellowPixels(page,locator){
   const png=(await locator.screenshot()).toString('base64');
   return page.evaluate(async encoded=>{
@@ -136,11 +142,11 @@ test('independent paint layer keeps strokes together and alpha lock protects tra
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
   const surface=page.getByLabel('펜 그리기 영역'),box=await surface.boundingBox();
-  await page.getByLabel('펜 색').fill('#123456');
+  await setStudioColor(page,'펜 색','#123456');
   await page.mouse.move(box.x+100*.72,box.y+100*.72);await page.mouse.down();await page.mouse.move(box.x+220*.72,box.y+100*.72,{steps:8});await page.mouse.up();
   await expect(page.locator('.web-layers>div')).toHaveCount(1);
   await page.getByRole('button',{name:'투명 영역 잠금 꺼짐'}).click();
-  await page.getByLabel('펜 색').fill('#ee2222');
+  await setStudioColor(page,'펜 색','#ee2222');
   await page.mouse.move(box.x+160*.72,box.y+50*.72);await page.mouse.down();await page.mouse.move(box.x+160*.72,box.y+150*.72,{steps:8});await page.mouse.up();
   await expect(page.locator('.web-layers>div')).toHaveCount(1);
   const samples=await page.locator('.web-drawing.is-paint-layer canvas').evaluate(canvas=>{
@@ -507,6 +513,42 @@ test('quick text colors use a compact in-app picker and update the editing artwo
   await picker.getByRole('button',{name:'적용'}).click();
   await expect(page.getByRole('textbox',{name:'말풍선에 바로 글쓰기'})).toHaveCSS('color','rgb(163, 69, 222)');
   await expect(page.getByRole('textbox',{name:'빠른 글쓰기 내용'})).toHaveCSS('color','rgb(163, 69, 222)');
+});
+test('manuscript, tool, and layer colors all use the in-app chooser',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await expect(page.locator('.web-app input[type=color]')).toHaveCount(0);
+  await setStudioColor(page,'배경색','#f3e7cd');
+  await expect(page.getByRole('button',{name:'배경색',exact:true})).toHaveAttribute('title','#f3e7cd');
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await setStudioColor(page,'펜 색','#1988aa');
+  await expect(page.getByRole('button',{name:'펜 색',exact:true})).toHaveAttribute('title','#1988aa');
+  await page.getByRole('button',{name:'✎ 펜 종료'}).first().click();
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  await setStudioColor(page,'컷 테두리 색','#a432dc');
+  await page.getByRole('combobox',{name:'컷 프레임'}).selectOption('double');
+  await setStudioColor(page,'안쪽 선 색','#55a123');
+  await expect(page.getByRole('button',{name:'안쪽 선 색',exact:true})).toHaveAttribute('title','#55a123');
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await setStudioColor(page,'말풍선 배경','#eee7d1');
+  await setStudioColor(page,'말풍선 선 색','#da4352');
+  await setStudioColor(page,'글자색','#a032d2');
+  await expect(page.getByRole('button',{name:'글자색',exact:true})).toHaveAttribute('title','#a032d2');
+  await expect(page.locator('.web-app input[type=color]')).toHaveCount(0);
+});
+test('mobile layer rows and expanded toolbar keep compact readable labels',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'▣ 컷',exact:true}).click();
+  await page.getByRole('button',{name:'레이어·속성'}).click();
+  const row=page.locator('.web-layers>div').first(),bounds=await row.boundingBox();
+  expect(bounds.height).toBeLessThanOrEqual(65);
+  await expect(row.getByRole('button',{name:'레이어 앞으로'})).toBeVisible();
+  await expect(page.locator('.web-selected-heading__kind')).toHaveText('컷');
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  if(await page.getByRole('button',{name:'도구 펼치기'}).count())await page.getByRole('button',{name:'도구 펼치기'}).click();
+  const controls=page.locator('.web-toolbar__controls');
+  for(const label of ['여러 개 선택','자석 정렬 켜짐','PNG 저장','1컷 캔버스'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
+  expect(await controls.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
 });
 test('yellow text effect stays visibly yellow in mobile editing and quick content',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -1988,24 +2030,24 @@ test('shaped panels deform by dragging vertices and box lines preview their resi
 test('bubble defaults agree across styles and custom outline survives a kind change',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
-  const fill=page.getByLabel('말풍선 배경'),stroke=page.getByLabel('말풍선 선 색');
+  const fill=page.getByRole('button',{name:'말풍선 배경',exact:true}),stroke=page.getByRole('button',{name:'말풍선 선 색',exact:true});
   for(const kind of ['일반','생각','외침','속삭임','내레이션','구름','폭발','떨림','통신','둥근형','시스템 창','알림 창']){
     await page.locator('.web-bubble-types').getByRole('button',{name:kind,exact:true}).click();
-    await expect(fill).toHaveValue('#ffffff');await expect(stroke).toHaveValue('#263b47');
+    await expect(fill).toHaveAttribute('title','#ffffff');await expect(stroke).toHaveAttribute('title','#263b47');
   }
-  await stroke.fill('#bb2255');
+  await setStudioColor(page,'말풍선 선 색','#bb2255');
   await page.locator('.web-bubble-types').getByRole('button',{name:'시스템 창'}).click();
-  await expect(stroke).toHaveValue('#bb2255');
+  await expect(stroke).toHaveAttribute('title','#bb2255');
   await expect(page.locator('.web-bubble.is-selected canvas.web-bubble-canvas')).toHaveCount(1);
   await expect(page.locator('.web-status')).toContainText('브라우저 임시 원고 저장됨');
   await page.reload();
   await page.locator('.web-bubble').click();
-  await expect(page.getByLabel('말풍선 선 색')).toHaveValue('#bb2255');
+  await expect(page.getByRole('button',{name:'말풍선 선 색',exact:true})).toHaveAttribute('title','#bb2255');
 });
 test('layer opacity matches the editor, PNG and restored manuscript',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
-  await page.getByLabel('말풍선 배경').fill('#000000');
+  await setStudioColor(page,'말풍선 배경','#000000');
   await expect(page.getByRole('slider',{name:'레이어 불투명도'})).toBeDisabled();
   await page.getByRole('button',{name:'레이어 불투명도 조절'}).click();
   await page.getByRole('slider',{name:'레이어 불투명도'}).fill('0.5');
@@ -2061,7 +2103,7 @@ test('mobile pen settings keep their values while the tools sidebar scrolls',asy
 test('layer blend mode is visible in the list and matches PNG after reload',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
-  await page.getByLabel('말풍선 배경').fill('#000000');
+  await setStudioColor(page,'말풍선 배경','#000000');
   const picker=page.locator('.web-studio-select').filter({has:page.locator('select[aria-label="레이어 혼합 방식"]')});
   await picker.locator('.web-studio-select__trigger').click();
   await page.getByRole('listbox',{name:'선택 항목 목록'}).getByRole('option',{name:/스크린/}).click();

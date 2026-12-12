@@ -479,3 +479,42 @@
 .web-brush-size-label input[type=range]{max-width:140px}
 .web-app,.web-app *:not(input):not(textarea):not([contenteditable=true]){-webkit-user-select:none;user-select:none}
 .web-app :is(input,textarea,[contenteditable=true]),.web-app [contenteditable=true] *{-webkit-user-select:text;user-select:text}
+
+/* One compact color control for manuscript, tools, and layer properties. */
+.web-section .web-quick-color{display:inline-flex;align-self:flex-start}
+.web-section .web-quick-color__trigger{width:38px;height:32px}
+.web-background-field .web-quick-color__trigger{width:38px}
+.web-quick-color__panel .web-quick-color__custom input{width:100%;min-width:0;padding:4px 5px}
+
+/* Layer rows keep the thumbnail, name, visibility, and order on one line. */
+.web-right>.web-section:first-child{padding:11px;border-color:#b8d7d4}
+.web-layer-create{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 7px}
+.web-layer-create button{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:45px;padding:3px 1px;border-radius:8px;font-size:9px;line-height:1.1;white-space:nowrap}
+.web-layer-create__icon{font-size:15px;line-height:1.05;font-weight:700}
+.web-layer-batch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px;margin:5px 0}
+.web-layer-batch span{grid-column:1/-1;font-size:10px}
+.web-layer-batch button{min-width:0;padding:3px 1px;font-size:9px;white-space:nowrap}
+.web-layer-order-actions{gap:3px;margin:5px 0}
+.web-layer-order-actions button{padding:4px 2px;font-size:9px}
+.web-layers{gap:4px}
+.web-layers>div{grid-template-columns:minmax(0,1fr) repeat(4,24px);gap:2px;min-height:49px;padding:3px;border-radius:8px}
+.web-layers>div>button:first-child{grid-column:1;min-height:40px;padding:2px 3px;gap:4px}
+.web-layers>div>button:nth-child(2){grid-column:auto}
+.web-layers>div>button:not(:first-child){min-width:24px;min-height:27px;padding:1px;font-size:12px}
+.web-layer-number{width:13px;font-size:9px}
+.web-layer-thumb{width:32px;height:32px}
+.web-layer-title{min-width:0}
+.web-layer-title strong{font-size:10px}
+.web-layer-title small{font-size:9px}
+.web-selected-heading{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.web-selected-heading__title{font-size:14px;color:#243744!important}
+.web-selected-heading__kind{padding:2px 6px;border-radius:999px;background:#e6f3f0;color:#176b70!important;font-size:10px!important;white-space:nowrap}
+.web-selected-heading .web-clear-selection{order:3;margin-left:auto;white-space:nowrap}
+@media(max-width:760px){
+  .web-toolbar:not(.is-compact) .web-toolbar__controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;align-items:stretch}
+  .web-toolbar__controls>button{min-width:0;min-height:32px;padding:3px 2px;font-size:10px;line-height:1.15;white-space:normal;text-align:center}
+  .web-toolbar__controls>label{grid-column:span 2;min-width:0}
+  .web-toolbar__controls .web-shortcut-help{grid-column:span 2}
+  .web-toolbar__heading strong{font-size:11px}
+  .web-toolbar .web-toolbar__toggle{font-size:10px;min-height:29px}
+}
