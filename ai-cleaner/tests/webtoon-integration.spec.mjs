@@ -538,6 +538,26 @@ test('all mobile creation tools show a small icon and readable label without ove
   expect(ratio.buttons).toHaveLength(5);
   expect(ratio.buttons.every(button=>button.width>30&&button.label)).toBe(true);
 });
+test('four cut template places two panels above two and keeps zoom in its toolbar slot',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  const cutIcon=page.locator('.web-tool-icon--cut-grid[data-count="4"]');
+  await expect(cutIcon.locator('i')).toHaveCount(4);
+  expect(await cutIcon.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(2);
+  await page.getByRole('button',{name:'▣ 4컷'}).click();
+  const boxes=await page.locator('.web-panel').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return {x:box.x,y:box.y}}));
+  expect(boxes).toHaveLength(4);
+  expect(Math.abs(boxes[0].y-boxes[1].y)).toBeLessThan(2);
+  expect(Math.abs(boxes[2].y-boxes[3].y)).toBeLessThan(2);
+  expect(boxes[2].y).toBeGreaterThan(boxes[0].y+20);
+  const zoom=page.locator('.web-toolbar__controls>label');
+  await expect(zoom).toBeVisible();
+  expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+});
 test('quick text colors use a compact in-app picker and update the editing artwork',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
   await page.getByRole('button',{name:'도구',exact:true}).click();

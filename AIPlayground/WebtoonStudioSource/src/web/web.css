@@ -524,7 +524,7 @@
 .web-tool-icon--cut-grid i{display:block;min-width:0;min-height:0;border:1.5px solid currentColor;border-radius:1px;background:#dbf2ee}
 .web-tool-icon--cut-grid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .web-tool-icon--cut-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.web-tool-icon--cut-grid[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.web-tool-icon--cut-grid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 .web-tool-icon--bubble{background-image:var(--icon-bubble)}
 .web-tool-icon--text{background-image:var(--icon-text)}
 .web-tool-icon--circle{width:22px;height:22px;border:2px solid #147681;border-radius:50%}
@@ -576,10 +576,12 @@
 @media(max-width:760px){
   .web-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
   .web-actions button{min-height:58px}
-  .web-toolbar:not(.is-compact) .web-toolbar__controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;align-items:stretch}
-  .web-toolbar__controls>button{min-width:0;min-height:32px;padding:3px 2px;font-size:10px;line-height:1.15;white-space:normal;text-align:center}
-  .web-toolbar__controls>label{grid-column:span 2;min-width:0}
+  .web-toolbar{gap:5px;padding:5px 8px}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px;align-items:stretch}
+  .web-toolbar__controls>button{min-width:0;min-height:29px;padding:2px 2px;font-size:10px;line-height:1.15;white-space:normal;text-align:center}
+  .web-toolbar__controls>label{display:flex;grid-column:2/4;grid-row:2;justify-content:center;min-width:0;min-height:29px;gap:4px;padding:2px 3px;border:1px solid #d5e4e6;border-radius:8px;background:#f0f8f9;white-space:nowrap;font-size:10px}
+  .web-toolbar__controls>label input{width:min(100%,82px);min-width:40px}
   .web-toolbar__controls .web-shortcut-help{grid-column:span 2}
   .web-toolbar__heading strong{font-size:11px}
-  .web-toolbar .web-toolbar__toggle{font-size:10px;min-height:29px}
+  .web-toolbar .web-toolbar__toggle{font-size:10px;min-height:28px;padding:3px 7px}
 }
