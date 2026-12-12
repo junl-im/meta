@@ -552,6 +552,11 @@
 .web-zoom-control>button{display:grid;place-items:center;flex:none;width:22px;height:24px;min-width:0;padding:0;border-radius:6px;font-size:15px;font-weight:800;line-height:1}
 .web-zoom-control label{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0;white-space:nowrap;font-size:10px}
 .web-zoom-control input{width:70px;min-width:30px;accent-color:#1596a1}
+.web-zoom-control input[type=range]{appearance:none;-webkit-appearance:none;height:24px;background:transparent;cursor:pointer}
+.web-zoom-control input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:#c2d5d9}
+.web-zoom-control input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border:2px solid #fff;border-radius:50%;background:#168e99;box-shadow:0 1px 4px #24495744}
+.web-zoom-control input[type=range]::-moz-range-track{height:3px;border-radius:999px;background:#c2d5d9}
+.web-zoom-control input[type=range]::-moz-range-thumb{width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#168e99;box-shadow:0 1px 4px #24495744}
 .web-zoom-control output{min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
 .web-ratio-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .web-ratio-options button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;width:100%;min-height:48px;padding:4px 1px;font-size:10px;font-weight:700;line-height:1.1}
@@ -602,9 +607,9 @@
   .web-toolbar.is-compact .web-toolbar__controls>:not(.web-zoom-control){display:none}
   .web-toolbar:not(.is-compact) .web-toolbar__controls{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
   .web-toolbar__controls>button{font-size:9px;line-height:1.12}
-  .web-toolbar__controls>.web-zoom-control{position:absolute;top:calc(100% + 6px);right:9px;grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:25px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .web-zoom-control>button{width:24px;height:24px;border:0;background:transparent;color:#087888;text-shadow:0 1px #fff;font-size:17px}
-  .web-zoom-control>button:hover:not(:disabled){background:#e3f4f2b8}
+  .web-toolbar__controls>.web-zoom-control{position:fixed;top:auto;right:9px;bottom:calc(72px + env(safe-area-inset-bottom));grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:29px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .web-zoom-control>button{width:28px;height:28px;border:1px solid #93c5c9;border-radius:8px;background:#fff;color:#087888;box-shadow:0 2px 7px #183e4a24;font-size:17px}
+  .web-zoom-control>button:hover:not(:disabled){background:#e3f4f2}
   .web-zoom-control label{color:#1e5e69;font-size:10px;text-shadow:0 1px #fff}
   .web-zoom-control label>span{display:none}
   .web-zoom-control input{width:58px}
