@@ -538,7 +538,7 @@ test('all mobile creation tools show a small icon and readable label without ove
   expect(ratio.buttons).toHaveLength(5);
   expect(ratio.buttons.every(button=>button.width>30&&button.label)).toBe(true);
 });
-test('four cut template places two panels above two and keeps zoom in its toolbar slot',async({page})=>{
+test('four cut template places two panels above two and floats zoom over the canvas',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
   await page.getByRole('button',{name:'도구',exact:true}).click();
   const cutIcon=page.locator('.web-tool-icon--cut-grid[data-count="4"]');
@@ -552,7 +552,9 @@ test('four cut template places two panels above two and keeps zoom in its toolba
   expect(boxes[2].y).toBeGreaterThan(boxes[0].y+20);
   const zoom=page.getByRole('group',{name:'캔버스 확대'});
   await expect(zoom).toBeVisible();
-  expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+  const widget=await zoom.evaluate(node=>({position:getComputedStyle(node).position,top:node.getBoundingClientRect().top,toolbarBottom:node.closest('.web-toolbar').getBoundingClientRect().bottom}));
+  expect(widget.position).toBe('absolute');
+  expect(widget.top).toBeGreaterThanOrEqual(widget.toolbarBottom);
   const slider=page.getByRole('slider',{name:'캔버스 확대 슬라이더'});
   const before=Number(await slider.inputValue());
   await zoom.getByRole('button',{name:'10% 확대'}).click();
@@ -562,7 +564,16 @@ test('four cut template places two panels above two and keeps zoom in its toolba
   await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  expect(await zoom.evaluate(node=>getComputedStyle(node).gridRowStart)).toBe('2');
+  expect(await zoom.evaluate(node=>getComputedStyle(node).position)).toBe('absolute');
+  expect((await zoom.boundingBox()).y).toBeCloseTo(widget.top,0);
+  await page.getByRole('button',{name:'도구 접기'}).click();
+  await expect(zoom).toBeVisible();
+});
+test('compact mobile bottom bars leave more room for the canvas',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const bars=await page.evaluate(()=>({nav:document.querySelector('.web-mobile-nav').getBoundingClientRect().height,status:document.querySelector('.web-status').getBoundingClientRect().height}));
+  expect(bars.nav).toBeLessThanOrEqual(46);
+  expect(bars.status).toBeLessThanOrEqual(24);
 });
 test('narrow phone header keeps the brand and project actions apart',async({page})=>{
   await page.setViewportSize({width:320,height:568});await page.goto(studio);
