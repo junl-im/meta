@@ -602,18 +602,18 @@
   .web-top .web-top-actions{flex:1;min-width:0}
 }
 @media(max-width:760px){
-  .web-toolbar{position:relative;z-index:4}
+  .web-toolbar{position:relative;z-index:auto}
   .web-toolbar.is-compact .web-toolbar__controls{display:block;width:0;height:0;overflow:visible}
   .web-toolbar.is-compact .web-toolbar__controls>:not(.web-zoom-control){display:none}
   .web-toolbar:not(.is-compact) .web-toolbar__controls{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
   .web-toolbar__controls>button{font-size:9px;line-height:1.12}
-  .web-toolbar__controls>.web-zoom-control{position:fixed;top:auto;right:9px;bottom:calc(72px + env(safe-area-inset-bottom));grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:29px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .web-toolbar__controls>.web-zoom-control{position:fixed;z-index:1000;top:auto;right:9px;bottom:calc(72px + env(safe-area-inset-bottom));grid-column:auto;grid-row:auto;justify-content:flex-end;min-height:29px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
   .web-zoom-control>button{width:28px;height:28px;border:1px solid #93c5c9;border-radius:8px;background:#fff;color:#087888;box-shadow:0 2px 7px #183e4a24;font-size:17px}
   .web-zoom-control>button:hover:not(:disabled){background:#e3f4f2}
-  .web-zoom-control label{color:#1e5e69;font-size:10px;text-shadow:0 1px #fff}
+  .web-zoom-control label{display:grid;grid-template-rows:18px 10px;justify-items:center;align-items:center;gap:0;color:#1e5e69;text-shadow:0 1px #fff}
   .web-zoom-control label>span{display:none}
-  .web-zoom-control input{width:58px}
-  .web-zoom-control output{min-width:28px}
+  .web-zoom-control input[type=range]{width:58px;height:18px}
+  .web-zoom-control output{min-width:0;font-size:9px;line-height:10px;text-align:center}
   .web-app{--web-mobile-bar:43px}
   .web-mobile-nav{height:auto;min-height:calc(43px + env(safe-area-inset-bottom));gap:3px;padding:3px 5px;padding-bottom:max(3px,env(safe-area-inset-bottom))}
   .web-mobile-nav button{min-height:35px;padding:2px 3px;border-radius:9px;font-size:11px;line-height:1.1}

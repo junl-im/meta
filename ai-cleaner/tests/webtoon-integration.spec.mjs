@@ -552,10 +552,12 @@ test('four cut template places two panels above two and docks zoom above the lay
   expect(boxes[2].y).toBeGreaterThan(boxes[0].y+20);
   const zoom=page.getByRole('group',{name:'캔버스 확대'});
   await expect(zoom).toBeVisible();
-  const widget=await zoom.evaluate(node=>({position:getComputedStyle(node).position,top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom,navTop:document.querySelector('.web-mobile-nav').getBoundingClientRect().top,buttonBackground:getComputedStyle(node.querySelector('button')).backgroundColor}));
+  const widget=await zoom.evaluate(node=>{const slider=node.querySelector('input').getBoundingClientRect(),percent=node.querySelector('output').getBoundingClientRect();return {position:getComputedStyle(node).position,zIndex:Number(getComputedStyle(node).zIndex),top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom,navTop:document.querySelector('.web-mobile-nav').getBoundingClientRect().top,buttonBackground:getComputedStyle(node.querySelector('button')).backgroundColor,percentBelow:percent.top>=slider.bottom}});
   expect(widget.position).toBe('fixed');
+  expect(widget.zIndex).toBeGreaterThan(100);
   expect(widget.bottom).toBeLessThan(widget.navTop);
   expect(widget.buttonBackground).toBe('rgb(255, 255, 255)');
+  expect(widget.percentBelow).toBe(true);
   const slider=page.getByRole('slider',{name:'캔버스 확대 슬라이더'});
   const before=Number(await slider.inputValue());
   await zoom.getByRole('button',{name:'10% 확대'}).click();
@@ -567,6 +569,7 @@ test('four cut template places two panels above two and docks zoom above the lay
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   expect(await zoom.evaluate(node=>getComputedStyle(node).position)).toBe('fixed');
   expect((await zoom.boundingBox()).y).toBeCloseTo(widget.top,0);
+  expect(await zoom.evaluate(node=>{const button=node.querySelector('button'),box=button.getBoundingClientRect();return document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)===button})).toBe(true);
   await page.getByRole('button',{name:'도구 접기'}).click();
   await expect(zoom).toBeVisible();
 });
