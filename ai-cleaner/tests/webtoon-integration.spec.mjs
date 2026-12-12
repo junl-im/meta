@@ -647,8 +647,15 @@ test('mobile workbench adds and navigates cuts without opening the tools panel',
   await quick.getByRole('button',{name:'말풍선',exact:true}).click();
   await expect(page.locator('.web-bubble')).toHaveCount(1);
   await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'글쓰기'})).toBeVisible();
+  await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'꼬리 모양'}).click();
+  await expect(page.getByRole('group',{name:'캔버스 꼬리 설정'})).toBeVisible();
   await page.getByLabel('컷 바로 이동').getByRole('button',{name:'1컷'}).click();
   await expect(page.locator('.web-panel.is-selected')).toHaveCount(1);
+  const chooser=page.waitForEvent('filechooser');
+  await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 넣기'}).click();
+  await (await chooser).setFiles({name:'cut-thumb.png',mimeType:'image/png',buffer:fs.readFileSync(new URL('../assets/music-play.png',import.meta.url))});
+  await expect(page.getByLabel('컷 바로 이동').locator('img')).toHaveCount(1);
+  await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 위치'})).toBeVisible();
   await page.getByRole('button',{name:'레이어·속성'}).click();
   await expect(quick).toBeHidden();
   await page.getByRole('button',{name:'캔버스',exact:true}).click();

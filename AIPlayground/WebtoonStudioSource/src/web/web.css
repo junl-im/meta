@@ -665,3 +665,15 @@
 @media(max-width:760px){
   .web-app:not([data-mobile-tab="canvas"]) .web-mobile-workbench{display:none}
 }
+@media(max-width:760px){
+  .web-mobile-cutstrip{min-height:40px}
+  .web-mobile-cutstrip button{min-height:32px;max-width:120px}
+  .web-mobile-cutstrip__thumb{display:grid;place-items:center;flex:none;width:25px;height:25px;overflow:hidden;border:1px solid #8dbec2;border-radius:3px;background:#fff;color:#176773;font-size:10px;font-weight:800}
+  .web-mobile-cutstrip__thumb img{display:block;width:100%;height:100%;object-fit:cover}
+  .web-mobile-cutstrip__thumb--ellipse{border-radius:50%}
+  .web-mobile-cutstrip__thumb--triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .web-mobile-cutstrip__thumb--pentagon{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
+  .web-mobile-cutstrip__thumb--diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .web-mobile-cutstrip__thumb--hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+  .web-mobile-context button[aria-pressed=true],.web-mobile-context button[aria-expanded=true]{background:#d2eeea;border-color:#2d9c9e;color:#075d65;font-weight:800}
+}
