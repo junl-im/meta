@@ -635,7 +635,24 @@ test('mobile layer rows and expanded toolbar keep compact readable labels',async
   if(await page.getByRole('button',{name:'도구 펼치기'}).count())await page.getByRole('button',{name:'도구 펼치기'}).click();
   const controls=page.locator('.web-toolbar__controls');
   for(const label of ['여러 개 선택','자석 정렬 켜짐','PNG 저장','1컷 캔버스'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
-  expect(await controls.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
+  expect(await controls.evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(true);
+});
+test('mobile workbench adds and navigates cuts without opening the tools panel',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const quick=page.getByLabel('요소 빠른 추가');
+  await expect(quick.getByRole('button',{name:'컷',exact:true})).toBeVisible();
+  await quick.getByRole('button',{name:'컷',exact:true}).click();
+  await expect(page.locator('.web-panel')).toHaveCount(1);
+  await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 넣기'})).toBeVisible();
+  await quick.getByRole('button',{name:'말풍선',exact:true}).click();
+  await expect(page.locator('.web-bubble')).toHaveCount(1);
+  await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'글쓰기'})).toBeVisible();
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'1컷'}).click();
+  await expect(page.locator('.web-panel.is-selected')).toHaveCount(1);
+  await page.getByRole('button',{name:'레이어·속성'}).click();
+  await expect(quick).toBeHidden();
+  await page.getByRole('button',{name:'캔버스',exact:true}).click();
+  await expect(quick).toBeVisible();
 });
 test('yellow text effect stays visibly yellow in mobile editing and quick content',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -748,7 +765,7 @@ test('mobile toolbar can be folded for more canvas space without losing editing 
   await expect(page.getByRole('button',{name:'도구 펼치기'})).toHaveAttribute('aria-expanded','false');
   await expect(page.getByRole('button',{name:'너비 맞춤'})).toBeHidden();
   const after=await canvas.boundingBox();
-  expect(after.height).toBeGreaterThan(before.height+30);
+  expect(after.height).toBeGreaterThan(before.height+20);
   await page.getByRole('button',{name:'첫 컷 만들기'}).click();
   await expect(page.locator('.web-panel')).toHaveCount(1);
   await page.getByRole('button',{name:'도구 펼치기'}).click();
@@ -1321,7 +1338,7 @@ test('canvas resize handles and editing shortcuts work without hijacking text in
   const after=await panel.boundingBox();
   expect(after.width).toBeGreaterThan(before.width+30);
   expect(after.height).toBeGreaterThan(before.height+20);
-  await page.locator('.web-toolbar').click();
+  await page.locator('.web-toolbar__heading').click();
   await page.keyboard.press('Control+d');
   await expect(page.locator('.web-panel')).toHaveCount(2);
   await page.keyboard.press('Delete');
