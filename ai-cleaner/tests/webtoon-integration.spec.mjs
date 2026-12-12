@@ -21,15 +21,17 @@ test('bubble writing and pen settings share the same surface treatment',async({p
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
   const brushBox=await page.locator('.web-brush-popover').boundingBox();
-  expect(brushBox.width).toBeLessThanOrEqual(221);
+  expect(brushBox.width).toBeLessThanOrEqual(195);
   const brushSelect=await page.locator('.web-brush-popover .web-studio-select__trigger').first().boundingBox();
   expect(brushSelect.width).toBeLessThan(brushBox.width-25);
+  const gauge=await page.getByRole('slider',{name:'빠른 도구 굵기'}).boundingBox();
+  expect(gauge.width).toBeLessThanOrEqual(165);
   const brush=await page.locator('.web-brush-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
   await page.getByRole('button',{name:'펜 종료'}).first().click();
   await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
   await page.locator('.web-text-trigger').click();
   const textBox=await page.locator('.web-text-popover').boundingBox();
-  expect(textBox.width).toBeLessThanOrEqual(221);
+  expect(textBox.width).toBeLessThanOrEqual(185);
   const writing=await page.locator('.web-text-popover').evaluate(element=>{const css=getComputedStyle(element);return {background:css.backgroundColor,border:css.borderColor,radius:css.borderRadius,shadow:css.boxShadow,blur:css.backdropFilter,padding:css.padding}});
   expect(writing).toEqual(brush);
 });
@@ -39,6 +41,9 @@ test('text quick settings preview the font and disappear after deselection',asyn
   await page.getByRole('button',{name:'＋ 글'}).click();
   await page.locator('.web-text-trigger').click();
   await page.getByLabel('빠른 글쓰기 내용').fill('새 글꼴 확인');
+  await page.locator('.web-text-popover label').filter({hasText:'정렬'}).locator('.web-studio-select__trigger').click();
+  await page.getByRole('listbox').getByRole('option',{name:'오른쪽',exact:true}).click();
+  await expect(page.locator('.web-text-content')).toHaveCSS('text-align','right');
   await page.locator('.web-text-popover').getByRole('button',{name:'선택 목록 열기'}).first().click();
   await page.getByRole('listbox').getByRole('option',{name:'주아',exact:true}).click();
   await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('font-family',/Jua/);
@@ -46,6 +51,22 @@ test('text quick settings preview the font and disappear after deselection',asyn
   await page.getByRole('button',{name:'선택 해제'}).click();
   await expect(page.locator('.web-text-floating')).toHaveCount(0);
   await expect(page.locator('.web-layers>div.active')).toHaveCount(0);
+});
+
+test('mobile menus resist text selection while floating settings still move',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const label=page.locator('.web-top-actions').getByRole('button',{name:'저장'});
+  await expect(label).toHaveCSS('user-select','none');
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  const trigger=page.locator('.web-text-trigger'),before=await trigger.boundingBox();
+  await page.mouse.move(before.x+30,before.y+before.height/2);await page.mouse.down();
+  await page.mouse.move(before.x-35,before.y+before.height/2+35,{steps:5});await page.mouse.up();
+  const after=await trigger.boundingBox();
+  expect(after.x).toBeLessThan(before.x-25);
+  expect(after.y).toBeGreaterThan(before.y+20);
+  await trigger.click();
+  await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('user-select','text');
 });
 
 test('layer lock symbol changes and empty layer art is shown',async({page})=>{

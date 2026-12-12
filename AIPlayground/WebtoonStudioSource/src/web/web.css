@@ -448,3 +448,14 @@
 .web-eye-glyph::after{content:"";position:absolute;left:4px;top:2px;width:4px;height:4px;border-radius:50%;background:currentColor}
 .web-eye-glyph[data-visible=false]::before{content:"";position:absolute;left:-3px;top:4px;width:20px;height:2px;background:currentColor;transform:rotate(-39deg);box-shadow:0 1px #eef5f4}
 @media(max-width:760px){.web-layers{max-height:42vh}.web-layers>div>button:not(:first-child){min-height:32px}}
+
+/* Compact floating controls: short fields and the pen gauge fit a smaller panel. */
+.web-text-floating{width:min(184px,calc(100% - 16px))}
+.web-brush-floating{width:min(194px,calc(100% - 16px))}
+.web-text-popover textarea{width:100%;min-height:44px;max-height:80px}
+.web-text-popover .web-studio-select{min-width:0}
+.web-text-popover .web-text-row:last-child{grid-template-columns:minmax(0,1fr) 68px}
+.web-text-popover .web-text-row:last-child .web-studio-select__trigger{min-width:0}
+.web-brush-size-label input[type=range]{max-width:164px}
+.web-top,.web-toolbar,.web-side,.web-status,.web-mobile-tabs,.web-text-floating,.web-brush-floating{-webkit-user-select:none;user-select:none}
+.web-app input,.web-app textarea,.web-app [contenteditable=true]{-webkit-user-select:text;user-select:text}
