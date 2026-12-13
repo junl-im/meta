@@ -356,12 +356,12 @@ test('mobile polygon handles remain clear while image adjustment stays reachable
   const project={schemaVersion:4,title:'버튼 간격',episode:'1',canvas:{width:690,height:700,background:'#fff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'panel',type:'panel',shape:'polygon',clipPoints:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],x:110,y:130,w:300,h:240,z:1,image,stroke:'#253b48',strokeWidth:3}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'image-controls.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   await page.locator('[data-element-id="panel"]').click();
-  const adjust=page.locator('.web-image-adjust-floating');await expect(adjust).toBeVisible();
+  const adjust=page.locator('[data-element-id="panel"] .web-image-adjust');await expect(adjust).toBeVisible();
   await expect(page.locator('[data-element-id="panel"] .web-vertex-handle').first()).toBeVisible();
-  const separated=await page.evaluate(()=>{const button=document.querySelector('.web-image-adjust-floating').getBoundingClientRect(),handles=[...document.querySelectorAll('[data-element-id="panel"] .web-vertex-handle')].map(node=>node.getBoundingClientRect());return handles.every(handle=>button.right<=handle.left||button.left>=handle.right||button.bottom<=handle.top||button.top>=handle.bottom)});expect(separated).toBe(true);
+  const separated=await page.evaluate(()=>{const button=document.querySelector('[data-element-id="panel"] .web-image-adjust').getBoundingClientRect(),handles=[...document.querySelectorAll('[data-element-id="panel"] .web-vertex-handle')].map(node=>node.getBoundingClientRect());return handles.every(handle=>button.right<=handle.left||button.left>=handle.right||button.bottom<=handle.top||button.top>=handle.bottom)});expect(separated).toBe(true);
   await adjust.click();await expect(adjust).toHaveAttribute('aria-pressed','true');
-  const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'위치 조절 끝'})).toBeVisible();
-  await actions.getByRole('button',{name:'위치 조절 끝'}).click();await expect(actions.getByRole('button',{name:'이미지 위치'})).toBeVisible();
+  const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'이미지 위치'})).toHaveCount(0);
+  await adjust.click();await expect(adjust).toHaveAttribute('aria-pressed','false');
   const sizes=await actions.evaluate(node=>[...node.querySelectorAll('button')].map(button=>button.getBoundingClientRect().height));expect(Math.min(...sizes)).toBeGreaterThanOrEqual(30);
 });
 test('mobile writing settings rise when the bottom work area would cover them',async({page})=>{

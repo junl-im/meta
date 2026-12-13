@@ -847,10 +847,7 @@
 .web-image-adjust-floating{display:none}
 .web-center>.web-brush-floating,.web-center>.web-text-floating{transform:translateY(var(--floating-lift,0px))}
 @media(max-width:760px){
-  .web-element .web-image-adjust{display:none}
-  .web-center>.web-image-adjust-floating{position:absolute;z-index:121;top:var(--web-toolbar-bottom,92px);right:8px;display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:3px 9px;border:1px solid #82bfc0;border-radius:8px;background:#f8fffded;color:#12636d;box-shadow:0 3px 10px #173d4933;font-size:10px;font-weight:800}
-  .web-center>.web-image-adjust-floating[aria-pressed=true]{border-color:#d39838;background:#fff0ca;color:#684617}
-  .web-center:has(>.web-image-adjust-floating) .web-canvas-scroll{padding-top:48px}
+  .web-element .web-image-adjust{display:inline-flex;top:48px;right:12px;min-height:29px;padding:3px 7px;font-size:10px}
   .web-mobile-context{min-height:35px;gap:4px;padding-block:2px}
   .web-mobile-context button{min-height:30px;padding:3px 7px;font-size:10px}
   .web-mobile-context>span{font-size:10px}
