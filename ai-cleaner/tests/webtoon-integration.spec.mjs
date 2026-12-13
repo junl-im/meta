@@ -70,6 +70,19 @@ test('text quick settings preview the font and disappear after deselection',asyn
   await expect(page.locator('.web-layers>div.active')).toHaveCount(0);
 });
 
+test('short selection values open compact menus and font size uses choices',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  await page.locator('.web-text-trigger').click();
+  const spacing=page.locator('.web-text-popover label').filter({hasText:'줄 간격'}).locator('.web-studio-select__trigger');
+  await spacing.click();
+  const menu=await page.getByRole('listbox').boundingBox();expect(menu.width).toBeLessThan(120);expect(menu.x).toBeGreaterThanOrEqual(0);expect(menu.x+menu.width).toBeLessThanOrEqual(390);
+  await page.getByRole('listbox').getByRole('option',{name:'1.5배'}).click();
+  const size=page.getByLabel('빠른 글씨 크기');await expect(size).toHaveValue('24');
+  await page.locator('.web-text-popover label').filter({hasText:'크기'}).locator('.web-studio-select__trigger').click();await page.getByRole('listbox').getByRole('option',{name:'8px',exact:true}).click();
+  await expect(size).toHaveValue('8');await expect(page.getByLabel('빠른 글쓰기 내용')).toHaveCSS('font-size','12px');
+});
+
 test('mobile menus resist text selection while floating settings still move',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
   const label=page.locator('.web-top-actions').getByRole('button',{name:'저장'});
@@ -571,7 +584,8 @@ test('speech and text have movable quick writing controls that edit the artwork'
     await page.getByRole('button',{name:add,exact:true}).click();
     const trigger=page.locator('.web-text-trigger');await expect(trigger).toBeVisible();await trigger.click();
     await page.getByRole('textbox',{name:'빠른 글쓰기 내용'}).fill('새 대사');
-    await page.getByRole('spinbutton',{name:'빠른 글씨 크기'}).fill('42');
+    await page.locator('.web-text-popover label').filter({hasText:'크기'}).locator('.web-studio-select__trigger').click();
+    await page.getByRole('listbox').getByRole('option',{name:'42px'}).click();
     await page.getByLabel('빠른 글자 효과').selectOption('yellow');
     await expect(page.getByRole('button',{name:'빠른 글자색'}).locator('span')).toHaveCSS('background-color','rgb(255, 225, 59)');
     await expect(page.getByRole('textbox',{name:label})).toHaveCSS('color','rgb(255, 225, 59)');

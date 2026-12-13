@@ -13,7 +13,8 @@ function choicesFrom(children:React.ReactNode):Choice[]{
     if(child.type===React.Fragment)return choicesFrom((child.props as {children:React.ReactNode}).children)
     if(child.type!=='option')return []
     const option=child.props as React.OptionHTMLAttributes<HTMLOptionElement>
-    const label=typeof option.children==='string'||typeof option.children==='number'?String(option.children):String(option.label||option.value||'')
+    const childText=React.Children.toArray(option.children).map(part=>typeof part==='string'||typeof part==='number'?String(part):'').join('')
+    const label=String(option.label||childText||option.value||'')
     return [{value:String(option.value??label),label,disabled:!!option.disabled}]
   })
 }
@@ -29,8 +30,9 @@ export function StudioSelect({children,value,onChange,disabled,className,style,f
     if(open){close();return}
     const rect=trigger.current?.getBoundingClientRect(),panel=menu.current
     if(!rect||!panel)return
-    const contentWidth=Math.max(...options.map(option=>[...option.label].length*(fontPreview?13:11)+34),88)
-    const width=Math.min(window.innerWidth-16,Math.max(rect.width,Math.min(contentWidth,254)))
+    const measure=document.createElement('canvas').getContext('2d')
+    const contentWidth=Math.max(0,...options.map(option=>{if(measure)measure.font=`650 12px ${fontPreview?option.value:'Pretendard, "Noto Sans KR", sans-serif'}`;return Math.ceil(measure?.measureText(option.label).width??[...option.label].length*12)}))
+    const width=Math.min(window.innerWidth-16,Math.max(54,Math.min(contentWidth+38,254)))
     const below=window.innerHeight-rect.bottom-8,above=rect.top-8
     const desiredHeight=Math.min(300,options.length*40+12)
     const placeAbove=below<Math.min(desiredHeight,180)&&above>below
