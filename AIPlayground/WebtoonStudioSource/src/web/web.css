@@ -839,3 +839,11 @@
   .web-mobile-quick.is-collapsed .web-mobile-quick__drag{width:20px;min-height:25px;border:0;font-size:0}
   .web-mobile-quick.is-collapsed .web-mobile-quick__drag::after{content:'›';font-size:18px;line-height:20px;color:#117c83}
 }
+.web-element .web-image-adjust{top:26px;right:26px}
+.web-center>.web-brush-floating,.web-center>.web-text-floating{transform:translateY(var(--floating-lift,0px))}
+@media(max-width:760px){
+  .web-element .web-image-adjust{display:none}
+  .web-mobile-context{min-height:35px;gap:4px;padding-block:2px}
+  .web-mobile-context button{min-height:30px;padding:3px 7px;font-size:10px}
+  .web-mobile-context>span{font-size:10px}
+}

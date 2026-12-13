@@ -350,6 +350,35 @@ test('mobile quick tools collapse on tap and still move by dragging',async({page
   const after=await dock.boundingBox();expect(after.y).toBeLessThan(before.y-40);await expect(dock).toHaveClass(/is-collapsed/);
   await grip.click();await expect(dock.getByRole('button',{name:'이미지'})).toBeVisible();
 });
+test('mobile polygon handles remain clear while image adjustment stays reachable',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const image=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=12;canvas.height=12;canvas.getContext('2d').fillRect(0,0,12,12);return canvas.toDataURL()});
+  const project={schemaVersion:4,title:'버튼 간격',episode:'1',canvas:{width:690,height:700,background:'#fff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'panel',type:'panel',shape:'polygon',clipPoints:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],x:110,y:130,w:300,h:240,z:1,image,stroke:'#253b48',strokeWidth:3}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'image-controls.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await page.locator('[data-element-id="panel"]').click();
+  await expect(page.locator('[data-element-id="panel"] .web-image-adjust')).toBeHidden();
+  await expect(page.locator('[data-element-id="panel"] .web-vertex-handle').first()).toBeVisible();
+  const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'이미지 위치'})).toBeVisible();
+  await actions.getByRole('button',{name:'이미지 위치'}).click();await expect(actions.getByRole('button',{name:'위치 조절 끝'})).toBeVisible();
+  const sizes=await actions.evaluate(node=>[...node.querySelectorAll('button')].map(button=>button.getBoundingClientRect().height));expect(Math.min(...sizes)).toBeGreaterThanOrEqual(30);
+});
+test('mobile writing settings rise when the bottom work area would cover them',async({page})=>{
+  await page.setViewportSize({width:390,height:560});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+  const floating=page.locator('.web-text-floating'),before=await floating.boundingBox();
+  await floating.locator('.web-text-trigger').click();
+  await expect(page.getByRole('group',{name:'글쓰기 설정'})).toBeVisible();
+  await expect.poll(async()=>{const box=await floating.boundingBox();return box.y}).toBeLessThan(before.y);
+  const placed=await page.evaluate(()=>{const box=document.querySelector('.web-text-floating').getBoundingClientRect(),nav=document.querySelector('.web-mobile-nav').getBoundingClientRect();return{bottom:box.bottom,limit:nav.top}});
+  expect(placed.bottom).toBeLessThanOrEqual(placed.limit);
+});
+test('mobile brush settings also rise above the lower controls',async({page})=>{
+  await page.setViewportSize({width:390,height:460});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  const floating=page.locator('.web-brush-floating');await expect(page.getByRole('group',{name:'도구 굵기 조절'})).toBeVisible();
+  await expect.poll(async()=>page.evaluate(()=>{const box=document.querySelector('.web-brush-floating').getBoundingClientRect(),nav=document.querySelector('.web-mobile-nav').getBoundingClientRect();return box.bottom<=nav.top})).toBe(true);
+  const box=await floating.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
+});
 
 test('layer names and bulk visibility survive save while locked layers can be hidden',async({page})=>{
   await page.setViewportSize({width:1280,height:800});

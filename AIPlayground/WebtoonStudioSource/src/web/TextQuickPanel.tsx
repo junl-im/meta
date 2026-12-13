@@ -16,6 +16,20 @@ export function TextQuickPanel({element,onChange,position,onPositionChange}:{ele
     document.addEventListener('focusin',focus)
     return()=>document.removeEventListener('focusin',focus)
   },[])
+  useEffect(()=>{
+    const floating=root.current
+    if(!floating)return
+    const update=()=>{
+      floating.style.setProperty('--floating-lift','0px')
+      if(!open||position)return
+      const limit=Math.min(window.visualViewport?.height??innerHeight,document.querySelector('.web-mobile-context')?.getBoundingClientRect().top??innerHeight,document.querySelector('.web-mobile-cutstrip')?.getBoundingClientRect().top??innerHeight,document.querySelector('.web-mobile-nav')?.getBoundingClientRect().top??innerHeight)-8
+      floating.style.setProperty('--floating-lift',`${Math.min(0,limit-floating.getBoundingClientRect().bottom)}px`)
+    }
+    const frame=requestAnimationFrame(update),observer=new ResizeObserver(update)
+    observer.observe(floating)
+    window.visualViewport?.addEventListener('resize',update);window.addEventListener('resize',update)
+    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.visualViewport?.removeEventListener('resize',update);window.removeEventListener('resize',update)}
+  },[open,position])
   const down=(event:React.PointerEvent<HTMLButtonElement>)=>{
     if(event.button!==0)return
     const floating=root.current,parent=floating?.parentElement
