@@ -845,6 +845,8 @@
 }
 .web-element .web-image-adjust{top:26px;right:26px}
 .web-center>.web-brush-floating,.web-center>.web-text-floating{transform:translateY(var(--floating-lift,0px))}
+.web-image-adjust{touch-action:none;cursor:grab;user-select:none}
+.web-image-adjust:active{cursor:grabbing}
 @media(max-width:760px){
   .web-element .web-image-adjust{display:inline-flex;top:48px;right:12px;min-height:29px;padding:3px 7px;font-size:10px}
   .web-mobile-context{min-height:35px;gap:4px;padding-block:2px}

@@ -362,6 +362,10 @@ test('mobile polygon handles remain clear while image adjustment stays reachable
   await adjust.click();await expect(adjust).toHaveAttribute('aria-pressed','true');
   const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'이미지 위치'})).toHaveCount(0);
   await adjust.click();await expect(adjust).toHaveAttribute('aria-pressed','false');
+  const before=await adjust.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();await page.mouse.move(before.x+before.width/2-35,before.y+before.height/2+45,{steps:6});await page.mouse.up();
+  const after=await adjust.boundingBox();expect(after.x).toBeLessThan(before.x-20);expect(after.y).toBeGreaterThan(before.y+25);await expect(adjust).toHaveAttribute('aria-pressed','false');
+  await page.locator('.web-canvas').click({position:{x:20,y:20}});await page.locator('[data-element-id="panel"]').click({position:{x:130,y:90}});
+  const restored=await adjust.boundingBox();expect(Math.abs(restored.x-after.x)).toBeLessThan(2);expect(Math.abs(restored.y-after.y)).toBeLessThan(2);
   const sizes=await actions.evaluate(node=>[...node.querySelectorAll('button')].map(button=>button.getBoundingClientRect().height));expect(Math.min(...sizes)).toBeGreaterThanOrEqual(30);
 });
 test('mobile writing settings rise when the bottom work area would cover them',async({page})=>{
