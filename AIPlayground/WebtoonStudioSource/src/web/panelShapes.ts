@@ -25,6 +25,19 @@ export function panelCanvasClip(panel:PanelElement,canvasWidth:number,canvasHeig
   if(points)return `polygon(${points.map(p=>`${(panel.x+p.x*panel.w)/canvasWidth*100}% ${(panel.y+p.y*panel.h)/canvasHeight*100}%`).join(',')})`
   return `inset(${top}% ${right}% ${bottom}% ${left}% round ${panel.shape==='rounded'?24:0}px)`
 }
+export function panelContainsPoint(panel:PanelElement,x:number,y:number):boolean{
+  const localX=(x-panel.x)/panel.w,localY=(y-panel.y)/panel.h
+  if(localX<0||localX>1||localY<0||localY>1)return false
+  if(panel.shape==='ellipse')return ((localX-.5)/.5)**2+((localY-.5)/.5)**2<=1
+  const points=panelPolygon(panel)
+  if(!points)return true
+  let inside=false
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const a=points[i],b=points[j]
+    if((a.y>localY)!==(b.y>localY)&&localX<(b.x-a.x)*(localY-a.y)/(b.y-a.y)+a.x)inside=!inside
+  }
+  return inside
+}
 export function panelInnerInset(panel:PanelElement):number{
   const stroke=Math.max(0,panel.strokeWidth??3),inner=Math.max(1,Math.min(20,panel.frameInnerWidth??stroke))
   return Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-inner/2))

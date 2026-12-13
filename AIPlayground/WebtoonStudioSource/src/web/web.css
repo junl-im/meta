@@ -166,6 +166,13 @@
 .web-snap-toggle[aria-pressed="true"]{border-color:#80bdc2;background:#e6f5f2;color:#146a70;font-weight:800}
 .web-snap-guide{position:absolute;z-index:9;pointer-events:none;background:#db833c;box-shadow:0 0 0 1px #fff9}
 .web-snap-guide.vertical{top:0;bottom:0;width:1px}.web-snap-guide.horizontal{left:0;right:0;height:1px}
+.web-near-guide{position:absolute;z-index:9;pointer-events:none;opacity:.8}
+.web-near-guide.vertical{top:0;bottom:0;width:1px;border-left:1px dashed #138e9a}
+.web-near-guide.horizontal{left:0;right:0;height:1px;border-top:1px dashed #138e9a}
+.web-ui-icon{display:inline-block;position:relative;flex:none;width:13px;height:13px;margin-right:3px;vertical-align:-2px;color:currentColor}
+.web-ui-icon--undo::before,.web-ui-icon--redo::before{content:'';position:absolute;inset:2px 1px 0 3px;border:1.7px solid currentColor;border-left-color:transparent;border-radius:50%;transform:rotate(-35deg)}
+.web-ui-icon--undo::after,.web-ui-icon--redo::after{content:'';position:absolute;left:0;top:1px;border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:5px solid currentColor;transform:rotate(-20deg)}
+.web-ui-icon--redo{transform:scaleX(-1)}
 @media(max-width:760px){.web-layer-select-mode{display:block;width:100%;margin:-4px 0 9px;font-size:12px;font-weight:750}.web-layer-select-mode[aria-pressed="true"]{background:#d8f1ee;border-color:#379ca5;color:#115f69}}
 @media(max-width:760px){.web-empty-guide{top:18px;width:min(86%,315px);padding:18px 12px}.web-empty-guide strong{font-size:15px}.web-empty-guide p{font-size:11px}.web-empty-guide button{font-size:12px;padding:7px}.web-move-handle{min-width:74px;height:32px}}
 
@@ -776,6 +783,12 @@
   .web-mobile-quick .web-tool-icon--pen{width:5px;height:15px;background:linear-gradient(90deg,#4cacc0 0 45%,#d7f4ef 46%);box-shadow:1px 1px 2px #173d4930}
   .web-mobile-quick .web-tool-icon--eraser{width:14px;height:10px;margin-top:1px;background:linear-gradient(125deg,#e9a998 0 50%,#fff 51%);box-shadow:1px 1px 2px #173d4930}
   .web-mobile-quick .web-tool-icon--pen::before,.web-mobile-quick .web-tool-icon--eraser::before,.web-mobile-quick .web-tool-icon--eraser::after{display:none}
+  .web-mobile-quick .web-tool-icon--image,.web-mobile-quick .web-tool-icon--bubble,.web-mobile-quick .web-tool-icon--text,.web-mobile-quick .web-tool-icon--pen{width:18px;height:18px;border:0;border-radius:0;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;box-shadow:none;transform:none}
+  .web-mobile-quick .web-tool-icon--image{background-image:var(--icon-panel)}
+  .web-mobile-quick .web-tool-icon--bubble{background-image:var(--icon-bubble)}
+  .web-mobile-quick .web-tool-icon--text{background-image:var(--icon-text)}
+  .web-mobile-quick .web-tool-icon--pen{background-image:var(--icon-drawing)}
+  .web-mobile-quick .web-tool-icon--image::before,.web-mobile-quick .web-tool-icon--bubble::after,.web-mobile-quick .web-tool-icon--text::before,.web-mobile-quick .web-tool-icon--pen::after{display:none}
   .web-mobile-context{flex-wrap:nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;padding-right:5px;min-height:28px}
   .web-mobile-context button{flex:none}
   .web-toolbar:not(.is-compact) .web-toolbar__controls>.web-vertex-toggle{display:none}
@@ -788,4 +801,12 @@
   .web-mobile-quick{bottom:calc(110px + env(safe-area-inset-bottom))}
   .web-app:has(.web-mobile-context) .web-mobile-quick{bottom:calc(145px + env(safe-area-inset-bottom))}
   .web-app:has(.web-mobile-context button:nth-of-type(n+6)) .web-mobile-quick{bottom:calc(145px + env(safe-area-inset-bottom))}
+  .web-zoom-control input[type=range]{width:12px;min-width:12px;height:58px;margin:6px 0}
+  .web-zoom-control input[type=range]::-webkit-slider-thumb{width:10px;height:10px;margin:0;box-shadow:0 0 0 2px #f8ffff,0 1px 3px #173d4950}
+  .web-zoom-control input[type=range]::-moz-range-thumb{width:10px;height:10px}
 }
+.web-brush-quick .web-brush-cut-paint{display:flex;align-items:center;gap:5px;width:fit-content;max-width:100%;padding:4px 6px;border:1px solid #a9d9d47a;border-radius:7px;background:#ebfbf812;color:#f2f8f7;font-size:11px;cursor:pointer}
+.web-brush-cut-paint input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:#48cfc1;flex:none}
+.web-brush-cut-paint small{font-size:9px;color:#bde6e1}
+.web-section .web-brush-cut-paint{flex-direction:row;align-items:center;margin:8px 0;background:#edf8f6;color:#285461}
+.web-section .web-brush-cut-paint small{color:#5b8080}

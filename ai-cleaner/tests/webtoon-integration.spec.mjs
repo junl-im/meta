@@ -683,9 +683,9 @@ test('mobile side tools move and quick lock prevents deletion until unlocked',as
   expect((await rail.boundingBox()).y).toBeLessThan(before.y-30);
   await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
   const actions=page.getByLabel('선택 요소 빠른 작업');
-  const layout=await page.evaluate(()=>{const actions=document.querySelector('.web-mobile-context').getBoundingClientRect(),zoom=document.querySelector('.web-zoom-control'),plus=zoom.querySelector('button:last-child').getBoundingClientRect(),rail=document.querySelector('.web-mobile-quick').getBoundingClientRect(),slider=zoom.querySelector('input').getBoundingClientRect();return{oneRow:actions.height<32,plusAbove:plus.bottom<=actions.top,railAbove:rail.bottom<=actions.top,sliderWidth:slider.width,vertexInToolbar:getComputedStyle(document.querySelector('.web-toolbar__controls>.web-vertex-toggle')).display}});
-  expect(layout).toMatchObject({oneRow:true,plusAbove:true,railAbove:true,vertexInToolbar:'none'});
-  expect(layout.sliderWidth).toBeLessThanOrEqual(6);
+  const layout=await page.evaluate(()=>{const actions=document.querySelector('.web-mobile-context').getBoundingClientRect(),zoom=document.querySelector('.web-zoom-control'),zoomBox=zoom.getBoundingClientRect(),plus=zoom.querySelector('button:last-child').getBoundingClientRect(),rail=document.querySelector('.web-mobile-quick').getBoundingClientRect(),slider=zoom.querySelector('input').getBoundingClientRect();return{oneRow:actions.height<32,plusAbove:plus.bottom<=actions.top,plusInside:plus.left>=zoomBox.left&&plus.right<=zoomBox.right,railAbove:rail.bottom<=actions.top,sliderWidth:slider.width,thumbWidth:getComputedStyle(zoom.querySelector('input'),'::-webkit-slider-thumb').width,vertexInToolbar:getComputedStyle(document.querySelector('.web-toolbar__controls>.web-vertex-toggle')).display}});
+  expect(layout).toMatchObject({oneRow:true,plusAbove:true,plusInside:true,railAbove:true,vertexInToolbar:'none'});
+  expect(layout.sliderWidth).toBeLessThanOrEqual(12);
   await actions.getByRole('button',{name:'고정'}).click();
   await expect(actions.getByRole('button',{name:'잠금 해제'})).toHaveAttribute('aria-pressed','true');
   await expect(actions.getByRole('button',{name:'선택 삭제'})).toBeDisabled();
@@ -735,6 +735,17 @@ test('mobile cut action creates a bound paint layer',async({page})=>{
   await expect(page.locator('.web-drawing-canvas')).toHaveCSS('clip-path',/inset/);
   await page.getByRole('button',{name:'레이어·속성'}).click();
   await expect(page.locator('.web-layers')).toContainText('컷 묶임');
+});
+test('pen settings can bind strokes to a cut without adding duplicate layers',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
+  const panel=await page.locator('.web-panel').boundingBox();
+  await page.getByLabel('요소 빠른 추가').getByRole('button',{name:'펜',exact:true}).click();
+  const popup=page.getByRole('group',{name:'도구 굵기 조절'});
+  await popup.getByRole('checkbox',{name:'컷 그림으로 그리기'}).check();
+  for(const offset of [0,15]){await page.mouse.move(panel.x+panel.width/2+offset,panel.y+panel.height/2);await page.mouse.down();await page.mouse.move(panel.x+panel.width/2+offset+12,panel.y+panel.height/2+12);await page.mouse.up()}
+  await expect(page.locator('.web-drawing.is-paint-layer')).toHaveCount(1);
+  await expect(page.locator('.web-drawing-canvas')).toHaveCSS('clip-path',/inset/);
 });
 test('mobile canvas quick settings change cut frames and bubble kinds',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
@@ -1036,6 +1047,13 @@ test('smart guides snap dragged panels and Alt temporarily bypasses snapping',as
   const panels=page.locator('.web-panel');
   const zoom=await panels.first().evaluate(item=>Number.parseFloat(item.style.width)/580);
   const left=()=>panels.evaluateAll(items=>items.map(item=>Number.parseFloat(item.style.left)));
+  const near=await panels.nth(1).boundingBox();
+  await page.mouse.move(near.x+near.width/2,near.y+near.height/2);await page.mouse.down();
+  await page.mouse.move(near.x+near.width/2-90*zoom,near.y+near.height/2,{steps:6});
+  await expect(page.locator('.web-near-guide.vertical')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('.web-near-guide')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
   const dragSecond=async(alt=false,expectGuide=true)=>{
     const box=await panels.nth(1).boundingBox();
     if(alt)await page.keyboard.down('Alt');
