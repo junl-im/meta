@@ -775,4 +775,17 @@
   .web-mobile-quick .web-tool-icon--text:before{font-size:18px;color:#22566a}
   .web-mobile-quick .web-tool-icon--pen{width:5px;height:15px;background:linear-gradient(90deg,#4cacc0 0 45%,#d7f4ef 46%);box-shadow:1px 1px 2px #173d4930}
   .web-mobile-quick .web-tool-icon--eraser{width:14px;height:10px;margin-top:1px;background:linear-gradient(125deg,#e9a998 0 50%,#fff 51%);box-shadow:1px 1px 2px #173d4930}
+  .web-mobile-quick .web-tool-icon--pen::before,.web-mobile-quick .web-tool-icon--eraser::before,.web-mobile-quick .web-tool-icon--eraser::after{display:none}
+  .web-mobile-context{flex-wrap:nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;padding-right:5px;min-height:28px}
+  .web-mobile-context button{flex:none}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls>.web-vertex-toggle{display:none}
+  .web-toolbar__controls>.web-zoom-control{bottom:calc(102px + env(safe-area-inset-bottom))}
+  .web-app:has(.web-mobile-context) .web-toolbar__controls>.web-zoom-control{bottom:calc(137px + env(safe-area-inset-bottom))}
+  .web-app:has(.web-mobile-context button:nth-of-type(n+6)) .web-toolbar__controls>.web-zoom-control{bottom:calc(137px + env(safe-area-inset-bottom))}
+  .web-zoom-control input[type=range]{width:5px;min-width:0;height:58px;margin:1px 0}
+  .web-zoom-control input[type=range]::-webkit-slider-runnable-track{width:2px;height:2px;background:#7faeb1}
+  .web-zoom-control input[type=range]::-moz-range-track{width:2px;height:2px;background:#7faeb1}
+  .web-mobile-quick{bottom:calc(110px + env(safe-area-inset-bottom))}
+  .web-app:has(.web-mobile-context) .web-mobile-quick{bottom:calc(145px + env(safe-area-inset-bottom))}
+  .web-app:has(.web-mobile-context button:nth-of-type(n+6)) .web-mobile-quick{bottom:calc(145px + env(safe-area-inset-bottom))}
 }

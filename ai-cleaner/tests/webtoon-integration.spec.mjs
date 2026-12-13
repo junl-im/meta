@@ -683,6 +683,9 @@ test('mobile side tools move and quick lock prevents deletion until unlocked',as
   expect((await rail.boundingBox()).y).toBeLessThan(before.y-30);
   await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
   const actions=page.getByLabel('선택 요소 빠른 작업');
+  const layout=await page.evaluate(()=>{const actions=document.querySelector('.web-mobile-context').getBoundingClientRect(),zoom=document.querySelector('.web-zoom-control'),plus=zoom.querySelector('button:last-child').getBoundingClientRect(),rail=document.querySelector('.web-mobile-quick').getBoundingClientRect(),slider=zoom.querySelector('input').getBoundingClientRect();return{oneRow:actions.height<32,plusAbove:plus.bottom<=actions.top,railAbove:rail.bottom<=actions.top,sliderWidth:slider.width,vertexInToolbar:getComputedStyle(document.querySelector('.web-toolbar__controls>.web-vertex-toggle')).display}});
+  expect(layout).toMatchObject({oneRow:true,plusAbove:true,railAbove:true,vertexInToolbar:'none'});
+  expect(layout.sliderWidth).toBeLessThanOrEqual(6);
   await actions.getByRole('button',{name:'고정'}).click();
   await expect(actions.getByRole('button',{name:'잠금 해제'})).toHaveAttribute('aria-pressed','true');
   await expect(actions.getByRole('button',{name:'선택 삭제'})).toBeDisabled();
