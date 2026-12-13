@@ -827,3 +827,15 @@
   .web-zoom-control input[type=range]::-webkit-slider-runnable-track{width:12px;height:58px;background:transparent}
   .web-zoom-control input[type=range]::-moz-range-track{width:12px;height:58px;background:transparent}
 }
+@media(max-width:760px){
+  .web-toolbar:not(.is-compact) .web-toolbar__controls{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;min-height:34px;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;padding:2px 4px 3px;scroll-snap-type:x proximity}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls::-webkit-scrollbar{display:none}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls>button:not(.web-vertex-toggle){display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:max-content;min-height:30px;padding:3px 8px;font-size:10px;white-space:nowrap;scroll-snap-align:start}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls>.web-shortcut-help{flex:none}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls>.web-zoom-control{position:fixed}
+  .web-toolbar__controls:focus-visible{outline:2px solid #168e9a;outline-offset:-2px}
+  .web-mobile-quick.is-collapsed{width:26px;padding:2px}
+  .web-mobile-quick.is-collapsed>button:not(.web-mobile-quick__drag){display:none}
+  .web-mobile-quick.is-collapsed .web-mobile-quick__drag{width:20px;min-height:25px;border:0;font-size:0}
+  .web-mobile-quick.is-collapsed .web-mobile-quick__drag::after{content:'›';font-size:18px;line-height:20px;color:#117c83}
+}

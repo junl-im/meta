@@ -331,6 +331,25 @@ test('floating tool and writing controls start beside the canvas toolbar',async(
     await expect.poll(()=>check('.web-text-floating')).toMatchObject({gap:8,right:8,inside:true});
   }
 });
+test('mobile editor commands stay in one reachable row without covering the canvas',async({page})=>{
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});await page.goto(studio);
+    const row=page.locator('.web-toolbar__controls');
+    const layout=await row.evaluate(node=>{const box=node.getBoundingClientRect(),commands=[...node.querySelectorAll(':scope>button')].filter(button=>getComputedStyle(button).display!=='none'),zoom=node.querySelector('.web-zoom-control').getBoundingClientRect();return{height:box.height,scrolls:node.scrollWidth>node.clientWidth,firstTop:commands[0].getBoundingClientRect().top,lastTop:commands.at(-1).getBoundingClientRect().top,zoomFixed:getComputedStyle(node.querySelector('.web-zoom-control')).position==='fixed',pageFits:document.documentElement.scrollWidth<=innerWidth}});
+    expect(layout.height).toBeLessThan(42);expect(layout.scrolls).toBe(true);expect(layout.firstTop).toBe(layout.lastTop);expect(layout.zoomFixed).toBe(true);expect(layout.pageFits).toBe(true);
+    await page.getByRole('button',{name:'PNG 초안 ZIP'}).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button',{name:'PNG 초안 ZIP'})).toBeInViewport();
+  }
+});
+test('mobile quick tools collapse on tap and still move by dragging',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const dock=page.getByLabel('요소 빠른 추가'),grip=page.getByRole('button',{name:'빠른 도구 위치 이동'});
+  await grip.click();await expect(dock).toHaveClass(/is-collapsed/);await expect(dock.getByRole('button',{name:'이미지'})).toBeHidden();
+  const before=await dock.boundingBox(),handle=await grip.boundingBox();
+  await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(handle.x+handle.width/2,handle.y-70,{steps:5});await page.mouse.up();
+  const after=await dock.boundingBox();expect(after.y).toBeLessThan(before.y-40);await expect(dock).toHaveClass(/is-collapsed/);
+  await grip.click();await expect(dock.getByRole('button',{name:'이미지'})).toBeVisible();
+});
 
 test('layer names and bulk visibility survive save while locked layers can be hidden',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
