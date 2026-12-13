@@ -18,6 +18,13 @@ export function panelClip(panel:PanelElement):string|undefined{
   if(panel.shape==='ellipse')return 'ellipse(50% 50% at 50% 50%)'
   const points=panelPolygon(panel);return points?`polygon(${points.map(p=>`${p.x*100}% ${p.y*100}%`).join(',')})`:undefined
 }
+export function panelCanvasClip(panel:PanelElement,canvasWidth:number,canvasHeight:number):string{
+  const left=panel.x/canvasWidth*100,top=panel.y/canvasHeight*100,right=(canvasWidth-panel.x-panel.w)/canvasWidth*100,bottom=(canvasHeight-panel.y-panel.h)/canvasHeight*100
+  if(panel.shape==='ellipse')return `ellipse(${panel.w/canvasWidth*50}% ${panel.h/canvasHeight*50}% at ${(panel.x+panel.w/2)/canvasWidth*100}% ${(panel.y+panel.h/2)/canvasHeight*100}%)`
+  const points=panelPolygon(panel)
+  if(points)return `polygon(${points.map(p=>`${(panel.x+p.x*panel.w)/canvasWidth*100}% ${(panel.y+p.y*panel.h)/canvasHeight*100}%`).join(',')})`
+  return `inset(${top}% ${right}% ${bottom}% ${left}% round ${panel.shape==='rounded'?24:0}px)`
+}
 export function panelInnerInset(panel:PanelElement):number{
   const stroke=Math.max(0,panel.strokeWidth??3),inner=Math.max(1,Math.min(20,panel.frameInnerWidth??stroke))
   return Math.min(Math.max(4,panel.frameGap??12)+stroke/2,Math.max(1,Math.min(panel.w,panel.h)/2-inner/2))

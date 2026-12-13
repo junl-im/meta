@@ -115,6 +115,7 @@ export interface PaintLayerStroke {
 export interface DrawingElement extends BaseElement {
   type: 'drawing'
   paintLayer?: boolean
+  clipPanelId?: string
   alphaLock?: boolean
   strokes?: PaintLayerStroke[]
   brush?: 'pen'|'pencil'|'marker'|'watercolor'|'ink'

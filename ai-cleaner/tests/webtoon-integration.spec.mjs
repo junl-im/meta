@@ -127,7 +127,7 @@ test('layer dock controls stay inside the sidebar and show artwork',async({page}
     const bounds=await row.boundingBox(),side=await page.locator('.web-right').boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(side.x);
     expect(bounds.x+bounds.width).toBeLessThanOrEqual(side.x+side.width);
-    await expect(row.locator('.web-layer-art')).toBeVisible();
+    await expect(row.locator('.web-layer-art,.web-layer-art-text')).toBeVisible();
   }
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'레이어·속성'}).click();
@@ -384,7 +384,6 @@ for(const width of [1280,390])test(`browser back stays in the editor at ${width}
   await expect(page).toHaveURL(studio);
   const confirm=page.getByRole('dialog',{name:'편집기를 나가시겠어요?'});
   await expect(confirm).toHaveCount(0);
-  if(width<760)await page.getByRole('button',{name:'더보기'}).click();
   await expect(page.getByRole('button',{name:'미리보기'})).toBeVisible();
   await page.getByRole('link',{name:'놀이터 가기'}).click();
   await expect(confirm).toBeVisible();
@@ -425,7 +424,7 @@ test('preview centers speech text as the editor does',async({page})=>{
 test('browser back closes preview and stays in the editor',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(studio);
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'미리보기'}).click();
   await expect(page.getByRole('dialog',{name:'미리보기'})).toBeVisible();
   await page.evaluate(()=>history.back());
@@ -570,7 +569,7 @@ test('four cut template places two panels above two and docks zoom above the lay
   await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   expect(await zoom.evaluate(node=>getComputedStyle(node).position)).toBe('fixed');
-  expect((await zoom.boundingBox()).y).toBeCloseTo(widget.top,0);
+  expect((await zoom.boundingBox()).y).toBeGreaterThan(widget.top+25);
   expect(await zoom.evaluate(node=>{const button=node.querySelector('button'),box=button.getBoundingClientRect();return document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)===button})).toBe(true);
   await page.getByRole('button',{name:'도구 접기'}).click();
   await expect(zoom).toBeVisible();
@@ -637,19 +636,17 @@ test('mobile layer rows and expanded toolbar keep compact readable labels',async
   if(await page.getByRole('button',{name:'도구 펼치기'}).count())await page.getByRole('button',{name:'도구 펼치기'}).click();
   const controls=page.locator('.web-toolbar__controls');
   for(const label of ['여러 개 선택','자석 정렬 켜짐','너비 맞춤'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
-  await expect(controls.getByRole('button',{name:'PNG 저장',exact:true})).toBeHidden();
-  await page.getByRole('button',{name:'더보기'}).click();
-  for(const label of ['PNG 저장','1컷 캔버스'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
+  await expect(page.locator('.web-toolbar__heading').getByRole('button',{name:'PNG 저장'})).toBeVisible();
+  await expect(controls.getByRole('button',{name:'1컷 캔버스'})).toBeVisible();
   expect(await controls.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
   await controls.getByRole('button',{name:'1컷 캔버스'}).click();
-  await expect(page.getByRole('button',{name:'더보기'})).toBeVisible();
-  await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toHaveCount(0);
+  await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
 });
 test('mobile workbench adds and navigates cuts without opening the tools panel',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
   const quick=page.getByLabel('요소 빠른 추가');
-  await expect(quick.getByRole('button',{name:'컷',exact:true})).toBeVisible();
-  await quick.getByRole('button',{name:'컷',exact:true}).click();
+  await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
   await expect(page.locator('.web-panel')).toHaveCount(1);
   await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 넣기'})).toBeVisible();
   await quick.getByRole('button',{name:'말풍선',exact:true}).click();
@@ -669,11 +666,72 @@ test('mobile workbench adds and navigates cuts without opening the tools panel',
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   await expect(quick).toBeVisible();
 });
+test('mobile side tools move and quick lock prevents deletion until unlocked',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const rail=page.getByLabel('요소 빠른 추가');
+  const before=await rail.boundingBox();
+  const grip=rail.getByRole('button',{name:'빠른 도구 위치 이동'});
+  const box=await grip.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();await page.mouse.move(box.x+box.width/2,box.y-60,{steps:5});await page.mouse.up();
+  expect((await rail.boundingBox()).y).toBeLessThan(before.y-30);
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
+  const actions=page.getByLabel('선택 요소 빠른 작업');
+  await actions.getByRole('button',{name:'고정'}).click();
+  await expect(actions.getByRole('button',{name:'잠금 해제'})).toHaveAttribute('aria-pressed','true');
+  await expect(actions.getByRole('button',{name:'선택 삭제'})).toBeDisabled();
+  await actions.getByRole('button',{name:'잠금 해제'}).click();
+  await actions.getByRole('button',{name:'선택 삭제'}).click();
+  await expect(page.locator('.web-panel')).toHaveCount(0);
+  await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
+});
+test('selected layers form a movable group and can be ungrouped',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'▣ 컷'}).click();
+  await page.getByRole('button',{name:'◯ 말풍선'}).click();
+  const rows=page.locator('.web-layers>div');
+  await rows.nth(0).getByRole('button',{name:/레이어 선택/}).click();
+  await rows.nth(1).getByRole('button',{name:/레이어 선택/}).click({modifiers:['Shift']});
+  await page.getByRole('button',{name:'선택 묶기'}).click();
+  await expect(rows.nth(0).locator('.web-layer-title strong')).toContainText('▣');
+  await rows.nth(0).getByRole('button',{name:/레이어 선택/}).click();
+  await expect(page.locator('.web-layers>div.active')).toHaveCount(2);
+  const panel=page.locator('.web-panel'),bubble=page.locator('.web-bubble');
+  const panelBefore=await panel.boundingBox(),bubbleBefore=await bubble.boundingBox();
+  await page.mouse.move(panelBefore.x+panelBefore.width-45,panelBefore.y+panelBefore.height-50);await page.mouse.down();await page.mouse.move(panelBefore.x+panelBefore.width-15,panelBefore.y+panelBefore.height-30,{steps:4});await page.mouse.up();
+  expect((await panel.boundingBox()).x).toBeGreaterThan(panelBefore.x+10);
+  expect((await bubble.boundingBox()).x).toBeGreaterThan(bubbleBefore.x+10);
+  await page.getByRole('button',{name:'묶음 풀기'}).click();
+  await expect(rows.nth(0).locator('.web-layer-title strong')).not.toContainText('▣');
+});
+test('a paint layer bound to a cut stays clipped in editor and PNG',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  const project={schemaVersion:4,title:'컷 그림',episode:'1',canvas:{width:690,height:700,background:'#ffffff'},scenes:[],elements:[
+    {id:'panel',type:'panel',x:100,y:100,w:200,h:200,z:1,fill:'#ffffff',stroke:'#263b47',strokeWidth:2},
+    {id:'paint',type:'drawing',paintLayer:true,clipPanelId:'panel',x:0,y:0,w:690,h:700,z:2,points:[],stroke:'#ff0000',strokeWidth:30,strokes:[{points:[{x:50,y:150},{x:350,y:150}],stroke:'#ff0000',strokeWidth:30,brush:'pen',opacity:1}]}
+  ],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'bound.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await expect(page.locator('.web-drawing-canvas')).toHaveCSS('clip-path',/inset/);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안 ZIP'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixels=await page.evaluate(async encoded=>{const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [ctx.getImageData(75,150,1,1).data,ctx.getImageData(150,150,1,1).data].map(p=>Array.from(p))},png.toString('base64'));
+  expect(pixels[0][0]).toBeGreaterThan(220);expect(pixels[0][1]).toBeGreaterThan(220);
+  expect(pixels[1][0]).toBeGreaterThan(180);expect(pixels[1][1]).toBeLessThan(80);
+});
+test('mobile cut action creates a bound paint layer',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
+  await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'컷 그림'}).click();
+  await expect(page.locator('.web-drawing.is-paint-layer')).toHaveCount(1);
+  await expect(page.locator('.web-drawing-canvas')).toHaveCSS('clip-path',/inset/);
+  await page.getByRole('button',{name:'레이어·속성'}).click();
+  await expect(page.locator('.web-layers')).toContainText('컷 묶임');
+});
 test('mobile canvas quick settings change cut frames and bubble kinds',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);
-  await expect(page.getByLabel('컷 바로 이동')).toHaveCount(0);
+  await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
   const quick=page.getByLabel('요소 빠른 추가');
-  await quick.getByRole('button',{name:'컷',exact:true}).click();
+  await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
   await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'컷 모양'}).click();
   const cutSettings=page.getByRole('group',{name:'컷 빠른 설정'});
   await expect(cutSettings.locator('.web-mobile-shape-icon')).toHaveCount(8);
@@ -1321,7 +1379,7 @@ test('mobile bubble typography edits the canvas and exports a PNG draft',async({
   await expect(bubble).toHaveCSS('font-weight','400');
   expect(await bubble.evaluate(node=>node.style.lineHeight)).toBe('2');
   const download=page.waitForEvent('download');
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const first=await (await download).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   const widePng=firstPngFromZip(first);
@@ -1330,7 +1388,7 @@ test('mobile bubble typography edits the canvas and exports a PNG draft',async({
   await page.getByLabel('줄 간격').selectOption('1');
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   const nextDownload=page.waitForEvent('download');
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const second=await (await nextDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
   expect(firstPngFromZip(second).equals(widePng)).toBe(false);
@@ -1375,7 +1433,7 @@ test('canvas resize handles and editing shortcuts work without hijacking text in
   const after=await panel.boundingBox();
   expect(after.width).toBeGreaterThan(before.width+30);
   expect(after.height).toBeGreaterThan(before.height+20);
-  await page.locator('.web-toolbar__heading').click();
+  await page.locator('.web-toolbar__heading strong').click();
   await page.keyboard.press('Control+d');
   await expect(page.locator('.web-panel')).toHaveCount(2);
   await page.keyboard.press('Delete');
@@ -1665,7 +1723,7 @@ test('webtoon studio edits, saves and exports on a narrow mobile screen',async({
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   await expect(page.locator('.web-bubble')).toHaveCount(1);
   const pngPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const png=await pngPromise;
   expect(png.suggestedFilename()).toMatch(/\.zip$/);
@@ -1791,7 +1849,7 @@ test('bubble tail moves by touch-sized handle and coordinates survive save and r
   await expect(tailX).toHaveValue('130');await expect(tailY).toHaveValue('190');
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   const pngPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const pngZip=await pngPromise;
   const zipBytes=await pngZip.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
@@ -1893,7 +1951,7 @@ test('PNG split keeps a bubble tail crossing the page boundary',async({page})=>{
   await page.locator('.web-right .web-metrics label').filter({hasText:'위쪽'}).locator('input').first().fill('1850');
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   const downloadPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const saved=await downloadPromise;
   const bytes=await saved.createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)});
@@ -2018,7 +2076,7 @@ test('panel image flip is editable and survives file round trip',async({page})=>
   await expect(flip).toHaveAttribute('aria-pressed','true');
   const pngDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'PNG 초안'}).click();
   const png=firstPngFromZip(await (await pngDownload).createReadStream().then(async stream=>{const chunks=[];for await(const chunk of stream)chunks.push(chunk);return Buffer.concat(chunks)}));
   const colors=await page.evaluate(async encoded=>{const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return {left:[...ctx.getImageData(100,300,1,1).data],right:[...ctx.getImageData(580,300,1,1).data]}},png.toString('base64'));
@@ -2596,7 +2654,7 @@ test('mobile diagonal split keeps both parts and exports the gap',async({browser
  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'diagonal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
  await page.locator('[data-element-id="original"]').click();await page.getByRole('button',{name:/레이어·속성/}).click();await page.getByLabel('컷 사이 간격').fill('20');await page.getByRole('button',{name:'사선으로 나누기'}).click();
  await expect(page.locator('.web-panel')).toHaveCount(2);await expect(page.locator('.web-panel-outline')).toHaveCount(2);
- await page.getByRole('button',{name:'캔버스',exact:true}).click();await page.getByRole('button',{name:'더보기'}).click();
+ await page.getByRole('button',{name:'캔버스',exact:true}).click();
  const out=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();const png=firstPngFromZip(fs.readFileSync(await (await out).path()));
  const colors=await page.evaluate(async data=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return [[120,100],[350,300],[230,205]].map(([a,b])=>Array.from(x.getImageData(a,b,1,1).data))},png.toString('base64'));
  expect(colors[0][1]).toBeLessThan(40);expect(colors[1][1]).toBeLessThan(40);expect(colors[2][1]).toBeGreaterThan(220);
@@ -2891,7 +2949,6 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   await page.goto(studio);
   if(viewport.width<760)await page.getByRole('button',{name:'도구',exact:true}).click();
   await page.getByRole('button',{name:'▣ 컷'}).click();
-  if(viewport.width<760)await page.getByRole('button',{name:'더보기'}).click();
   await page.getByRole('button',{name:'미리보기'}).click();
   const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog).toBeVisible();
@@ -2911,7 +2968,7 @@ test('reader preview shows first page while later pages render and stops after c
   await page.getByLabel('캔버스 높이').fill('6000');
   await page.getByRole('button',{name:'▣ 컷'}).click();
   await page.evaluate(()=>{const original=HTMLCanvasElement.prototype.toBlob;window.previewBlobCalls=0;HTMLCanvasElement.prototype.toBlob=function(...args){window.previewBlobCalls++;if(window.previewBlobCalls===2){window.releasePreviewBlob=()=>original.apply(this,args);return}return original.apply(this,args)}});
-  await page.getByRole('button',{name:'더보기'}).click();
+
   await page.getByRole('button',{name:'미리보기'}).click();
   const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog.getByRole('img',{name:'원고 1페이지'})).toBeVisible();
@@ -2955,7 +3012,6 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   if(viewport.width<760)await page.getByRole('button',{name:/레이어·속성/}).click();
   await page.getByLabel('위쪽',{exact:true}).fill('2500');
   if(viewport.width<760)await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  if(viewport.width<760)await page.getByRole('button',{name:'더보기'}).click();
   await page.getByRole('button',{name:'미리보기'}).click();
   const dialog=page.getByRole('dialog',{name:'미리보기'}),next=dialog.getByRole('button',{name:'다음 컷'}),previous=dialog.getByRole('button',{name:'이전 컷'}),scroll=dialog.getByLabel('원고 미리보기 스크롤');
   await expect(next).toBeEnabled();
@@ -3000,7 +3056,6 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}])test(`rea
   await page.getByLabel('위쪽',{exact:true}).fill('2500');
   const targetId=await page.locator('.web-panel').last().getAttribute('data-element-id');
   if(viewport.width<760)await page.getByRole('button',{name:'캔버스',exact:true}).click();
-  if(viewport.width<760)await page.getByRole('button',{name:'더보기'}).click();
   await page.getByRole('button',{name:'미리보기'}).click();
   const dialog=page.getByRole('dialog',{name:'미리보기'});
   await expect(dialog.getByRole('button',{name:'다음 컷'})).toBeEnabled();
