@@ -844,7 +844,6 @@
   .web-mobile-quick.is-collapsed .web-mobile-quick__drag::after{content:'›';font-size:18px;line-height:20px;color:#117c83}
 }
 .web-element .web-image-adjust{top:26px;right:26px}
-.web-image-adjust-floating{display:none}
 .web-center>.web-brush-floating,.web-center>.web-text-floating{transform:translateY(var(--floating-lift,0px))}
 @media(max-width:760px){
   .web-element .web-image-adjust{display:inline-flex;top:48px;right:12px;min-height:29px;padding:3px 7px;font-size:10px}

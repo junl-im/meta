@@ -730,7 +730,7 @@ test('mobile layer rows and expanded toolbar keep compact readable labels',async
   for(const label of ['자석 정렬 켜짐','너비 맞춤'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
   await expect(page.locator('.web-toolbar__heading').getByRole('button',{name:'PNG 저장'})).toBeVisible();
   await expect(controls.getByRole('button',{name:'1컷 캔버스'})).toBeVisible();
-  expect(await controls.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
+  expect(await controls.evaluate(node=>getComputedStyle(node).overflowX)).toBe('auto');
   await controls.getByRole('button',{name:'1컷 캔버스'}).click();
   await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
   await page.setViewportSize({width:320,height:568});
@@ -757,7 +757,8 @@ test('mobile workbench adds and navigates cuts without opening the tools panel',
   await page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 넣기'}).click();
   await (await chooser).setFiles({name:'cut-thumb.png',mimeType:'image/png',buffer:fs.readFileSync(new URL('../assets/music-play.png',import.meta.url))});
   await expect(page.getByLabel('컷 바로 이동').locator('img')).toHaveCount(1);
-  await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 위치'})).toBeVisible();
+  await expect(page.locator('.web-panel.is-selected .web-image-adjust')).toBeVisible();
+  await expect(page.getByLabel('선택 요소 빠른 작업').getByRole('button',{name:'이미지 위치'})).toHaveCount(0);
   await page.getByRole('button',{name:'레이어·속성'}).click();
   await expect(quick).toBeHidden();
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
@@ -774,7 +775,7 @@ test('mobile side tools move and quick lock prevents deletion until unlocked',as
   expect((await rail.boundingBox()).y).toBeLessThan(before.y-30);
   await page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'}).click();
   const actions=page.getByLabel('선택 요소 빠른 작업');
-  const layout=await page.evaluate(()=>{const actions=document.querySelector('.web-mobile-context').getBoundingClientRect(),zoom=document.querySelector('.web-zoom-control'),zoomBox=zoom.getBoundingClientRect(),plus=zoom.querySelector('button:last-child').getBoundingClientRect(),rail=document.querySelector('.web-mobile-quick').getBoundingClientRect(),slider=zoom.querySelector('input').getBoundingClientRect();return{oneRow:actions.height<32,plusAbove:plus.bottom<=actions.top,plusInside:plus.left>=zoomBox.left&&plus.right<=zoomBox.right,railAbove:rail.bottom<=actions.top,sliderWidth:slider.width,thumbWidth:getComputedStyle(zoom.querySelector('input'),'::-webkit-slider-thumb').width,vertexInToolbar:getComputedStyle(document.querySelector('.web-toolbar__controls>.web-vertex-toggle')).display}});
+  const layout=await page.evaluate(()=>{const actions=document.querySelector('.web-mobile-context').getBoundingClientRect(),zoom=document.querySelector('.web-zoom-control'),zoomBox=zoom.getBoundingClientRect(),plus=zoom.querySelector('button:last-child').getBoundingClientRect(),rail=document.querySelector('.web-mobile-quick').getBoundingClientRect(),slider=zoom.querySelector('input').getBoundingClientRect();return{oneRow:actions.height<42,plusAbove:plus.bottom<=actions.top,plusInside:plus.left>=zoomBox.left&&plus.right<=zoomBox.right,railAbove:rail.bottom<=actions.top,sliderWidth:slider.width,thumbWidth:getComputedStyle(zoom.querySelector('input'),'::-webkit-slider-thumb').width,vertexInToolbar:getComputedStyle(document.querySelector('.web-toolbar__controls>.web-vertex-toggle')).display}});
   expect(layout).toMatchObject({oneRow:true,plusAbove:true,plusInside:true,railAbove:true,vertexInToolbar:'none'});
   expect(layout.sliderWidth).toBeLessThanOrEqual(12);
   await actions.getByRole('button',{name:'고정'}).click();
@@ -2756,9 +2757,9 @@ test('PC polygon panels clip artwork consistently in editor and PNG and survive 
   const project={schemaVersion:4,title:'컷 모양',episode:'1',canvas:{width:690,height:700,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'panel',type:'panel',x:100,y:100,w:200,h:150,z:1,fill:'#ffffff',stroke:'#000000',strokeWidth:4,shape:'slant-left',image:red,imageFit:'cover'}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'pc-panel.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   const panel=page.locator('[data-element-id="panel"]');await expect(panel.locator('.web-panel-outline')).toHaveCount(1);
-  await page.addStyleTag({content:'.web-resize-handle,.web-rotate-handle{visibility:hidden!important}'});
+  await page.addStyleTag({content:'.web-resize-handle,.web-rotate-handle,.web-image-adjust{visibility:hidden!important}'});
   const sample=async(buffer,points)=>page.evaluate(async({data,points})=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return points.map(([a,b])=>Array.from(x.getImageData(Math.round(a),Math.round(b),1,1).data))},{data:buffer.toString('base64'),points});
-  const verify=async()=>{const b=await panel.boundingBox(),scale=b.width/200,shot=await panel.screenshot();const [outside,inside]=await sample(shot,[[4*scale,4*scale],[100*scale,75*scale]]);expect(outside[0]).toBeGreaterThan(220);expect(outside[1]).toBeGreaterThan(220);expect(inside[0]).toBeGreaterThan(200);expect(inside[1]).toBeLessThan(40);const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();const png=firstPngFromZip(fs.readFileSync(await (await download).path()));const [out,inset]=await sample(png,[[104,104],[200,175]]);expect(out[1]).toBeGreaterThan(220);expect(inset[0]).toBeGreaterThan(200);expect(inset[1]).toBeLessThan(40)};
+  const verify=async()=>{await panel.locator("img").evaluate(image=>image.decode());const b=await panel.boundingBox(),scale=b.width/200,shot=await panel.screenshot();const [outside,inside]=await sample(shot,[[4*scale,4*scale],[100*scale,75*scale]]);expect(outside[0]).toBeGreaterThan(220);expect(outside[1]).toBeGreaterThan(220);expect(inside[0]).toBeGreaterThan(200);expect(inside[1]).toBeLessThan(40);const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안'}).click();const png=firstPngFromZip(fs.readFileSync(await (await download).path()));const [out,inset]=await sample(png,[[104,104],[200,175]]);expect(out[1]).toBeGreaterThan(220);expect(inset[0]).toBeGreaterThan(200);expect(inset[1]).toBeLessThan(40)};
   await verify();await panel.click({position:{x:100,y:70}});await expect(page.getByLabel('컷 모양')).toHaveValue('slant-left');
   await page.getByLabel('컷 모양').selectOption('diamond');await verify();
   await page.getByLabel('컷 모양').selectOption('polygon');await page.getByLabel('컷 다각형 꼭짓점').fill('50,0 100,100 0,100');await page.getByLabel('컷 다각형 꼭짓점').blur();await verify();

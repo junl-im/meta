@@ -4,6 +4,7 @@ import {StudioSelect} from './StudioSelect'
 import {WEB_TEXT_EFFECTS} from './TextEffectControls'
 import {QuickColorPicker} from './QuickColorPicker'
 import {textEffectStyle} from './textEffectStyle'
+import {fitFloatingPanel} from './floatingLayout'
 
 type TextItem=BubbleElement|TextElement
 type Setting='text'|'fontSize'|'color'|'fontFamily'|'fontWeight'|'align'|'lineHeight'|'effect'
@@ -20,10 +21,8 @@ export function TextQuickPanel({element,onChange,position,onPositionChange}:{ele
     const floating=root.current
     if(!floating)return
     const update=()=>{
-      floating.style.setProperty('--floating-lift','0px')
-      if(!open||position)return
-      const limit=Math.min(window.visualViewport?.height??innerHeight,document.querySelector('.web-mobile-context')?.getBoundingClientRect().top??innerHeight,document.querySelector('.web-mobile-cutstrip')?.getBoundingClientRect().top??innerHeight,document.querySelector('.web-mobile-nav')?.getBoundingClientRect().top??innerHeight)-8
-      floating.style.setProperty('--floating-lift',`${Math.min(0,limit-floating.getBoundingClientRect().bottom)}px`)
+      if(!open||position){floating.style.setProperty('--floating-lift','0px');return}
+      fitFloatingPanel(floating)
     }
     const frame=requestAnimationFrame(update),observer=new ResizeObserver(update)
     observer.observe(floating)
