@@ -2206,6 +2206,30 @@ test('eraser removes imported panel artwork and frame in editor and PNG',async({
   expect(pixels[1][0]).toBeGreaterThan(230);
   expect(pixels[2][2]).toBeGreaterThan(180);
 });
+test('rectangle eraser previews its area, erases artwork, and supports undo',async({page},testInfo)=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  const project={schemaVersion:4,title:'영역 지우기',episode:'1화',canvas:{width:690,height:600,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'picture',type:'panel',x:100,y:100,w:300,h:250,z:1,fill:'#1256ea',stroke:'#111111',strokeWidth:4}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'rectangle-erase.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'지우개',exact:true}).click();
+  const end=page.getByRole('button',{name:'지우개 종료'});
+  await expect(end).toHaveCount(1);
+  const layout=await page.evaluate(()=>{const heading=document.querySelector('.web-toolbar__heading').getBoundingClientRect(),button=document.querySelector('.web-toolbar__heading .web-pen-toggle').getBoundingClientRect(),other=document.querySelector('.web-toolbar__heading .web-toolbar__secondary').getBoundingClientRect();return{sameRow:Math.abs(button.y-other.y)<2,compact:button.height<=other.height+3,headingFits:document.querySelector('.web-toolbar__heading').scrollWidth<=document.querySelector('.web-toolbar__heading').clientWidth}});
+  expect(layout).toEqual({sameRow:true,compact:true,headingFits:true});
+  await page.locator('.web-zoom-control').screenshot({path:testInfo.outputPath('zoom-control.png')});
+  if(!await page.locator('.web-brush-popover').isVisible())await page.locator('.web-brush-size-trigger').click();
+  await page.locator('.web-brush-popover').getByRole('button',{name:'선택 지우기'}).click();
+  const surface=page.getByLabel('지우개 영역'),box=await surface.boundingBox(),scale=box.width/690;
+  await page.mouse.move(box.x+145*scale,box.y+145*scale);await page.mouse.down();await page.mouse.move(box.x+245*scale,box.y+245*scale,{steps:4});
+  await expect(surface.locator('.web-eraser-selection')).toBeVisible();await page.mouse.up();
+  await expect(surface.locator('.web-eraser-selection')).toHaveCount(0);
+  await expect(page.locator('[data-element-id="picture"] .web-erased-artwork')).toHaveCount(1);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'PNG 초안 ZIP'}).click();
+  const png=firstPngFromZip(fs.readFileSync(await (await download).path()));
+  const pixels=await page.evaluate(async data=>{const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const context=canvas.getContext('2d');context.drawImage(image,0,0);return[[190,190],[300,300]].map(([x,y])=>[...context.getImageData(x,y,1,1).data])},png.toString('base64'));
+  expect(pixels[0][0]).toBeGreaterThan(230);expect(pixels[1][2]).toBeGreaterThan(180);
+  await page.getByRole('button',{name:/되돌리기/}).click();
+  await expect(page.locator('[data-element-id="picture"] .web-erased-artwork')).toHaveCount(0);
+});
 test('bubble tails reach every edge and tool feedback clears after erasing',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   const project={schemaVersion:4,title:'말풍선 방향',episode:'1화',canvas:{width:690,height:600,background:'#ffffff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[

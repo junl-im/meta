@@ -42,3 +42,19 @@ export function eraseArtwork(project:ProjectV4,points:DrawingPoint[],width:numbe
  }
  return count
 }
+
+export function eraseRectangle(project:ProjectV4,rect:{x:number;y:number;w:number;h:number},scope:'all'|'drawing'|'selected'='all',selectedIds:readonly string[]=[]){
+ if(![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<2||rect.h<2)return 0
+ const corners=[{x:rect.x,y:rect.y},{x:rect.x+rect.w,y:rect.y},{x:rect.x+rect.w,y:rect.y+rect.h},{x:rect.x,y:rect.y+rect.h}]
+ let count=0
+ for(const e of project.elements){
+  if(e.type==='scene'||e.locked||e.visible===false||scope==='drawing'&&e.type!=='drawing'||scope==='selected'&&!selectedIds.includes(e.id)||(e.erasures?.length||0)>=100)continue
+  const bounds=artworkBounds(e)
+  if(bounds.right<=rect.x||bounds.left>=rect.x+rect.w||bounds.bottom<=rect.y||bounds.top>=rect.y+rect.h)continue
+  const angle=-(e.rotation||0)*Math.PI/180,cx=e.x+e.w/2,cy=e.y+e.h/2
+  const points=corners.map(p=>({x:(p.x-cx)*Math.cos(angle)-(p.y-cy)*Math.sin(angle)+e.w/2,y:(p.x-cx)*Math.sin(angle)+(p.y-cy)*Math.cos(angle)+e.h/2}))
+  e.erasures=[...(e.erasures||[]),{points,width:1,soft:false,area:true}]
+  count++
+ }
+ return count
+}

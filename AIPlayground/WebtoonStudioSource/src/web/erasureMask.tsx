@@ -8,9 +8,9 @@ export function paintErasures(ctx:CanvasRenderingContext2D,element:EditorElement
     if(erasure.points.length<2)continue
     ctx.save()
     ctx.globalCompositeOperation=erasure.restore?'source-over':'destination-out'
-    ctx.strokeStyle='#fff';ctx.lineWidth=erasure.width;ctx.lineCap='round';ctx.lineJoin='round'
+    ctx.strokeStyle='#fff';ctx.fillStyle='#fff';ctx.lineWidth=erasure.width;ctx.lineCap='round';ctx.lineJoin='round'
     if(erasure.soft)ctx.filter=`blur(${erasure.width*.25*scale}px)`
-    ctx.beginPath();erasure.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()
+    ctx.beginPath();erasure.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(erasure.area){ctx.closePath();ctx.fill()}else ctx.stroke()
     ctx.restore()
   }
 }

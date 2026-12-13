@@ -39,7 +39,7 @@ export interface BaseElement {
   layerOpacity?: number
   blendMode?: LayerBlendMode
   rotation?: number
-  erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
+  erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean;area?:boolean}>
   groupId?: string
 }
 
@@ -119,7 +119,7 @@ export interface DrawingElement extends BaseElement {
   alphaLock?: boolean
   strokes?: PaintLayerStroke[]
   brush?: 'pen'|'pencil'|'marker'|'watercolor'|'ink'
-  erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean}>
+  erasures?: Array<{points:DrawingPoint[];width:number;soft:boolean;restore?:boolean;area?:boolean}>
   points: DrawingPoint[]
   stroke: string
   strokeWidth: number
