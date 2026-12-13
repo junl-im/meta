@@ -137,6 +137,10 @@
 .web-rotate-handle::after{content:'↻';display:block;color:#fff;font-size:19px;line-height:21px;text-align:center;font-weight:800}
 .web-rotate-handle:hover,.web-rotate-handle:focus-visible{background:#965a20;outline:2px solid #ffe6b5;outline-offset:2px}
 .web-rotate-handle:active{cursor:grabbing}
+.web-rotation-readout{position:absolute;z-index:8;left:50%;top:-76px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:3px 7px;border-radius:7px;background:#244957;color:white;font-size:12px;font-weight:700;box-shadow:0 2px 8px #17394355}
+.web-rotation-presets{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px}
+.web-rotation-presets button{min-width:42px;padding:4px 7px;font-size:12px}
+.web-rotation-presets button[aria-pressed=true]{background:#d9f4f1;border-color:#168e97;color:#075965;font-weight:800}
 .web-canvas.is-file-over{outline:3px dashed #1c9aa4;outline-offset:8px}
 .web-panel.is-drop-target{outline:4px solid #dca259;outline-offset:5px;box-shadow:0 0 0 8px #f7d8a86b}
 .web-resize-nw{left:0;top:0;cursor:nwse-resize}.web-resize-n{left:50%;top:0;cursor:ns-resize}.web-resize-ne{left:100%;top:0;cursor:nesw-resize}.web-resize-e{left:100%;top:50%;cursor:ew-resize}
