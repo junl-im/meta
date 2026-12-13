@@ -8,8 +8,8 @@ import {textEffectStyle} from './textEffectStyle'
 type TextItem=BubbleElement|TextElement
 type Setting='text'|'fontSize'|'color'|'fontFamily'|'fontWeight'|'align'|'lineHeight'|'effect'
 
-export function TextQuickPanel({element,onChange}:{element:TextItem;onChange:(setting:Setting,value:string|number)=>void}){
-  const [open,setOpen]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null)
+export function TextQuickPanel({element,onChange,position,onPositionChange}:{element:TextItem;onChange:(setting:Setting,value:string|number)=>void;position:{x:number;y:number}|null;onPositionChange:(position:{x:number;y:number})=>void}){
+  const [open,setOpen]=useState(false)
   const root=useRef<HTMLDivElement>(null),drag=useRef<{id:number;x:number;y:number;startX:number;startY:number}|null>(null),moved=useRef(false)
   useEffect(()=>{
     const focus=(event:FocusEvent)=>{if(event.target instanceof HTMLElement&&event.target.closest('.web-element.is-selected .web-inline-text'))setOpen(true)}
@@ -31,7 +31,7 @@ export function TextQuickPanel({element,onChange}:{element:TextItem;onChange:(se
     const dx=event.clientX-d.startX,dy=event.clientY-d.startY
     if(Math.hypot(dx,dy)>5)moved.current=true
     if(!moved.current)return
-    setPosition({x:Math.max(8,Math.min(parent.clientWidth-floating.offsetWidth-8,d.x+dx)),y:Math.max(8,Math.min(parent.clientHeight-floating.offsetHeight-8,d.y+dy))})
+    onPositionChange({x:Math.max(8,Math.min(parent.clientWidth-floating.offsetWidth-8,d.x+dx)),y:Math.max(8,Math.min(parent.clientHeight-floating.offsetHeight-8,d.y+dy))})
   }
   const up=(event:React.PointerEvent<HTMLButtonElement>)=>{if(drag.current?.id===event.pointerId)drag.current=null}
   return <div ref={root} className="web-text-floating" style={position?{left:position.x,top:position.y,right:'auto'}:undefined}>

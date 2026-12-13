@@ -319,6 +319,18 @@ test('mobile brush settings stay inside the screen while moving',async({page})=>
   expect(after.x).toBeLessThan(before.x-30);expect(after.y).toBeGreaterThan(before.y+20);
   expect(after.x+after.width).toBeLessThanOrEqual(390);
 });
+test('floating tool and writing controls start beside the canvas toolbar',async({page})=>{
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});await page.goto(studio);
+    await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'지우개',exact:true}).click();
+    const check=async selector=>page.evaluate(selector=>{const toolbar=document.querySelector('.web-toolbar').getBoundingClientRect(),floating=document.querySelector(selector).getBoundingClientRect();return{gap:floating.top-toolbar.bottom,right:innerWidth-floating.right,inside:floating.left>=0&&floating.right<=innerWidth}},selector);
+    await expect.poll(()=>check('.web-brush-floating')).toMatchObject({gap:8,right:8,inside:true});
+    await page.getByRole('button',{name:'지우개 종료'}).click();await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'◯ 말풍선',exact:true}).click();
+    await expect.poll(()=>check('.web-text-floating')).toMatchObject({gap:8,right:8,inside:true});
+    await page.getByRole('button',{name:'도구 접기'}).click();
+    await expect.poll(()=>check('.web-text-floating')).toMatchObject({gap:8,right:8,inside:true});
+  }
+});
 
 test('layer names and bulk visibility survive save while locked layers can be hidden',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
@@ -522,6 +534,17 @@ test('writing settings panel moves by its own title on desktop and phone',async(
     expect(after.y).toBeGreaterThan(before.y+30);
     await expect(page.getByRole('group',{name:'글쓰기 설정'})).toBeVisible();
   }
+});
+test('manual writing control position survives switching text elements',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  const project={schemaVersion:4,title:'글쓰기 위치',episode:'1',canvas:{width:690,height:600,background:'#fff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'first',type:'text',text:'첫째',x:80,y:100,w:150,h:65,z:1},{id:'second',type:'text',text:'둘째',x:80,y:230,w:150,h:65,z:2}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
+  await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'text-position.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  await page.locator('[data-element-id="first"]').click();
+  const trigger=page.locator('.web-text-trigger'),before=await trigger.boundingBox();
+  await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();await page.mouse.move(before.x+before.width/2-60,before.y+before.height/2+50,{steps:5});await page.mouse.up();
+  const moved=await trigger.boundingBox();expect(moved.x).toBeLessThan(before.x-45);
+  await page.locator('[data-element-id="second"]').click();
+  const retained=await trigger.boundingBox();expect(Math.abs(retained.x-moved.x)).toBeLessThan(3);expect(Math.abs(retained.y-moved.y)).toBeLessThan(3);
 });
 test('all mobile creation tools show a small icon and readable label without overflow',async({page})=>{
   await page.setViewportSize({width:320,height:568});await page.goto(studio);
