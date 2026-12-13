@@ -635,12 +635,18 @@ test('mobile layer rows and expanded toolbar keep compact readable labels',async
   await page.getByRole('button',{name:'캔버스',exact:true}).click();
   if(await page.getByRole('button',{name:'도구 펼치기'}).count())await page.getByRole('button',{name:'도구 펼치기'}).click();
   const controls=page.locator('.web-toolbar__controls');
-  for(const label of ['여러 개 선택','자석 정렬 켜짐','너비 맞춤'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
+  await expect(page.locator('.web-toolbar__heading').getByRole('button',{name:'여러 개 선택',exact:true})).toBeVisible();
+  for(const label of ['자석 정렬 켜짐','너비 맞춤'])await expect(controls.getByRole('button',{name:label,exact:true})).toBeVisible();
   await expect(page.locator('.web-toolbar__heading').getByRole('button',{name:'PNG 저장'})).toBeVisible();
   await expect(controls.getByRole('button',{name:'1컷 캔버스'})).toBeVisible();
   expect(await controls.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
   await controls.getByRole('button',{name:'1컷 캔버스'}).click();
   await expect(page.getByLabel('컷 바로 이동').getByRole('button',{name:'컷 추가'})).toBeVisible();
+  await page.setViewportSize({width:320,height:568});
+  const compact=await page.evaluate(()=>{const dock=document.querySelector('.web-mobile-quick'),zoom=document.querySelector('.web-zoom-control'),heading=document.querySelector('.web-toolbar__heading');return{dockWidth:dock.getBoundingClientRect().width,zoomWidth:zoom.getBoundingClientRect().width,dockColumns:getComputedStyle(dock).gridTemplateColumns.split(' ').length,headingFits:heading.scrollWidth<=heading.clientWidth,pageFits:document.documentElement.scrollWidth<=innerWidth}});
+  expect(compact).toMatchObject({dockColumns:1,headingFits:true,pageFits:true});
+  expect(compact.dockWidth).toBeLessThanOrEqual(38);
+  expect(compact.zoomWidth).toBeLessThanOrEqual(21);
 });
 test('mobile workbench adds and navigates cuts without opening the tools panel',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto(studio);

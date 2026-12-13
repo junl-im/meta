@@ -751,4 +751,28 @@
   .web-mobile-quick .web-tool-icon--pen{width:5px;height:17px;border:1.5px solid currentColor;border-radius:3px;background:#8ed0c4;transform:rotate(40deg)}
   .web-mobile-quick .web-tool-icon--pen:after{content:'';position:absolute;left:-1px;bottom:-5px;border-left:3px solid transparent;border-right:3px solid transparent;border-top:5px solid #d89d55}
   .web-mobile-quick .web-tool-icon--eraser{width:15px;height:12px;margin-top:3px;border:1.5px solid currentColor;border-radius:3px;background:linear-gradient(125deg,#f8d3cc 0 50%,#f9fbfa 51%);transform:rotate(-30deg)}
+  .web-toolbar__heading strong{flex:0 1 auto;margin-right:auto}
+  .web-toolbar__heading>.web-multi-select-toggle{flex:none;min-height:22px;padding:1px 4px;font-size:8px;white-space:nowrap}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .web-toolbar:not(.is-compact) .web-toolbar__controls>button{min-height:23px;padding:1px 2px;font-size:7.5px}
+  .web-toolbar__controls>.web-zoom-control{right:2px;bottom:calc(78px + env(safe-area-inset-bottom));width:19px;gap:1px}
+  .web-app:has(.web-mobile-context) .web-toolbar__controls>.web-zoom-control{bottom:calc(112px + env(safe-area-inset-bottom))}
+  .web-app:has(.web-mobile-context button:nth-of-type(n+6)) .web-toolbar__controls>.web-zoom-control{bottom:calc(138px + env(safe-area-inset-bottom))}
+  .web-zoom-control>button{width:18px;height:18px;border-radius:5px;font-size:12px}
+  .web-zoom-control label{gap:0}
+  .web-zoom-control input[type=range]{width:12px;height:63px}
+  .web-zoom-control input[type=range]::-webkit-slider-runnable-track{height:2px}
+  .web-zoom-control input[type=range]::-webkit-slider-thumb{width:10px;height:10px;margin-top:-4px}
+  .web-zoom-control output{font-size:7px;line-height:9px}
+  .web-mobile-quick{grid-template-columns:30px;width:36px;gap:1px;padding:2px;border-radius:8px}
+  .web-mobile-quick .web-mobile-quick__drag{grid-column:1;min-height:17px;font-size:8px}
+  .web-mobile-quick .web-mobile-quick__drag span{display:none}
+  .web-mobile-quick>button:not(.web-mobile-quick__drag){min-height:29px;padding:1px;gap:0}
+  .web-mobile-quick>button:not(.web-mobile-quick__drag) span{font-size:7px}
+  .web-mobile-quick .web-tool-icon{width:15px;height:15px}
+  .web-mobile-quick .web-tool-icon--image{border-color:#22566a;background:linear-gradient(145deg,transparent 54%,#4e9c91 55% 70%,transparent 71%),linear-gradient(30deg,transparent 55%,#b4d9c8 56% 75%,transparent 76%),#fdf9ee;box-shadow:inset 0 1px #fff,0 1px 2px #173d4930}
+  .web-mobile-quick .web-tool-icon--bubble{border-color:#22566a;box-shadow:0 1px 2px #173d4930}
+  .web-mobile-quick .web-tool-icon--text:before{font-size:18px;color:#22566a}
+  .web-mobile-quick .web-tool-icon--pen{width:5px;height:15px;background:linear-gradient(90deg,#4cacc0 0 45%,#d7f4ef 46%);box-shadow:1px 1px 2px #173d4930}
+  .web-mobile-quick .web-tool-icon--eraser{width:14px;height:10px;margin-top:1px;background:linear-gradient(125deg,#e9a998 0 50%,#fff 51%);box-shadow:1px 1px 2px #173d4930}
 }
