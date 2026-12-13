@@ -356,10 +356,12 @@ test('mobile polygon handles remain clear while image adjustment stays reachable
   const project={schemaVersion:4,title:'버튼 간격',episode:'1',canvas:{width:690,height:700,background:'#fff'},scenes:[{id:'scene_root',name:'장면',startY:0,collapsed:false}],elements:[{id:'panel',type:'panel',shape:'polygon',clipPoints:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],x:110,y:130,w:300,h:240,z:1,image,stroke:'#253b48',strokeWidth:3}],assets:[],settings:{snap:false,guides:true,gridSize:10,smartSnapDistance:8}};
   await page.locator('input[type=file][accept=".wtoon,.json"]').setInputFiles({name:'image-controls.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   await page.locator('[data-element-id="panel"]').click();
-  await expect(page.locator('[data-element-id="panel"] .web-image-adjust')).toBeHidden();
+  const adjust=page.locator('.web-image-adjust-floating');await expect(adjust).toBeVisible();
   await expect(page.locator('[data-element-id="panel"] .web-vertex-handle').first()).toBeVisible();
-  const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'이미지 위치'})).toBeVisible();
-  await actions.getByRole('button',{name:'이미지 위치'}).click();await expect(actions.getByRole('button',{name:'위치 조절 끝'})).toBeVisible();
+  const separated=await page.evaluate(()=>{const button=document.querySelector('.web-image-adjust-floating').getBoundingClientRect(),handles=[...document.querySelectorAll('[data-element-id="panel"] .web-vertex-handle')].map(node=>node.getBoundingClientRect());return handles.every(handle=>button.right<=handle.left||button.left>=handle.right||button.bottom<=handle.top||button.top>=handle.bottom)});expect(separated).toBe(true);
+  await adjust.click();await expect(adjust).toHaveAttribute('aria-pressed','true');
+  const actions=page.getByLabel('선택 요소 빠른 작업');await expect(actions.getByRole('button',{name:'위치 조절 끝'})).toBeVisible();
+  await actions.getByRole('button',{name:'위치 조절 끝'}).click();await expect(actions.getByRole('button',{name:'이미지 위치'})).toBeVisible();
   const sizes=await actions.evaluate(node=>[...node.querySelectorAll('button')].map(button=>button.getBoundingClientRect().height));expect(Math.min(...sizes)).toBeGreaterThanOrEqual(30);
 });
 test('mobile writing settings rise when the bottom work area would cover them',async({page})=>{
@@ -509,6 +511,24 @@ test('range dial drags directly and mobile swipes switch only the workspace tabs
   await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','canvas');
   await page.evaluate(()=>{const node=document.querySelector('.web-canvas-scroll');const touch=(x,y)=>new Touch({identifier:2,target:node,clientX:x,clientY:y});node.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(250,600)],changedTouches:[touch(250,600)]}));node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[touch(100,602)]}))});
   await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','properties');
+});
+test('mobile workspace swipe works over ordinary tool and layer menu buttons',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(studio);
+  await page.getByRole('button',{name:'도구',exact:true}).click();
+  const swipe=async(selector,start,end)=>page.evaluate(({selector,start,end})=>{const node=document.querySelector(selector),touch=(x)=>new Touch({identifier:3,target:node,clientX:x,clientY:420});node.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,cancelable:true,touches:[touch(start)],changedTouches:[touch(start)]}));node.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[touch(end)]}))},{selector,start,end});
+  await swipe('.web-side .web-actions button',270,110);await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','canvas');
+  await page.getByRole('button',{name:'도구',exact:true}).click();await page.getByRole('button',{name:'▣ 컷',exact:true}).click();await page.getByRole('button',{name:'레이어·속성'}).click();
+  await swipe('.web-right .web-layers button',45,190);await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','canvas');
+});
+test('touch swipe across a creation button navigates without creating an element',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{const page=await context.newPage();await page.goto(studio);await page.getByRole('button',{name:'도구',exact:true}).click();
+    const {x,y}=await page.evaluate(()=>{const button=[...document.querySelectorAll('.web-actions button')].find(node=>node.getBoundingClientRect().left>180),box=button.getBoundingClientRect();return{x:box.x+box.width/2,y:box.y+box.height/2}}),cdp=await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-i*24,y:y+1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await expect(page.locator('.web-app')).toHaveAttribute('data-mobile-tab','canvas');await expect(page.locator('.web-element')).toHaveCount(0);
+  }finally{await context.close()}
 });
 test('pen size badge moves its settings window and still opens by tap',async({page})=>{
   await page.goto(studio);await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
