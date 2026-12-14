@@ -24,8 +24,9 @@ for atlas_name, names in SETS:
         padded.alpha_composite(art, ((padded.width - art.width) // 2, (padded.height - art.height) // 2))
         padded.resize((192, 192), Image.Resampling.LANCZOS).save(ASSETS / name, optimize=True)
 
-brand = Image.open(ASSETS / "home-icon-webtoon.png").convert("RGBA")
-brand = brand.crop((45, 5, 245, 205))
+brand = Image.open(ASSETS / "studio-small-brand-master.png").convert("RGBA")
+brand = brand.crop((24, 24, brand.width - 24, brand.height - 24))
+brand.resize((256, 256), Image.Resampling.LANCZOS).save(ASSETS / "studio-small-brand.png", optimize=True)
 for size in (16, 32, 48):
     brand.resize((size, size), Image.Resampling.LANCZOS).save(ASSETS / f"studio-favicon-{size}.png", optimize=True)
 

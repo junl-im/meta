@@ -22,13 +22,30 @@ test('studio favicon and small tool icons load at desktop and mobile sizes',asyn
     const href=await page.locator(`link[rel="icon"][sizes="${size}"]`).getAttribute('href');
     expect((await page.request.get(new URL(href,page.url()).href)).ok()).toBeTruthy();
   }
-  expect(await page.locator('.web-mark').evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('home-icon-webtoon');
+  expect(await page.locator('.web-mark').evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('studio-small-brand');
   expect(await page.locator('.web-tool-icon--eraser').first().evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-eraser');
   expect(await page.locator('.web-tool-icon--soft-eraser').first().evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-soft-eraser');
   await page.setViewportSize({width:390,height:844});
   const quick=page.locator('.web-mobile-quick .web-tool-icon--eraser');
   await expect(quick).toBeVisible();
   expect(await quick.evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-eraser');
+});
+test('pen and eraser cursors center their target on the application point',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  const surface=page.getByLabel('펜 그리기 영역');
+  const box=await surface.boundingBox(),x=box.x+120,y=box.y+120;
+  await page.mouse.move(x,y);
+  const cursor=page.locator('.web-tool-cursor');await expect(cursor).toBeVisible();
+  const point=await cursor.boundingBox();
+  expect(Math.abs(point.x+point.width/2-x)).toBeLessThan(1);
+  expect(Math.abs(point.y+point.height/2-y)).toBeLessThan(1);
+  expect(await cursor.evaluate(node=>getComputedStyle(node,'::before').backgroundImage)).toContain('layer-drawing');
+  await page.getByRole('button',{name:'지우개',exact:true}).click();
+  await page.mouse.move(x+20,y+20);
+  const erased=await cursor.boundingBox();
+  expect(Math.abs(erased.x+erased.width/2-x-20)).toBeLessThan(1);
+  expect(await cursor.evaluate(node=>getComputedStyle(node,'::before').backgroundImage)).toContain('tool-eraser');
 });
 async function setStudioColor(page,label,color){
   await page.getByRole('button',{name:label,exact:true}).click();
