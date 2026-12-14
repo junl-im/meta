@@ -119,6 +119,13 @@ test('empty guide and manuscript labels do not become drag-selected',async({page
 test('layer lock symbol changes and empty layer art is shown',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   await expect(page.locator('.web-layer-empty-art')).toBeVisible();
+  const empty=page.locator('.web-layer-empty');
+  const message=empty.getByText('아직 레이어가 없습니다. 컷이나 그림을 추가해 보세요.');
+  const emptyBox=await empty.boundingBox(),messageBox=await message.boundingBox();
+  expect(messageBox.width).toBeGreaterThan(150);
+  expect(messageBox.height).toBeLessThan(60);
+  expect(messageBox.x).toBeGreaterThanOrEqual(emptyBox.x);
+  expect(messageBox.x+messageBox.width).toBeLessThanOrEqual(emptyBox.x+emptyBox.width);
   await page.getByRole('button',{name:'＋ 컷'}).click();
   const lock=page.locator('.web-layers>div').first().getByTitle('잠금 전환');
   await expect(lock.locator('.web-lock-glyph')).toHaveAttribute('data-locked','false');
