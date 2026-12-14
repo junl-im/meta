@@ -855,3 +855,16 @@
   .web-mobile-context button{min-height:30px;padding:3px 7px;font-size:10px}
   .web-mobile-context>span{font-size:10px}
 }
+.web-app{--icon-eraser:url('./assets/tool-eraser.png');--icon-soft-eraser:url('./assets/tool-soft-eraser.png');--icon-restore:url('./assets/tool-restore.png');--icon-paste:url('./assets/tool-paste.png')}
+.web-tool-icon--pen,.web-tool-icon--eraser,.web-tool-icon--soft-eraser,.web-tool-icon--restore,.web-tool-icon--image,.web-tool-icon--paste{width:24px;height:24px;border:0;border-radius:0;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:contain;box-shadow:none;transform:none}
+.web-tool-icon--pen{background-image:var(--icon-drawing)}
+.web-tool-icon--eraser{background-image:var(--icon-eraser)}
+.web-tool-icon--soft-eraser{background-image:var(--icon-soft-eraser)}
+.web-tool-icon--restore{background-image:var(--icon-restore)}
+.web-tool-icon--image{background-image:var(--icon-panel)}
+.web-tool-icon--paste{background-image:var(--icon-paste)}
+.web-tool-icon--pen::before,.web-tool-icon--pen::after,.web-tool-icon--eraser::before,.web-tool-icon--eraser::after,.web-tool-icon--soft-eraser::before,.web-tool-icon--soft-eraser::after,.web-tool-icon--restore::before,.web-tool-icon--restore::after,.web-tool-icon--image::before,.web-tool-icon--image::after,.web-tool-icon--paste::before,.web-tool-icon--paste::after{display:none}
+@media(max-width:760px){
+  .web-mobile-quick .web-tool-icon--image,.web-mobile-quick .web-tool-icon--bubble,.web-mobile-quick .web-tool-icon--text,.web-mobile-quick .web-tool-icon--pen,.web-mobile-quick .web-tool-icon--eraser{width:21px;height:21px;border:0;border-radius:0;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:contain;box-shadow:none;transform:none;margin:0}
+  .web-mobile-quick .web-tool-icon--eraser{background-image:var(--icon-eraser)}
+}

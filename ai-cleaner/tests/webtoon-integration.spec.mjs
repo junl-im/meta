@@ -16,6 +16,20 @@ function pngPagesFromZip(bytes){
   return pages;
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
+test('studio favicon and small tool icons load at desktop and mobile sizes',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});await page.goto(studio);
+  for(const size of ['16x16','32x32','48x48']){
+    const href=await page.locator(`link[rel="icon"][sizes="${size}"]`).getAttribute('href');
+    expect((await page.request.get(new URL(href,page.url()).href)).ok()).toBeTruthy();
+  }
+  expect(await page.locator('.web-mark').evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('home-icon-webtoon');
+  expect(await page.locator('.web-tool-icon--eraser').first().evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-eraser');
+  expect(await page.locator('.web-tool-icon--soft-eraser').first().evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-soft-eraser');
+  await page.setViewportSize({width:390,height:844});
+  const quick=page.locator('.web-mobile-quick .web-tool-icon--eraser');
+  await expect(quick).toBeVisible();
+  expect(await quick.evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('tool-eraser');
+});
 async function setStudioColor(page,label,color){
   await page.getByRole('button',{name:label,exact:true}).click();
   const chooser=page.getByRole('dialog',{name:'색상 선택'});
