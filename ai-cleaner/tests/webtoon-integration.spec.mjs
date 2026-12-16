@@ -16,6 +16,27 @@ function pngPagesFromZip(bytes){
   return pages;
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
+test('glass sidebar keeps editing categories and layer panels usable on desktop and mobile',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  const navigation=page.getByRole('navigation',{name:'스튜디오 도구'});
+  await expect(navigation).toBeVisible();
+  await navigation.getByRole('button',{name:'말풍선'}).click();
+  await expect(page.locator('.web-glass-detail')).toBeVisible();
+  await expect(page.locator('.web-glass-detail').getByRole('button',{name:/말풍선/}).first()).toBeVisible();
+  await page.getByRole('button',{name:'레이어 패널 닫기'}).click();
+  await expect(page.locator('.web-glass-layers')).toBeHidden();
+  await page.getByRole('button',{name:'레이어 패널'}).click();
+  await expect(page.locator('.web-glass-layers')).toBeVisible();
+  await page.getByRole('button',{name:'설정 닫기'}).click();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'도구 패널'}).click();
+  await expect(navigation).toBeVisible();
+  await expect(page.locator('.web-center')).toBeVisible();
+  await page.getByRole('button',{name:'레이어 패널'}).click();
+  await expect(page.locator('.web-glass-layers')).toBeVisible();
+  await expect(page.locator('.web-center')).toBeVisible();
+});
 test('studio favicon and small tool icons load at desktop and mobile sizes',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
   for(const size of ['16x16','32x32','48x48']){
