@@ -952,3 +952,9 @@
  .web-glass-detail{height:auto;max-height:calc(100vh - 145px)}
  .web-app[data-mobile-tab="properties"] .web-body>.web-glass-layers{width:min(246px,calc(100vw - 42px));bottom:auto;height:auto;max-height:calc(100% - 12px)}
 }
+.web-app[data-reader-open="true"] .web-reader-overlay{z-index:10000}
+.web-app[data-reader-open="true"] .web-glass-edge-actions,.web-app[data-reader-open="true"] .web-glass-swipe-hint,.web-app[data-reader-open="true"] .web-mobile-quick,.web-app[data-reader-open="true"] .web-mobile-workbench,.web-app[data-reader-open="true"] .web-zoom-control,.web-app[data-reader-open="true"] .web-brush-floating,.web-app[data-reader-open="true"] .web-text-floating{display:none!important}
+@media(max-width:760px){
+ .web-app[data-mobile-tab="tools"] .web-body>.web-glass-tools,.web-app[data-mobile-tab="properties"] .web-body>.web-glass-layers{top:72px;max-height:calc(100% - 78px)}
+ .web-app[data-mobile-tab="canvas"] .web-glass-swipe-hint{bottom:12px;padding:0;border:0;background:transparent;box-shadow:none;color:#2a6470;text-shadow:0 1px 2px #fff,0 0 6px #fff}
+}
