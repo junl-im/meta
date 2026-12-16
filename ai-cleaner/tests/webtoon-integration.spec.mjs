@@ -32,9 +32,13 @@ test('glass sidebar keeps editing categories and layer panels usable on desktop 
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'도구 패널'}).click();
   await expect(navigation).toBeVisible();
+  expect((await page.locator('.web-glass-tools').boundingBox()).width).toBeLessThanOrEqual(210);
+  await navigation.getByRole('button',{name:'말풍선'}).click();
+  expect((await page.locator('.web-glass-detail').boundingBox()).width).toBeLessThanOrEqual(250);
   await expect(page.locator('.web-center')).toBeVisible();
   await page.getByRole('button',{name:'레이어 패널'}).click();
   await expect(page.locator('.web-glass-layers')).toBeVisible();
+  expect((await page.locator('.web-glass-layers').boundingBox()).width).toBeLessThanOrEqual(265);
   await expect(page.locator('.web-center')).toBeVisible();
 });
 test('studio favicon and small tool icons load at desktop and mobile sizes',async({page})=>{
