@@ -884,7 +884,6 @@
 
 /* Glass Sidebar v3: functional editor shell, using existing PNG tool artwork. */
 .web-app{--glass-ink:#173d49;--glass-muted:#54747d;--glass-accent:#168e9a;--glass-strong:#096a75;--glass-panel:#fafffce0;--glass-line:#19627624;--glass-active:#d7f2ed}
-.web-app[data-glass-theme="dark"]{--glass-ink:#effcfb;--glass-muted:#a6c3ca;--glass-accent:#65d5d9;--glass-strong:#a2ebea;--glass-panel:#102730ed;--glass-line:#9ec6cf33;--glass-active:#1a5259}
 .web-body{position:relative;grid-template-columns:210px minmax(0,1fr) 264px;background:#e7eff2}
 .web-body.is-layer-collapsed{grid-template-columns:210px minmax(0,1fr) 0}
 .web-body.is-layer-collapsed>.web-glass-layers{display:none}
@@ -902,9 +901,8 @@
 .web-glass-menu button{display:flex;justify-content:flex-start;gap:8px;align-items:center;min-height:36px;padding:4px 7px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--glass-ink);text-align:left;font-size:12px;font-weight:700}
 .web-glass-menu button:hover,.web-glass-menu button[aria-pressed="true"]{background:linear-gradient(180deg,#ffffffb8,var(--glass-active));border-color:#ffffffb8;color:var(--glass-strong);box-shadow:0 4px 12px #12445413,inset 0 1px 1px #fff9}
 .web-glass-menu button[aria-pressed="true"]{box-shadow:inset 3px 0 var(--glass-accent),0 4px 12px #12445413}
-.web-glass-menu button:disabled{opacity:.52}.web-glass-menu .web-tool-icon{width:24px;height:24px;flex:none;background-size:contain}.web-glass-menu .web-eye-glyph{width:20px;height:18px;flex:none}.web-glass-menu .web-glass-ai{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#f8ead3;color:#9d722c}
+.web-glass-menu button:disabled{opacity:.52}.web-glass-menu .web-tool-icon{width:24px;height:24px;flex:none;background-size:contain}.web-glass-menu .web-eye-glyph{width:20px;height:18px;flex:none}
 .web-glass-menu button>span:nth-child(2){flex:1}.web-glass-menu button>span:nth-child(2) small{padding:0;font-size:9px}.web-glass-chevron{font-size:18px;color:var(--glass-muted)}
-.web-glass-theme{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;margin-top:6px;border:1px solid var(--glass-line);border-radius:11px;background:#84a9a41d}.web-glass-theme button{min-height:27px;padding:3px;font-size:10px;border:0;background:transparent;color:var(--glass-muted)}.web-glass-theme button[aria-pressed="true"]{background:#ffffffa8;color:var(--glass-strong);box-shadow:0 1px 4px #23465322}
 .web-glass-detail{display:none;position:absolute;left:calc(100% + 7px);top:8px;width:min(264px,calc(100vw - 500px));max-height:calc(100% - 16px);z-index:200;overflow:auto;overscroll-behavior:contain;padding:8px;color:var(--glass-ink)}
 .web-glass-tools:not([data-category="menu"]) .web-glass-detail{display:block}.web-glass-detail-head{border-bottom:1px solid var(--glass-line);margin-bottom:8px}.web-glass-detail-head strong{flex:1;font-size:13px}.web-glass-detail-head button:first-child{display:none}
 .web-glass-detail>.web-section{display:none;margin:0;padding:4px;border:0;background:transparent;box-shadow:none}.web-glass-tools[data-category="manuscript"] .web-manuscript,.web-glass-tools[data-category="panel"] .web-glass-detail>.web-section:nth-child(3),.web-glass-tools[data-category="bubble"] .web-glass-detail>.web-section:nth-child(3),.web-glass-tools[data-category="text"] .web-glass-detail>.web-section:nth-child(3),.web-glass-tools[data-category="drawing"] .web-glass-detail>.web-section:nth-child(3),.web-glass-tools[data-category="image"] .web-glass-detail>.web-section:nth-child(3),.web-glass-tools[data-category="image"] .web-glass-detail>.web-section:nth-child(4){display:block}
@@ -934,7 +932,23 @@
 .web-glass-entry--layers{display:inline-flex;align-items:center;justify-content:center;width:29px;min-width:29px;min-height:29px;padding:3px!important}
 @media(max-width:760px){
  .web-app{--glass-panel:#f7fcf8}
- .web-app[data-glass-theme="dark"]{--glass-panel:#102730}
  .web-glass-entry--tools{display:inline-flex}
  .web-glass-nav,.web-glass-detail,.web-glass-layers{box-shadow:0 12px 36px #143e4833,0 2px 4px #143e4810}
+}
+.web-glass-dismiss,.web-glass-edge-actions,.web-glass-swipe-hint{display:none}
+.web-glass-tools[data-category="bubble"] .web-bubble-types canvas{width:58px;height:34px}
+@media(max-width:760px){
+ .web-top .web-glass-entry{display:none}
+ .web-app[data-mobile-tab="tools"] .web-glass-dismiss,.web-app[data-mobile-tab="properties"] .web-glass-dismiss{display:block;position:absolute;inset:0;z-index:250;background:transparent}
+ .web-app[data-mobile-tab="canvas"] .web-glass-edge-actions{display:flex;position:absolute;top:72px;left:5px;right:5px;z-index:240;align-items:center;justify-content:space-between;pointer-events:none}
+ .web-glass-edge-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:38px;height:42px;padding:3px 1px;border:1px solid #b7d6d5;border-radius:11px;background:#f7fcf8eb;box-shadow:0 3px 12px #153b4930;color:#126c78;font-size:8px;font-weight:800;pointer-events:auto}
+ .web-glass-edge-button .web-tool-icon{width:20px;height:20px;background-size:contain}
+ .web-glass-edge-button .web-layer-filter-icon{width:19px;height:19px}
+ .web-app[data-mobile-tab="canvas"] .web-glass-swipe-hint{display:block;position:absolute;z-index:140;left:50%;bottom:73px;transform:translateX(-50%);padding:4px 10px;border:1px solid #b9d5d5;border-radius:20px;background:#f7fcf8e8;box-shadow:0 2px 8px #163d4720;color:#3c7880;font-size:9px;white-space:nowrap;pointer-events:none}
+ .web-app[data-mobile-tab="tools"] .web-body>.web-glass-tools{width:min(184px,calc(100vw - 42px));bottom:auto;height:auto;max-height:calc(100% - 12px)}
+ .web-app[data-mobile-tab="tools"] .web-body>.web-glass-tools:not([data-category="menu"]){width:min(230px,calc(100vw - 42px))}
+ .web-glass-nav{height:auto;max-height:100%;padding:6px}
+ .web-glass-menu{flex:none;overflow:auto;max-height:calc(100vh - 225px)}
+ .web-glass-detail{height:auto;max-height:calc(100vh - 145px)}
+ .web-app[data-mobile-tab="properties"] .web-body>.web-glass-layers{width:min(246px,calc(100vw - 42px));bottom:auto;height:auto;max-height:calc(100% - 12px)}
 }
