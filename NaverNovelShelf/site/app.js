@@ -17,13 +17,25 @@
   let lastReadId=null;
   let toastTimer=null;
   let lastFeedFetch=0;
+  let refreshInFlight=false;
   let lastVerified=window.NOVEL_CATALOG_LAST_CHECK||"";
   try { lastReadId=localStorage.getItem(LAST_KEY); } catch {}
   const findLast = () => works.find(w=>w.id===lastReadId);
   async function refreshCatalog() {
+    if(document.hidden||refreshInFlight)return;
+    refreshInFlight=true;
     lastFeedFetch=Date.now();
+    let timeoutId;
     try {
-      const response=await fetch(FEED_URL,{cache:"no-store"});
+      const options={cache:"no-store"};
+      if(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function") {
+        options.signal=AbortSignal.timeout(15000);
+      } else if(typeof AbortController!=="undefined") {
+        const controller=new AbortController();
+        options.signal=controller.signal;
+        timeoutId=setTimeout(()=>controller.abort(),15000);
+      }
+      const response=await fetch(FEED_URL,options);
       if(!response.ok) return;
       const feed=await response.json();
       if(feed.schema_version!==1||!Array.isArray(feed.works)||!/^\d{4}-\d{2}-\d{2}$/.test(feed.catalog_last_verified||""))return;
@@ -50,6 +62,10 @@
       }
       lastVerified=feed.catalog_last_verified;
     } catch { /* Keep the verified bundled catalog when the feed is unavailable. */ }
+    finally {
+      if(timeoutId!==undefined)clearTimeout(timeoutId);
+      refreshInFlight=false;
+    }
   }
   function toast(message) {
     const el=byId("toast");
@@ -145,8 +161,9 @@
         const input=document.createElement("textarea");
         input.value=work.url;input.setAttribute("readonly","");input.style.cssText="position:fixed;left:-9999px;top:-9999px";
         document.body.appendChild(input);input.select();
-        const copied=document.execCommand("copy");input.remove();
-        if(!copied)throw new Error("copy-not-available");
+        try {
+          if(!document.execCommand("copy"))throw new Error("copy-not-available");
+        } finally { input.remove(); }
       }
       toast("네이버 작품 주소를 복사했어요.");
     } catch { toast("주소 복사가 제한되어 있어요. 작품 카드를 길게 눌러 링크를 복사해 주세요."); }
