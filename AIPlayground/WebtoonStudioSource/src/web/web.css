@@ -970,3 +970,12 @@
 @media(min-width:761px) and (max-width:1070px){.web-body{--tool-column:194px;--layer-column:244px}}
 .web-tool-cursor,.web-tool-cursor[data-tool=eraser],.web-tool-cursor[data-tool=soft-eraser],.web-tool-cursor[data-tool=restore]{background:transparent;box-shadow:none}
 .web-tool-cursor::before,.web-tool-cursor[data-tool=eraser]::before,.web-tool-cursor[data-tool=soft-eraser]::before,.web-tool-cursor[data-tool=restore]::before{width:24px;height:24px;left:calc(50% + 7px);top:calc(50% - 27px);box-shadow:none;background-color:transparent}
+
+/* Keep both desktop dock toggles in one grid sizing model. The older
+   is-layer-collapsed selector otherwise leaves the tool column behind. */
+@media(min-width:761px){
+ .web-body,.web-body.is-tool-collapsed,.web-body.is-layer-collapsed,.web-body.is-tool-collapsed.is-layer-collapsed{grid-template-columns:var(--tool-column) minmax(0,1fr) var(--layer-column)}
+ .web-body>.web-center{grid-column:2;min-width:0;overflow:hidden;border-radius:16px}
+ .web-body>.web-glass-tools{grid-column:1;min-width:0}
+ .web-body>.web-glass-layers{grid-column:3;min-width:0;border-radius:16px;margin-left:0}
+}
