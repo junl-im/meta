@@ -24,11 +24,18 @@ test('glass sidebar keeps editing categories and layer panels usable on desktop 
   await navigation.getByRole('button',{name:'말풍선'}).click();
   await expect(page.locator('.web-glass-detail')).toBeVisible();
   await expect(page.locator('.web-glass-detail').getByRole('button',{name:/말풍선/}).first()).toBeVisible();
-  await page.getByRole('button',{name:'레이어 패널 닫기'}).click();
+  await expect(page.getByRole('searchbox',{name:'도구 찾기'})).toHaveCount(0);
+  await page.locator('.web-canvas-scroll').click({position:{x:500,y:400}});
+  await expect(page.locator('.web-glass-detail')).toBeHidden();
+  await page.getByRole('button',{name:'도구 패널'}).click();
+  await expect(navigation).toBeHidden();
+  await page.getByRole('button',{name:'도구 패널'}).click();
+  await expect(navigation).toBeVisible();
+  await expect(page.getByRole('button',{name:'레이어 패널 닫기'})).toHaveCount(0);
+  await page.getByRole('button',{name:'레이어 패널'}).click();
   await expect(page.locator('.web-glass-layers')).toBeHidden();
   await page.getByRole('button',{name:'레이어 패널'}).click();
   await expect(page.locator('.web-glass-layers')).toBeVisible();
-  await page.getByRole('button',{name:'설정 닫기'}).click();
   await page.setViewportSize({width:390,height:844});
   await expect(page.getByRole('button',{name:'도구 열기'})).toBeVisible();
   const toolY=(await page.getByRole('button',{name:'도구 열기'}).boundingBox()).y;
@@ -79,7 +86,10 @@ test('studio favicon and small tool icons load at desktop and mobile sizes',asyn
 });
 test('pen and eraser cursors center their target on the application point',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto(studio);
-  await page.getByRole('button',{name:'＋ 그림 레이어'}).click();
+  await page.getByRole('navigation',{name:'스튜디오 도구'}).getByRole('button',{name:'그리기'}).click();
+  expect(await page.locator('.web-glass-detail').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBeTruthy();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  expect(await page.locator('.web-glass-detail .web-pen-settings').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBeTruthy();
   const surface=page.getByLabel('펜 그리기 영역');
   const box=await surface.boundingBox(),x=box.x+120,y=box.y+120;
   await page.mouse.move(x,y);
@@ -88,6 +98,7 @@ test('pen and eraser cursors center their target on the application point',async
   expect(Math.abs(point.x+point.width/2-x)).toBeLessThan(1);
   expect(Math.abs(point.y+point.height/2-y)).toBeLessThan(1);
   expect(await cursor.evaluate(node=>getComputedStyle(node,'::before').backgroundImage)).toContain('layer-drawing');
+  expect(await cursor.evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   await page.getByRole('button',{name:'지우개',exact:true}).click();
   await page.mouse.move(x+20,y+20);
   const erased=await cursor.boundingBox();
