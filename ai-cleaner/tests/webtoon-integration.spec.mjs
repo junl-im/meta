@@ -16,6 +16,26 @@ function pngPagesFromZip(bytes){
   return pages;
 }
 const firstPngFromZip=bytes=>pngPagesFromZip(bytes).values().next().value;
+test('desktop sidebar toggles categories and reveals newly added artwork',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto(studio);
+  const navigation=page.getByRole('navigation',{name:'스튜디오 도구'});
+  const bubble=navigation.getByRole('button',{name:'말풍선'});
+  await bubble.click();
+  await expect(page.locator('.web-glass-detail')).toBeVisible();
+  await bubble.click();
+  await expect(page.locator('.web-glass-detail')).toBeHidden();
+  await bubble.click();
+  await page.locator('.web-bubble-types button').first().click();
+  await expect(page.locator('.web-glass-detail')).toBeHidden();
+  await expect(page.locator('.web-element.is-selected')).toBeVisible();
+  await navigation.getByRole('button',{name:'그리기'}).click();
+  await page.getByRole('button',{name:'✎ 펜 그리기'}).click();
+  await expect(page.locator('.web-glass-detail')).toBeVisible();
+  const center=await page.locator('.web-center').evaluate(node=>({radius:parseFloat(getComputedStyle(node).borderTopLeftRadius),margin:parseFloat(getComputedStyle(node).marginTop)}));
+  expect(center.radius).toBeGreaterThanOrEqual(12);
+  expect(center.margin).toBeGreaterThanOrEqual(6);
+});
 test('glass sidebar keeps editing categories and layer panels usable on desktop and mobile',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto(studio);

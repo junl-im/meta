@@ -975,7 +975,7 @@
    is-layer-collapsed selector otherwise leaves the tool column behind. */
 @media(min-width:761px){
  .web-body,.web-body.is-tool-collapsed,.web-body.is-layer-collapsed,.web-body.is-tool-collapsed.is-layer-collapsed{grid-template-columns:var(--tool-column) minmax(0,1fr) var(--layer-column)}
- .web-body>.web-center{grid-column:2;min-width:0;overflow:hidden;border-radius:16px}
+ .web-body>.web-center{grid-column:2;min-width:0;overflow:hidden;margin:8px 4px 8px 4px;border:1px solid #ffffffc4;border-radius:16px;box-shadow:0 3px 12px #143e4810}
  .web-body>.web-glass-tools{grid-column:1;min-width:0}
  .web-body>.web-glass-layers{grid-column:3;min-width:0;border-radius:16px;margin-left:0}
 }
