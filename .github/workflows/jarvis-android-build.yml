@@ -54,6 +54,14 @@ jobs:
           assert text.count('</application>') == 1
           m.write_text(text.replace('</application>', addition + '\n    </application>'))
           PY
+          python3 projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py \
+            upstream/src/control/kotlin/dev/freedive/ModelSettings.kt
+
+      - name: Validate provider routing source
+        run: |
+          python3 -m py_compile projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py
+          grep -q 'jarvis_mode' upstream/src/control/kotlin/dev/freedive/ModelSettings.kt
+          grep -q 'JarvisModelsActivity' upstream/src/control/AndroidManifest.xml
 
       - name: Build APK
         working-directory: upstream
