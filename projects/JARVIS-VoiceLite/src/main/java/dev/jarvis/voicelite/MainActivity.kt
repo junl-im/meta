@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",27f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V0.8.0  •  음성 코어",12f,0xFF9CBACE.toInt()))
+        body.addView(label("J.A.R.V.I.S  V0.8.1  •  음성 코어",12f,0xFF9CBACE.toInt()))
         orb=OrbitView(this)
         body.addView(orb,LinearLayout.LayoutParams(dp(300),dp(300)).apply{topMargin=dp(4)})
         status=label("음성 대기 꺼짐",17f,Color.WHITE,true)

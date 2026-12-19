@@ -204,14 +204,18 @@ class VoiceWakeService : Service() {
         failures=0
         if(command.isEmpty()){
             expectingCommand=true
-            expectingUntilMs=System.currentTimeMillis()+8_000L
+            expectingUntilMs=System.currentTimeMillis()+15_000L
             state="명령을 기다리는 중"
             speak("네, 말씀하세요")
             main.postDelayed(next,1800L)
             return
         }
-        expectingCommand=false
-        state="마지막 명령: "+command.take(40)
+        // Follow-up window: for 30s after a command the user can keep
+        // talking without saying the wake word again. Each follow-up
+        // command refreshes the window.
+        expectingCommand=true
+        expectingUntilMs=System.currentTimeMillis()+30_000L
+        state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
         val action = JarvisIntentRouter.fromSpeech(command)
         if(action == null) {
             askBrain(command)
