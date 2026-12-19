@@ -198,32 +198,54 @@ class VoiceWakeService : Service() {
         executeAction(command, action)
     }
 
-    /** Local parser failed: ask the selected brain, if one is configured. */
+    /** Local parser failed: ask the selected brain. No API keys are used. */
     private fun askBrain(command:String){
-        val settings = JarvisBrain.load(this)
-        if(!settings.isConfigured) {
-            speak("아직 이해하지 못한 명령입니다. 다르게 말씀해 주세요.")
-            main.postDelayed(next,2200L)
-            return
-        }
-        state="자비스 두뇌에게 묻는 중"
-        speak("잠시만요.")
-        Thread {
-            val decision = JarvisBrain.decide(settings, command)
-            main.post {
-                when {
-                    decision?.action != null -> executeAction(command, decision.action)
-                    !decision?.reply.isNullOrBlank() -> {
-                        speak(decision!!.reply!!)
-                        main.postDelayed(next,2600L)
-                    }
-                    else -> {
-                        speak("두뇌가 답하지 못했습니다. 다르게 말씀해 주세요.")
-                        main.postDelayed(next,2200L)
-                    }
-                }
+        when(JarvisBrain.provider(this)) {
+            JarvisBrain.Provider.LOCAL -> {
+                speak("아직 이해하지 못한 명령입니다. 다르게 말씀해 주세요.")
+                main.postDelayed(next,2200L)
             }
-        }.start()
+            JarvisBrain.Provider.GEMINI_APP -> {
+                speak("Gemini 앱으로 넘기겠습니다. 붙여넣어 주세요.")
+                handOffToGemini(command)
+                main.postDelayed(next,2200L)
+            }
+            JarvisBrain.Provider.CHATGPT -> {
+                if(!JarvisBrain.isChatGptSignedIn(this)) {
+                    speak("ChatGPT 연결이 필요합니다. 자비스 두뇌 설정에서 로그인하세요.")
+                    main.postDelayed(next,2200L)
+                    return
+                }
+                state="ChatGPT에게 묻는 중"
+                speak("잠시만요.")
+                Thread {
+                    val decision = JarvisBrain.decideWithChatGpt(this, command)
+                    main.post {
+                        when {
+                            decision?.action != null -> executeAction(command, decision.action)
+                            !decision?.reply.isNullOrBlank() -> {
+                                speak(decision!!.reply!!)
+                                main.postDelayed(next,2600L)
+                            }
+                            else -> {
+                                speak("ChatGPT가 답하지 못했습니다. 다르게 말씀해 주세요.")
+                                main.postDelayed(next,2200L)
+                            }
+                        }
+                    }
+                }.start()
+            }
+        }
+    }
+
+    /** Google has no Gemini subscription sign-in for other apps: copy + open. */
+    private fun handOffToGemini(command:String){
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("jarvis", command))
+        val launch = packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
+            ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gemini.google.com/app"))
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(launch) }
     }
 
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){

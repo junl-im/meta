@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",27f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V0.6.0  •  음성 코어",12f,0xFF9CBACE.toInt()))
+        body.addView(label("J.A.R.V.I.S  V0.7.0  •  음성 코어",12f,0xFF9CBACE.toInt()))
         orb=OrbitView(this)
         body.addView(orb,LinearLayout.LayoutParams(dp(300),dp(300)).apply{topMargin=dp(4)})
         status=label("음성 대기 꺼짐",17f,Color.WHITE,true)
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
           LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(11)})
         body.addView(button("② 음성 호출 대기 시작 · 자동 최소화",true){startMic()},
           LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(12)})
-        body.addView(button("③ 자비스 두뇌 설정 (무료·Gemini·API)",false){
+        body.addView(button("③ 자비스 두뇌 설정 (무료·ChatGPT·Gemini)",false){
             startActivity(Intent(this,BrainSettingsActivity::class.java))
         },LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(11)})
         body.addView(button("음성 대기 중지",false){

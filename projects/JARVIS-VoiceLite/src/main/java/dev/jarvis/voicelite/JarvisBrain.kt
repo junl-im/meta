@@ -6,85 +6,206 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.net.HttpURLConnection
+import java.net.ServerSocket
 import java.net.URL
+import java.net.URLEncoder
 import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Selectable Jarvis brain.
- *
- * Free local commands always run first (see [JarvisCommandParser]); the
- * brain is only asked when the local parser does not understand. Providers:
- * - LOCAL: no network, free forever.
- * - GEMINI / OPENAI_COMPATIBLE: user-supplied API key, stored encrypted
- *   with an Android Keystore key, sent only to the chosen endpoint.
- * ChatGPT-account and on-device (Gemini Nano) providers are planned and
- * intentionally not faked here.
+ * Selectable Jarvis brain. No API keys anywhere, by design:
+ * - LOCAL: free on-device commands only (always the fast path).
+ * - CHATGPT: "Sign in with ChatGPT" plan usage. The user signs in with
+ *   their ChatGPT account; requests draw on their Plus/Pro plan through
+ *   the official open-source/local-app flow. No API key is created.
+ * - GEMINI_APP: Google offers no subscription sign-in for third-party
+ *   apps, so the question is handed to the Gemini app instead.
  */
 internal object JarvisBrain {
 
-    enum class Provider(val label: String, val defaultBaseUrl: String, val defaultModel: String) {
-        LOCAL("무료 로컬 명령만", "", ""),
-        GEMINI(
-            "Gemini API (무료 티어 가능)",
-            "https://generativelanguage.googleapis.com/v1beta/openai",
-            "gemini-3.8-flash"
-        ),
-        OPENAI_COMPATIBLE(
-            "OpenAI 호환 API (OpenRouter 등)",
-            "https://openrouter.ai/api/v1",
-            "openrouter/free"
-        )
-    }
-
-    data class Settings(
-        val provider: Provider,
-        val baseUrl: String,
-        val model: String,
-        val apiKey: String
-    ) {
-        val isConfigured: Boolean
-            get() = provider != Provider.LOCAL &&
-                baseUrl.startsWith("https://") && model.isNotBlank() && apiKey.isNotBlank()
+    enum class Provider(val label: String) {
+        LOCAL("무료 로컬 명령만 (기본)"),
+        CHATGPT("ChatGPT 계정 로그인 (구독 사용, API 키 없음)"),
+        GEMINI_APP("Gemini 앱 연동 (질문 넘기기)")
     }
 
     data class Decision(val action: JarvisIntentRouter.Action?, val reply: String?)
 
     private const val PREFS = "jarvis_brain"
-    private const val KEY_ALIAS = "jarvis_brain_api_key"
+    private const val KEY_ALIAS = "jarvis_brain_tokens"
+    private const val AUTHORIZE_URL = "https://auth.openai.com/api/accounts/authorize"
+    private const val TOKEN_URL = "https://auth.openai.com/api/accounts/oauth/token"
+    private const val RESOURCE = "https://api.openai.com/v1"
+    private const val SCOPES =
+        "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
+    const val CALLBACK_PORT = 1455
+    const val REDIRECT_URI = "http://127.0.0.1:$CALLBACK_PORT/auth/callback"
 
-    fun load(context: Context): Settings {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val provider = runCatching {
-            Provider.valueOf(prefs.getString("provider", Provider.LOCAL.name)!!)
-        }.getOrDefault(Provider.LOCAL)
-        return Settings(
-            provider = provider,
-            baseUrl = prefs.getString("base_url", provider.defaultBaseUrl) ?: provider.defaultBaseUrl,
-            model = prefs.getString("model", provider.defaultModel) ?: provider.defaultModel,
-            apiKey = decrypt(prefs.getString("api_key_enc", null))
-        )
+    fun provider(context: Context): Provider {
+        val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("provider", Provider.LOCAL.name)
+        return runCatching { Provider.valueOf(name!!) }.getOrDefault(Provider.LOCAL)
     }
 
-    fun save(context: Context, settings: Settings) {
+    fun setProvider(context: Context, provider: Provider) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("provider", settings.provider.name)
-            .putString("base_url", settings.baseUrl.trim().trimEnd('/'))
-            .putString("model", settings.model.trim())
-            .putString("api_key_enc", encrypt(settings.apiKey.trim()))
-            .apply()
+            .putString("provider", provider.name).apply()
     }
 
-    /**
-     * Ask the configured model to map an utterance to one allowed action or
-     * a short spoken reply. Blocking: call from a background thread.
-     */
-    fun decide(settings: Settings, utterance: String): Decision? {
-        if (!settings.isConfigured) return null
+    fun isChatGptSignedIn(context: Context): Boolean =
+        loadTokens(context).optString("refresh_token").isNotBlank()
+
+    fun signOutChatGpt(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("tokens_enc").remove("model").apply()
+    }
+
+    // --- Sign in with ChatGPT (official local/open-source flow) ---
+
+    class SignInAttempt(val authorizeUrl: String, private val verifier: String, val state: String) {
+        fun exchange(context: Context, code: String): Boolean {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val clientId = prefs.getString("client_id", null) ?: "dynamic_agent_client"
+            val form = mapOf(
+                "grant_type" to "authorization_code",
+                "client_id" to clientId,
+                "code" to code,
+                "code_verifier" to verifier,
+                "redirect_uri" to REDIRECT_URI,
+                "resource" to RESOURCE
+            )
+            val tokens = postForm(TOKEN_URL, form) ?: return false
+            if (tokens.optString("access_token").isBlank()) return false
+            saveTokens(context, tokens)
+            return true
+        }
+    }
+
+    fun beginSignIn(context: Context): SignInAttempt {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val hostId = prefs.getString("host_id", null) ?: ("urn:uuid:" + UUID.randomUUID()).also {
+            prefs.edit().putString("host_id", it).apply()
+        }
+        val issuedClientId = prefs.getString("client_id", null)
+        val verifier = randomUrlSafe(48)
+        val challenge = Base64.encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val state = randomUrlSafe(24)
+        val params = linkedMapOf(
+            "response_type" to "code",
+            "client_id" to (issuedClientId ?: "dynamic_agent_client"),
+            "redirect_uri" to REDIRECT_URI,
+            "scope" to SCOPES,
+            "resource" to RESOURCE,
+            "state" to state,
+            "nonce" to randomUrlSafe(24),
+            "code_challenge_method" to "S256",
+            "code_challenge" to challenge,
+            "ext_agent_host_id" to hostId
+        )
+        if (issuedClientId == null) params["agent_name_hint"] = "곰같은여우의 자비스"
+        val query = params.entries.joinToString("&") {
+            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+        }
+        return SignInAttempt("$AUTHORIZE_URL?$query", verifier, state)
+    }
+
+    /** Waits for the loopback OAuth callback. Blocking: background thread only. */
+    fun awaitCallback(expectedState: String, timeoutMs: Int = 300_000): String? {
+        ServerSocket(CALLBACK_PORT).use { server ->
+            server.soTimeout = timeoutMs
+            server.accept().use { socket ->
+                val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
+                val requestLine = reader.readLine() ?: return null
+                val path = requestLine.split(' ').getOrNull(1) ?: return null
+                val query = path.substringAfter('?', "")
+                val params = query.split('&').mapNotNull {
+                    val parts = it.split('=', limit = 2)
+                    if (parts.size == 2) parts[0] to java.net.URLDecoder.decode(parts[1], "UTF-8")
+                    else null
+                }.toMap()
+                val ok = params["state"] == expectedState && params["code"] != null
+                val html = if (ok) "<h2>자비스 연결 완료</h2><p>앱으로 돌아가세요.</p>"
+                else "<h2>연결 실패</h2><p>앱에서 다시 시도하세요.</p>"
+                val bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                    "Content-Length: ${html.toByteArray(Charsets.UTF_8).size}\r\n\r\n" + html)
+                    .toByteArray(Charsets.UTF_8)
+                socket.getOutputStream().write(bytes)
+                return if (ok) params["code"] else null
+            }
+        }
+    }
+
+    private fun refreshIfNeeded(context: Context): String? {
+        val tokens = loadTokens(context)
+        val expiresAt = tokens.optLong("expires_at_ms", 0L)
+        if (tokens.optString("access_token").isNotBlank() &&
+            System.currentTimeMillis() < expiresAt - 60_000L
+        ) return tokens.optString("access_token")
+        val refresh = tokens.optString("refresh_token")
+        if (refresh.isBlank()) return null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val clientId = prefs.getString("client_id", null) ?: return null
+        val renewed = postForm(
+            TOKEN_URL, mapOf(
+                "grant_type" to "refresh_token",
+                "client_id" to clientId,
+                "refresh_token" to refresh,
+                "resource" to RESOURCE
+            )
+        ) ?: return null
+        if (renewed.optString("access_token").isBlank()) return null
+        if (renewed.optString("refresh_token").isBlank()) renewed.put("refresh_token", refresh)
+        saveTokens(context, renewed)
+        return renewed.optString("access_token")
+    }
+
+    private fun pickModel(context: Context, accessToken: String): String? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getString("model", null)?.let { return it }
+        val connection = URL("$RESOURCE/models").openConnection() as HttpURLConnection
+        return try {
+            connection.setRequestProperty("Authorization", "Bearer $accessToken")
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 15_000
+            if (connection.responseCode !in 200..299) return null
+            val json = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).readText())
+            val models = json.optJSONArray("models") ?: json.optJSONArray("data") ?: return null
+            var slug: String? = null
+            for (i in 0 until models.length()) {
+                val model = models.optJSONObject(i) ?: continue
+                if (model.optString("visibility") == "list") {
+                    slug = model.optString("slug").ifBlank { model.optString("id") }
+                    break
+                }
+            }
+            if (slug.isNullOrBlank() && models.length() > 0) {
+                val first = models.optJSONObject(0)
+                slug = first?.optString("slug")?.ifBlank { first.optString("id") }
+            }
+            slug?.also { prefs.edit().putString("model", it).apply() }
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Ask ChatGPT (plan usage) to map an utterance to an action or a reply. Blocking. */
+    fun decideWithChatGpt(context: Context, utterance: String): Decision? {
+        val accessToken = refreshIfNeeded(context) ?: return null
+        val model = pickModel(context, accessToken) ?: return null
         val system = """
             You are GomFox Jarvis, a Korean Android voice assistant.
             Reply with ONE JSON object only, no markdown:
@@ -99,30 +220,38 @@ internal object JarvisBrain {
             If unsure, set both null.
         """.trimIndent()
         val body = JSONObject().apply {
-            put("model", settings.model)
-            put("temperature", 0.2)
+            put("model", model)
+            put("store", false)
+            put("stream", true)
             put(
-                "messages", JSONArray()
+                "input", JSONArray()
                     .put(JSONObject().put("role", "system").put("content", system))
                     .put(JSONObject().put("role", "user").put("content", utterance.take(300)))
             )
         }
-        val connection = URL(settings.baseUrl.trimEnd('/') + "/chat/completions")
-            .openConnection() as HttpURLConnection
+        val connection = URL("$RESOURCE/responses").openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000
-            connection.readTimeout = 25_000
+            connection.readTimeout = 60_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Authorization", "Bearer " + settings.apiKey)
+            connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode !in 200..299) return null
-            val text = connection.inputStream.bufferedReader(Charsets.UTF_8).readText()
-            val content = JSONObject(text)
-                .getJSONArray("choices").getJSONObject(0)
-                .getJSONObject("message").getString("content")
-            parseDecision(content)
+            val text = StringBuilder()
+            var completed = false
+            connection.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
+                if (!line.startsWith("data:")) return@forEachLine
+                val payload = line.removePrefix("data:").trim()
+                if (payload == "[DONE]") return@forEachLine
+                val event = runCatching { JSONObject(payload) }.getOrNull() ?: return@forEachLine
+                when (event.optString("type")) {
+                    "response.output_text.delta" -> text.append(event.optString("delta"))
+                    "response.completed" -> completed = true
+                }
+            }
+            if (!completed) null else parseDecision(text.toString())
         } catch (_: Exception) {
             null
         } finally {
@@ -153,7 +282,56 @@ internal object JarvisBrain {
         }
     }
 
-    // --- API key encryption with an Android Keystore AES key ---
+    // --- token storage, encrypted with an Android Keystore key ---
+
+    private fun saveTokens(context: Context, tokens: JSONObject) {
+        val expiresIn = tokens.optLong("expires_in", 3600L)
+        tokens.put("expires_at_ms", System.currentTimeMillis() + expiresIn * 1000L)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val editor = prefs.edit().putString("tokens_enc", encrypt(tokens.toString()))
+        // Dynamic registration returns the issued client id for later sign-ins.
+        val issued = tokens.optString("client_id")
+        if (issued.isNotBlank()) editor.putString("client_id", issued)
+        editor.apply()
+    }
+
+    private fun loadTokens(context: Context): JSONObject {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("tokens_enc", null)
+        val plain = decrypt(stored)
+        return runCatching { JSONObject(plain) }.getOrDefault(JSONObject())
+    }
+
+    private fun postForm(url: String, form: Map<String, String>): JSONObject? {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 20_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            val encoded = form.entries.joinToString("&") {
+                URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+            }
+            connection.outputStream.use { it.write(encoded.toByteArray(Charsets.UTF_8)) }
+            val stream = if (connection.responseCode in 200..299) connection.inputStream
+            else connection.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: return null
+            runCatching { JSONObject(text) }.getOrNull()
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun randomUrlSafe(bytes: Int): String {
+        val buffer = ByteArray(bytes)
+        SecureRandom().nextBytes(buffer)
+        return Base64.encodeToString(
+            buffer, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+    }
 
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -173,19 +351,16 @@ internal object JarvisBrain {
         return generator.generateKey()
     }
 
-    private fun encrypt(plain: String): String {
-        if (plain.isEmpty()) return ""
-        return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-            val iv = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
-            val data = Base64.encodeToString(
-                cipher.doFinal(plain.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP
-            )
-            "$iv:$data"
-        } catch (_: Exception) {
-            ""
-        }
+    private fun encrypt(plain: String): String = try {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val iv = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
+        val data = Base64.encodeToString(
+            cipher.doFinal(plain.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP
+        )
+        "$iv:$data"
+    } catch (_: Exception) {
+        ""
     }
 
     private fun decrypt(stored: String?): String {

@@ -23,6 +23,7 @@
     <package android:name="com.kakao.talk"/>
     <package android:name="com.sec.android.app.popupcalculator"/>
     <package android:name="com.google.android.calculator"/>
+      <package android:name="com.google.android.apps.bard"/>
   </queries>
   <application android:allowBackup="false"
        android:label="곰같은여우의 자비스"
