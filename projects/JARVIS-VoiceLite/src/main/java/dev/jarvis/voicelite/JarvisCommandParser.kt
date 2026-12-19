@@ -113,6 +113,9 @@ internal object JarvisCommandParser {
             "계산기" in value -> return JarvisIntentRouter.Action("calculator")
             "시계" in value || "알람" in value -> return JarvisIntentRouter.Action("alarms")
             "설정" in value -> return JarvisIntentRouter.Action("settings")
+            value in listOf("뮤직","음악","노래") ||
+                "뮤직" in value || "음악 틀어" in value || "노래 틀어" in value ->
+                return JarvisIntentRouter.Action("media_play_pause")
         }
 
         // Generic launch: "<앱 이름> 열어줘 / 실행해줘 / 켜줘"

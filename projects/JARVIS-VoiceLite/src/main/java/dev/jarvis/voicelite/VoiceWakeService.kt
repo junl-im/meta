@@ -183,7 +183,7 @@ class VoiceWakeService : Service() {
     }
 
     private val wake=Regex(
-        """^(?:(?:헤이|hey)\s*[,!]?\s*)?(?:자비스|저비스|jarvis)(?:야|아)?[\s,!?:~]*(.*)$""",
+        """^(?:(?:헤이|hey)\s*[,!]?\s*)?(?:자비스|저비스|자비수|자비쓰|jarvis|자비스야)(?:야|아)?[\s,!?:~]*(.*)$""",
         RegexOption.IGNORE_CASE
     )
 
@@ -200,7 +200,7 @@ class VoiceWakeService : Service() {
         val command=if(expectingCommand)
             extractCommand(words)?.takeIf { it.isNotEmpty() } ?: words.firstOrNull()?.trim()
             else extractCommand(words)
-        if(command==null) return repeatAfter(520L)
+        if(command==null) return repeatAfter(320L)
         release()
         failures=0
         if(command.isEmpty()){

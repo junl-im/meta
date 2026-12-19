@@ -65,6 +65,6 @@
         android:noHistory="true"
         android:excludeFromRecents="true"
         android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
-          <activity android:name=".BrainSettingsActivity" android:exported="false" android:label="자비스 두뇌 설정" />
+          <activity android:name=".BrainSettingsActivity" android:exported="false" android:label="자비스 설정" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

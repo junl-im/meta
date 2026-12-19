@@ -31,7 +31,7 @@ class BrainSettingsActivity : Activity() {
         val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(28))
+            setPadding(dp(22), dp(22), dp(22), dp(20))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(5,11,28), Color.rgb(7,20,36), Color.rgb(10,27,51)))
@@ -137,7 +137,26 @@ class BrainSettingsActivity : Activity() {
             setPadding(0, dp(16), 0, 0)
         })
 
-        setContentView(ScrollView(this).apply { addView(body) })
+        val card = ScrollView(this).apply {
+            addView(body)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(8,22,44), Color.rgb(5,15,34))
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(104,229,251))
+            }
+        }
+        val outer = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(Color.argb(160, 2, 6, 18))
+            setOnClickListener { finish() }
+        }
+        card.setOnClickListener { }
+        outer.addView(card, android.widget.FrameLayout.LayoutParams(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.82f).toInt(),
+            Gravity.CENTER))
+        setContentView(outer)
         refreshNote()
     }
 
