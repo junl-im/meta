@@ -120,7 +120,8 @@ class JarvisWakeService : Service(), RecognitionListener {
         if (triggered || stopping) return
         @Suppress("DEPRECATION")
         val alternatives = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-        if (!JarvisWakeMatcher.matches(alternatives)) return
+        val command = alternatives.firstNotNullOfOrNull { JarvisWakeMatcher.commandAfterWake(it) }
+            ?: return
         triggered = true
         main.removeCallbacks(retry)
         recognizer?.cancel()
@@ -128,14 +129,17 @@ class JarvisWakeService : Service(), RecognitionListener {
         recognizer = null
         main.postDelayed({
             val unlocked = !getSystemService(KeyguardManager::class.java).isKeyguardLocked
-            val started = unlocked && ControlService.connected?.startListening() == true
+            val control = ControlService.connected
+            val started = unlocked && (if (command.isBlank()) control?.startListening()
+                else control?.startGoal(command.take(512))) == true
             if (!started) Toast.makeText(this,
                 "Freedive Control 접근성을 켜고 잠금을 해제하세요", Toast.LENGTH_LONG).show()
             stopSelf()
         }, 650L)
     }
 
-    override fun onPartialResults(results: Bundle?) = inspect(results)
+    // Wait for the FINAL transcript so the command following "자비스" is not lost.
+    override fun onPartialResults(results: Bundle?) = Unit
     override fun onResults(results: Bundle?) {
         inspect(results)
         errors = 0
