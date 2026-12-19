@@ -32,6 +32,12 @@ class JarvisWakeActivity : Activity() {
         }
         root.addView(label("J A R V I S", 34f, true))
         root.addView(label("Freedive 기반 한국어 음성 호출", 16f))
+        root.addView(Button(this).apply {
+            text = "AI 엔진 설정 · 무료 / ChatGPT / Gemini Nano / GGUF"
+            setOnClickListener {
+                startActivity(Intent(this@JarvisWakeActivity, JarvisModelsActivity::class.java))
+            }
+        })
         status = label("대기 꺼짐", 15f)
         root.addView(status)
         root.addView(Button(this).apply {
