@@ -101,7 +101,7 @@ class VoiceWakeService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,WAKE_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("JARVIS Voice Lite • 호출 대기 중")
+            .setContentTitle("곰같은여우의 자비스 • 호출 대기 중")
             .setContentText("화면이 꺼지면 중지됩니다. 언제든 '중지'를 누르세요.")
             .setContentIntent(open)
             .setOngoing(true)
