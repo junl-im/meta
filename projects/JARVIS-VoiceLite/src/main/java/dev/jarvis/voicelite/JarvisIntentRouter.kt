@@ -8,43 +8,105 @@ import android.provider.MediaStore
 import android.provider.Settings
 import java.net.URLEncoder
 
-/** Fixed allowlist of harmless, user-spoken navigation intents. */
+/**
+ * Fixed allowlist of harmless, user-spoken navigation intents.
+ * Device actions that need no Activity (flashlight, volume, spoken answers)
+ * live in [JarvisDeviceActions]; this router only builds launch intents.
+ */
 internal object JarvisIntentRouter {
     data class Action(val type: String, val query: String = "")
 
-    fun fromSpeech(speech: String): Action? {
-        val value = speech.trim().take(180)
-        return when {
-            "유튜브" in value -> Action("youtube")
-            "카카오톡" in value -> Action("kakao")
-            "카메라" in value -> Action("camera")
-            "시계" in value || "알람" in value -> Action("alarms")
-            "설정" in value -> Action("settings")
-            "계산기" in value -> Action("calculator")
-            "검색" in value -> value.replace("검색해줘", "")
-                .replace("검색해", "").replace("검색", "").trim()
-                .take(100).takeIf { it.isNotBlank() }?.let { Action("search", it) }
-            else -> null
-        }
-    }
+    /** Types handled without launching an Activity. */
+    val deviceActionTypes = setOf(
+        "time", "date", "battery", "flashlight_on", "flashlight_off",
+        "volume_up", "volume_down", "volume_mute",
+        "media_play_pause", "media_next", "media_previous",
+        "stop_listening", "negated"
+    )
+
+    fun fromSpeech(speech: String): Action? = JarvisCommandParser.parse(speech)
 
     fun intent(context: Context, action: Action): Intent? {
         val pm = context.packageManager
         val target = when (action.type) {
             "youtube" -> pm.getLaunchIntentForPackage("com.google.android.youtube")
                 ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"))
+            "youtube_search" -> action.query.takeIf { it.isNotBlank() }?.let {
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        "https://www.youtube.com/results?search_query=" +
+                            URLEncoder.encode(it.take(100), "UTF-8")
+                    )
+                ).setPackage("com.google.android.youtube")
+            }
             "kakao" -> pm.getLaunchIntentForPackage("com.kakao.talk")
             "camera" -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
             "alarms" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
-            "settings" -> Intent(Settings.ACTION_SETTINGS)
-            "calculator" -> listOf("com.sec.android.app.popupcalculator",
-                "com.google.android.calculator").firstNotNullOfOrNull(pm::getLaunchIntentForPackage)
-            "search" -> action.query.takeIf { it.isNotBlank() && it.length <= 100 }?.let {
-                Intent(Intent.ACTION_VIEW, Uri.parse(
-                    "https://www.google.com/search?q=" + URLEncoder.encode(it, "UTF-8")))
+            "alarm" -> {
+                val parts = action.query.split(":")
+                val hour = parts.getOrNull(0)?.toIntOrNull()
+                val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                if (hour == null) null else Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                    putExtra(AlarmClock.EXTRA_HOUR, hour)
+                    putExtra(AlarmClock.EXTRA_MINUTES, minute)
+                    putExtra(AlarmClock.EXTRA_MESSAGE, "곰같은여우의 자비스")
+                    putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                }
             }
+            "timer" -> action.query.toIntOrNull()?.takeIf { it > 0 }?.let { seconds ->
+                Intent(AlarmClock.ACTION_SET_TIMER).apply {
+                    putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+                    putExtra(AlarmClock.EXTRA_MESSAGE, "곰같은여우의 자비스")
+                    putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                }
+            }
+            "settings" -> Intent(Settings.ACTION_SETTINGS)
+            "wifi_settings" -> Intent(Settings.ACTION_WIFI_SETTINGS)
+            "bluetooth_settings" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            "calculator" -> listOf(
+                "com.sec.android.app.popupcalculator",
+                "com.google.android.calculator"
+            ).firstNotNullOfOrNull(pm::getLaunchIntentForPackage)
+            "search" -> action.query.takeIf { it.isNotBlank() && it.length <= 100 }?.let {
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        "https://www.google.com/search?q=" +
+                            URLEncoder.encode(it, "UTF-8")
+                    )
+                )
+            }
+            "app" -> launchIntentForLabel(context, action.query)
             else -> null
         }
         return target?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+
+    /**
+     * Launch an installed launcher app by its spoken label.
+     * Uses only MAIN/LAUNCHER visibility declared in the manifest queries,
+     * never QUERY_ALL_PACKAGES.
+     */
+    private fun launchIntentForLabel(context: Context, spoken: String): Intent? {
+        val wanted = normalize(spoken)
+        if (wanted.isBlank()) return null
+        val pm = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val candidates = pm.queryIntentActivities(launcher, 0)
+        val exact = candidates.firstOrNull {
+            normalize(it.loadLabel(pm).toString()) == wanted
+        }
+        val partial = exact ?: candidates.firstOrNull {
+            val label = normalize(it.loadLabel(pm).toString())
+            label.isNotBlank() && (label.contains(wanted) || wanted.contains(label))
+        }
+        val info = partial?.activityInfo ?: return null
+        return Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setClassName(info.packageName, info.name)
+    }
+
+    private fun normalize(value: String): String =
+        value.lowercase().replace(Regex("[^0-9a-z가-힣]"), "")
 }

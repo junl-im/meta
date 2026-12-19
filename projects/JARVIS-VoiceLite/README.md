@@ -1,4 +1,6 @@
-# JARVIS Voice Lite V0.4.0 — Hands-free app opening
+# 곰같은여우의 자비스 V0.6.0 — Voice core
+
+V0.5 adds a testable Korean command parser: YouTube/web search, timer and alarm setting, flashlight, volume/media control, spoken time/date/battery answers, generic launcher-app opening by spoken name, negation guard ("열지 마" never executes), and an 8-second command window after a bare "자비스".
 
 Based on the earlier accessibility-free Voice Lite prototype.
 
@@ -14,8 +16,8 @@ Based on the earlier accessibility-free Voice Lite prototype.
 
 ## How to use
 
-1. Install V0.4.0 APK. Due to CI-generated debug signing keys, **you may need to remove the old JARVIS Voice Lite 0.3.1** before installation. This doesn't modify the blocked Freedive Control app.
-2. Open **JARVIS Voice Lite V0.4**.
+1. Install V0.6.0 APK. Due to CI-generated debug signing keys, **you may need to remove the old JARVIS Voice Lite 0.3.1** before installation. This doesn't modify the blocked Freedive Control app.
+2. Open **곰같은여우의 자비스**.
 3. Tap **① 기본 디지털 어시스턴트로 자비스 지정**. Android may warn that JARVIS replaces Bixby or Gemini as the default assistant; **confirm only if you want that change**. You can revert it any time under Android Settings → Apps → Default apps → Digital assistant app (path varies by One UI version).
 4. Confirm the status reads `기본 어시스턴트: 자비스 ✓`. If it doesn't, the device didn't assign the role and the app will keep the notification fallback.
 5. Tap **② 음성 호출 대기 시작**, allow microphone and optional notification permission.
@@ -44,3 +46,10 @@ Based on the earlier accessibility-free Voice Lite prototype.
 - App doesn't launch if locked, screen off, role revoked, or unsupported command.
 - Removing role produces notification fallback.
 - TTS announces a supported request.
+
+## V0.6.0 두뇌 선택
+- 무료 로컬 명령이 항상 먼저 실행되고, 못 알아들은 말만 선택한 AI에게 묻습니다.
+- ③ 자비스 두뇌 설정: 무료 로컬 / Gemini API / OpenAI 호환 API(OpenRouter 등).
+- API 키는 Android Keystore로 암호화해 기기 안에만 저장합니다. APK에 키를 넣지 않습니다.
+- AI는 허용된 액션 목록 안에서만 실행할 수 있습니다. 결제·전송·삭제·로그인은 AI가 실행할 수 없습니다.
+- ChatGPT 계정 로그인과 온디바이스(Gemini Nano)는 준비 중으로 표시만 하고 가짜로 구현하지 않았습니다.

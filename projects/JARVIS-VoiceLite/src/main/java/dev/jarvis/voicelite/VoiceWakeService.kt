@@ -48,6 +48,7 @@ class VoiceWakeService : Service() {
     private var generation = 0
     private var failures = 0
     private var expectingCommand = false
+    private var expectingUntilMs = 0L
     private var stopped = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -169,6 +170,11 @@ class VoiceWakeService : Service() {
     )
 
     private fun handle(words:List<String>){
+        // A bare "자비스" only opens an 8-second command window. Without a
+        // deadline, unrelated speech minutes later would run as a command.
+        if(expectingCommand && System.currentTimeMillis() > expectingUntilMs) {
+            expectingCommand=false
+        }
         val command=if(expectingCommand)words.firstOrNull()?.trim()
             else words.firstNotNullOfOrNull { wake.matchEntire(it.trim())?.groupValues?.get(1)?.trim() }
         if(command==null) return repeatAfter(520L)
@@ -176,18 +182,65 @@ class VoiceWakeService : Service() {
         failures=0
         if(command.isEmpty()){
             expectingCommand=true
+            expectingUntilMs=System.currentTimeMillis()+8_000L
+            state="명령을 기다리는 중"
             speak("네, 말씀하세요")
             main.postDelayed(next,1800L)
             return
         }
         expectingCommand=false
+        state="마지막 명령: "+command.take(40)
         val action = JarvisIntentRouter.fromSpeech(command)
+        if(action == null) {
+            askBrain(command)
+            return
+        }
+        executeAction(command, action)
+    }
+
+    /** Local parser failed: ask the selected brain, if one is configured. */
+    private fun askBrain(command:String){
+        val settings = JarvisBrain.load(this)
+        if(!settings.isConfigured) {
+            speak("아직 이해하지 못한 명령입니다. 다르게 말씀해 주세요.")
+            main.postDelayed(next,2200L)
+            return
+        }
+        state="자비스 두뇌에게 묻는 중"
+        speak("잠시만요.")
+        Thread {
+            val decision = JarvisBrain.decide(settings, command)
+            main.post {
+                when {
+                    decision?.action != null -> executeAction(command, decision.action)
+                    !decision?.reply.isNullOrBlank() -> {
+                        speak(decision!!.reply!!)
+                        main.postDelayed(next,2600L)
+                    }
+                    else -> {
+                        speak("두뇌가 답하지 못했습니다. 다르게 말씀해 주세요.")
+                        main.postDelayed(next,2200L)
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun executeAction(command:String, action:JarvisIntentRouter.Action){
         when {
-            action == null -> speak("이 명령은 현재 지원하지 않습니다.")
+            action.type == "stop_listening" -> {
+                speak("음성 대기를 종료합니다.")
+                main.postDelayed({ stopSelf() }, 1200L)
+                return
+            }
+            action.type in JarvisIntentRouter.deviceActionTypes -> {
+                val sentence = JarvisDeviceActions.execute(this, action)
+                speak(sentence ?: "이 기기에서는 실행할 수 없습니다.")
+            }
             JarvisIntentRouter.intent(this, action) == null ->
                 speak("해당 앱을 찾을 수 없습니다.")
             JarvisAssistantService.launch(this, action) ->
-                speak("실행하겠습니다.")
+                speak(confirmationFor(action))
             else -> {
                 speak("직접 실행을 사용하려면 자비스를 기본 디지털 어시스턴트로 선택하세요.")
                 JarvisIntentRouter.intent(this, action)?.let { postAction(command, it) }
@@ -195,6 +248,16 @@ class VoiceWakeService : Service() {
         }
         main.postDelayed(next,2200L)
     }
+
+    private fun confirmationFor(action: JarvisIntentRouter.Action): String =
+        when(action.type) {
+            "timer" -> "타이머를 맞췄습니다."
+            "alarm" -> "알람을 맞췄습니다."
+            "youtube_search" -> "유튜브에서 검색하겠습니다."
+            "search" -> "검색하겠습니다."
+            "app" -> action.query + " 실행하겠습니다."
+            else -> "실행하겠습니다."
+        }
 
     private fun speak(value:String){
         if(ttsReady) runCatching{tts?.speak(value,TextToSpeech.QUEUE_FLUSH,null,"jarvis") }
