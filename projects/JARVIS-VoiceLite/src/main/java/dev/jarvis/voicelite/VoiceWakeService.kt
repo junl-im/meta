@@ -41,6 +41,10 @@ class VoiceWakeService : Service() {
             private set
         @Volatile var state = "음성 대기 꺼짐"
             private set
+        @Volatile var lastHeard = ""
+            private set
+        @Volatile var speaking = false
+            private set
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -135,6 +139,8 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ko-KR")
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,5)
         }
         try {
             recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
@@ -156,7 +162,18 @@ class VoiceWakeService : Service() {
                     override fun onRmsChanged(rmsdB:Float)=Unit
                     override fun onBufferReceived(buffer:ByteArray?)=Unit
                     override fun onEndOfSpeech()=Unit
-                    override fun onPartialResults(results:Bundle?)=Unit
+                    override fun onPartialResults(results:Bundle?){
+                        if(mine!=generation)return
+                        @Suppress("DEPRECATION")
+                        val words=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                        val heard=words.firstOrNull()?.trim().orEmpty()
+                        if(heard.isNotEmpty()) lastHeard=heard
+                        // Continuous call: "자비스 뭐해줘" in one breath. Act as
+                        // soon as a partial result carries wake + command, so
+                        // endpointing cannot split it into a bare wake word.
+                        val command=extractCommand(words)
+                        if(!command.isNullOrEmpty() && command.length>=2) handle(words)
+                    }
                     override fun onEvent(type:Int,params:Bundle?)=Unit
                 })
                 startListening(request)
@@ -165,9 +182,12 @@ class VoiceWakeService : Service() {
     }
 
     private val wake=Regex(
-        """^(?:(?:헤이|hey)\s*[,!]?\s*)?(?:자비스|저비스|jarvis)(?:야)?(?=\s|[,!?:~]|$)\s*[,!?:~]?\s*(.*)$""",
+        """^(?:(?:헤이|hey)\s*[,!]?\s*)?(?:자비스|저비스|jarvis)(?:야|아)?[\s,!?:~]*(.*)$""",
         RegexOption.IGNORE_CASE
     )
+
+    private fun extractCommand(words:List<String>):String? =
+        words.firstNotNullOfOrNull { wake.matchEntire(it.trim())?.groupValues?.get(1)?.trim() }
 
     private fun handle(words:List<String>){
         // A bare "자비스" only opens an 8-second command window. Without a
@@ -175,8 +195,10 @@ class VoiceWakeService : Service() {
         if(expectingCommand && System.currentTimeMillis() > expectingUntilMs) {
             expectingCommand=false
         }
-        val command=if(expectingCommand)words.firstOrNull()?.trim()
-            else words.firstNotNullOfOrNull { wake.matchEntire(it.trim())?.groupValues?.get(1)?.trim() }
+        words.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { lastHeard=it }
+        val command=if(expectingCommand)
+            extractCommand(words)?.takeIf { it.isNotEmpty() } ?: words.firstOrNull()?.trim()
+            else extractCommand(words)
         if(command==null) return repeatAfter(520L)
         release()
         failures=0
@@ -282,7 +304,10 @@ class VoiceWakeService : Service() {
         }
 
     private fun speak(value:String){
-        if(ttsReady) runCatching{tts?.speak(value,TextToSpeech.QUEUE_FLUSH,null,"jarvis") }
+        if(!ttsReady) return
+        speaking=true
+        main.postDelayed({ speaking=false }, (value.length*180L).coerceIn(1200L,9000L))
+        runCatching{tts?.speak(value,TextToSpeech.QUEUE_FLUSH,null,"jarvis") }
     }
 
     private fun postAction(command:String,intent:Intent) {

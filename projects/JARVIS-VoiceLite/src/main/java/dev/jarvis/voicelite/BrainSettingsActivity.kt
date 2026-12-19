@@ -124,14 +124,18 @@ class BrainSettingsActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(attempt.authorizeUrl)))
             }
             val code = runCatching { JarvisBrain.awaitCallback(attempt.state) }.getOrNull()
-            val ok = code != null && attempt.exchange(this, code)
+            val failure = when {
+                code == null -> "브라우저 승인 후 앱으로 돌아오지 못했습니다. 다시 시도하세요."
+                else -> attempt.exchange(this, code)
+            }
             runOnUiThread {
-                Toast.makeText(
-                    this,
-                    if (ok) "ChatGPT 연결 완료" else "연결 실패: 다시 시도하세요",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (failure == null) {
+                    Toast.makeText(this, "ChatGPT 연결 완료", Toast.LENGTH_LONG).show()
+                } else {
+                    note.text = "연결 실패: $failure"
+                }
                 refreshNote()
+                if (failure != null) note.text = "연결 실패: $failure"
             }
         }.start()
     }

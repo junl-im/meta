@@ -71,8 +71,14 @@ internal object JarvisBrain {
 
     // --- Sign in with ChatGPT (official local/open-source flow) ---
 
-    class SignInAttempt(val authorizeUrl: String, private val verifier: String, val state: String) {
-        fun exchange(context: Context, code: String): Boolean {
+    class SignInAttempt(
+        val authorizeUrl: String,
+        private val verifier: String,
+        val state: String,
+        private val hostId: String
+    ) {
+        /** Returns null on success, or a human-readable failure reason. */
+        fun exchange(context: Context, code: String): String? {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val clientId = prefs.getString("client_id", null) ?: "dynamic_agent_client"
             val form = mapOf(
@@ -81,13 +87,34 @@ internal object JarvisBrain {
                 "code" to code,
                 "code_verifier" to verifier,
                 "redirect_uri" to REDIRECT_URI,
-                "resource" to RESOURCE
+                "resource" to RESOURCE,
+                "ext_agent_host_id" to hostId
             )
-            val tokens = postForm(TOKEN_URL, form) ?: return false
-            if (tokens.optString("access_token").isBlank()) return false
+            val tokens = postForm(TOKEN_URL, form)
+                ?: return "토큰 서버에 연결하지 못했습니다"
+            if (tokens.optString("access_token").isBlank()) {
+                val detail = tokens.optString("error_description")
+                    .ifBlank { tokens.optString("error") }
+                    .ifBlank { "access_token 없음" }
+                return "토큰 교환 실패: $detail"
+            }
+            // Issued client id may arrive as a field or as the id_token audience.
+            if (tokens.optString("client_id").isBlank()) {
+                audienceOf(tokens.optString("id_token"))?.let { tokens.put("client_id", it) }
+            }
             saveTokens(context, tokens)
-            return true
+            return null
         }
+    }
+
+    private fun audienceOf(idToken: String): String? {
+        val payload = idToken.split('.').getOrNull(1) ?: return null
+        return runCatching {
+            val json = JSONObject(
+                String(Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+            )
+            json.optString("aud").takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 
     fun beginSignIn(context: Context): SignInAttempt {
@@ -118,7 +145,7 @@ internal object JarvisBrain {
         val query = params.entries.joinToString("&") {
             URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
         }
-        return SignInAttempt("$AUTHORIZE_URL?$query", verifier, state)
+        return SignInAttempt("$AUTHORIZE_URL?$query", verifier, state, hostId)
     }
 
     /** Waits for the loopback OAuth callback. Blocking: background thread only. */

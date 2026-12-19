@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",27f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V0.7.0  •  음성 코어",12f,0xFF9CBACE.toInt()))
+        body.addView(label("J.A.R.V.I.S  V0.8.0  •  음성 코어",12f,0xFF9CBACE.toInt()))
         orb=OrbitView(this)
         body.addView(orb,LinearLayout.LayoutParams(dp(300),dp(300)).apply{topMargin=dp(4)})
         status=label("음성 대기 꺼짐",17f,Color.WHITE,true)
@@ -101,8 +101,13 @@ class MainActivity : Activity() {
         status.text =
             (if (AssistantSettings.isSelected(this)) "기본 어시스턴트: 자비스 ✓" else "기본 어시스턴트: 미설정") +
             " | " + (if(VoiceWakeService.active) VoiceWakeService.state else "음성 대기 꺼짐")
-        if(::orb.isInitialized) orb.mode =
-            if(VoiceWakeService.active) OrbitView.Mode.LISTENING else OrbitView.Mode.IDLE
+        if(::orb.isInitialized) orb.mode = when {
+            VoiceWakeService.speaking -> OrbitView.Mode.SPEAKING
+            VoiceWakeService.active -> OrbitView.Mode.LISTENING
+            else -> OrbitView.Mode.IDLE
+        }
+        if(VoiceWakeService.lastHeard.isNotEmpty())
+            status.text = status.text.toString() + "\n들은 말: " + VoiceWakeService.lastHeard.take(40)
     }
 
     private fun requestAssistantRole() {
@@ -112,6 +117,22 @@ class MainActivity : Activity() {
         }
         status.text = "설정에서 기본 디지털 어시스턴트 앱으로 곰같은여우의 자비스를 선택하세요"
         AssistantSettings.open(this)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("자비스를 닫을까요?")
+            .setMessage(if(VoiceWakeService.active)
+                "음성 대기는 계속 켜둘 수 있습니다." else "앱을 종료합니다.")
+            .setPositiveButton("닫기") { _, _ -> finish() }
+            .setNeutralButton("음성 대기 끄고 닫기") { _, _ ->
+                startService(Intent(this,VoiceWakeService::class.java)
+                    .setAction(VoiceWakeService.STOP))
+                finish()
+            }
+            .setNegativeButton("취소", null)
+            .show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
