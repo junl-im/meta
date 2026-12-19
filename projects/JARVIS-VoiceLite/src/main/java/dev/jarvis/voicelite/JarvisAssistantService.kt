@@ -20,7 +20,7 @@ class JarvisAssistantService : VoiceInteractionService() {
                 roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
         }
 
-        fun launch(context: Context, action: JarvisIntentRouter.Action): Boolean {
+        internal fun launch(context: Context, action: JarvisIntentRouter.Action): Boolean {
             if (!isSelected(context)) return false
             val service = connected.get() ?: return false
             if (JarvisIntentRouter.intent(context, action) == null) return false
