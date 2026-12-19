@@ -1,0 +1,70 @@
+name: JARVIS Voice Lite APK (No Accessibility)
+
+on:
+  push:
+    branches:
+      - feature/jarvis-mobile-freedive-v0-1
+    paths:
+      - 'projects/JARVIS-VoiceLite/**'
+      - '.github/workflows/jarvis-voice-lite.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android 35
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Restore Gradle wrapper from pinned MIT upstream
+        run: |
+          git init upstream
+          git -C upstream remote add origin https://github.com/LarryWg/freedive.git
+          git -C upstream fetch --depth 1 origin 33231ca05b46cc7ea52a3a6c2f59757785710fe6
+          git -C upstream checkout --detach FETCH_HEAD
+          cp upstream/gradlew projects/JARVIS-VoiceLite/gradlew
+          cp -r upstream/gradle projects/JARVIS-VoiceLite/gradle
+          chmod +x projects/JARVIS-VoiceLite/gradlew
+
+      - name: Build original permission-minimized app
+        working-directory: projects/JARVIS-VoiceLite
+        run: |
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Assert package does not request high-risk access
+        working-directory: projects/JARVIS-VoiceLite
+        run: |
+          APK="$(find build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          test -s "$APK"
+          AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
+          "$AAPT" dump permissions "$APK" | tee /tmp/jarvis-lite-permissions.txt
+          if grep -E 'BIND_ACCESSIBILITY_SERVICE|RECEIVE_SMS|READ_SMS|BIND_NOTIFICATION_LISTENER_SERVICE|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|CAPTURE_VIDEO_OUTPUT' /tmp/jarvis-lite-permissions.txt ; then
+            echo "Unexpected sensitive permission declared"; exit 1
+          fi
+          grep -q 'android.permission.RECORD_AUDIO' /tmp/jarvis-lite-permissions.txt
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+
+      - name: Upload safe voice test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Voice-Lite-V0.3.1-debug
+          path: projects/JARVIS-VoiceLite/build/outputs/apk/debug/*.apk
+          retention-days: 21
+          if-no-files-found: error
