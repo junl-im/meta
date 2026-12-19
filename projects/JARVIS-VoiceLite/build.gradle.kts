@@ -1,3 +1,4 @@
+import java.util.Base64
 plugins {
   id("com.android.application") version "8.9.2"
   id("org.jetbrains.kotlin.android") version "2.1.20"
@@ -44,7 +45,7 @@ if (!jarvisKeystore.exists()) {
         "rX8+QHL+jGBVqXuBAgNBLZBaHYBlhglzMTFCMBsGCSqGSIb3DQEJFDEOHgwAagBhAHIAdgBpAHMwIwYJKoZIhvcNAQkVMRYEFGnj" +
         "nHVrXmPQOYA4QeaNDY92PzclMEEwMTANBglghkgBZQMEAgEFAAQgJHXIsNBQ0zHKGX5B4gRAJjKfiuAnyDDNZllGQq5MlGQECHjM" +
         "yBdbGqPSAgIIAA==" 
-    jarvisKeystore.writeBytes(java.util.Base64.getDecoder().decode(encoded))
+    jarvisKeystore.writeBytes(Base64.getDecoder().decode(encoded))
 }
 
 android {
