@@ -31,11 +31,11 @@ internal class JarvisOrbView(context: Context) : View(context) {
         val r = minOf(width, height) * 0.35f
         if (r < 2f) return
         val seconds = (SystemClock.uptimeMillis() % 20000L) / 1000f
-        val pulse = (sin(seconds * 2.4) + 1.0) / 2.0
+        val pulse = (sin(seconds * 2.4f) + 1f) / 2f
 
         paint.style = Paint.Style.FILL
         paint.color = 0x1428BDF1
-        canvas.drawCircle(cx, cy, r * (1.23f + 0.08f * pulse.toFloat()), paint)
+        canvas.drawCircle(cx, cy, r * (1.23f + 0.08f * pulse), paint)
         paint.color = 0x3538BDE8
         canvas.drawCircle(cx, cy, r * 0.88f, paint)
 
@@ -63,7 +63,7 @@ internal class JarvisOrbView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, r * (0.19f + 0.035f * pulse.toFloat()), paint)
 
         for (i in 0..11) {
-            val angle = (i * Math.PI / 6f + seconds * 0.22).toFloat()
+            val angle = i * (Math.PI.toFloat() / 6f) + seconds * 0.22f
             paint.color = if (i % 3 == 0) cyan else 0x6682E9FC
             canvas.drawCircle(cx + (cos(angle) * r * 1.10f).toFloat(),
                 cy + (sin(angle) * r * 1.10f).toFloat(), r * 0.026f, paint)
