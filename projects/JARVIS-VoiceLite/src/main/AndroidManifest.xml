@@ -28,5 +28,32 @@
     </activity>
     <service android:name=".VoiceWakeService"
        android:exported="false" android:foregroundServiceType="microphone"/>
+    <!-- System-bound assistant. Requires explicit user choice via Android RoleManager. -->
+    <service android:name=".JarvisAssistantService"
+        android:exported="true"
+        android:permission="android.permission.BIND_VOICE_INTERACTION">
+      <intent-filter>
+        <action android:name="android.service.voice.VoiceInteractionService"/>
+      </intent-filter>
+      <meta-data android:name="android.voice_interaction"
+          android:resource="@xml/jarvis_assistant"/>
+    </service>
+    <service android:name=".JarvisAssistantSessionService"
+        android:exported="true"
+        android:permission="android.permission.BIND_VOICE_INTERACTION"/>
+    <service android:name=".JarvisRecognitionService"
+        android:exported="true"
+        android:permission="android.permission.BIND_SPEECH_RECOGNITION_SERVICE">
+      <intent-filter>
+        <action android:name="android.speech.RecognitionService"/>
+      </intent-filter>
+      <meta-data android:name="android.speech"
+          android:resource="@xml/jarvis_recognizer"/>
+    </service>
+    <activity android:name=".JarvisAssistantLaunchActivity"
+        android:exported="false"
+        android:noHistory="true"
+        android:excludeFromRecents="true"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
   </application>
 </manifest>
