@@ -84,9 +84,12 @@ class MainActivity : Activity() {
         val permissions=mutableListOf<String>()
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
             permissions.add(Manifest.permission.RECORD_AUDIO)
-        if(Build.VERSION.SDK_INT>=33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+        val flags=getSharedPreferences("permission_review",MODE_PRIVATE)
+        if(Build.VERSION.SDK_INT>=33 && !flags.getBoolean("notifications_asked",false) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+            flags.edit().putBoolean("notifications_asked",true).apply()
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
         if(permissions.isNotEmpty()) {requestPermissions(permissions.toTypedArray(),101);return}
         try {
             if(!VoiceWakeService.active) startForegroundService(Intent(this,VoiceWakeService::class.java))
