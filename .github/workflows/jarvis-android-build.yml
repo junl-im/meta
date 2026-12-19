@@ -56,12 +56,18 @@ jobs:
           PY
           python3 projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py \
             upstream/src/control/kotlin/dev/freedive/ModelSettings.kt
+          python3 projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_voice_ui.py \
+            upstream/src/control/kotlin/dev/freedive/ControlService.kt
+          sed -i 's/freediveVersionCode=11/freediveVersionCode=12/' upstream/gradle.properties
+          sed -i 's/freediveVersionName=0.6.2/freediveVersionName=0.3.0-jarvis/' upstream/gradle.properties
 
       - name: Validate provider routing source
         run: |
-          python3 -m py_compile projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py
+          python3 -m py_compile projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_voice_ui.py
           grep -q 'jarvis_mode' upstream/src/control/kotlin/dev/freedive/ModelSettings.kt
           grep -q 'JarvisModelsActivity' upstream/src/control/AndroidManifest.xml
+          grep -q 'jarvisBusy' upstream/src/control/kotlin/dev/freedive/ControlService.kt
+          grep -q 'moveTaskToBack(true)' upstream/src/control/kotlin/dev/freedive/JarvisWakeActivity.kt
 
       - name: Build APK
         working-directory: upstream
