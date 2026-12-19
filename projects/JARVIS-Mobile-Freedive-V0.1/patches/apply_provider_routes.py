@@ -24,10 +24,11 @@ replace_once(
         // JARVIS explicit user-choice entry points; no provider is selected automatically.
         when (intent.getStringExtra("jarvis_mode")) {
             "chatgpt" -> {
-                if (previous?.config?.provider == ModelProvider.CHATGPT &&
-                    previous.config.account != null) {
-                    connected(previous.config.account, previous.config.model)
-                } else signIn(ModelProvider.CHATGPT)
+                val account = previous?.config?.account?.takeIf {
+                    it.provider == ModelProvider.CHATGPT
+                }
+                if (account != null) connected(account, previous?.config?.model)
+                else signIn(ModelProvider.CHATGPT)
                 return
             }
             "nano" -> return configure(ModelProvider.PHONE,
@@ -49,10 +50,13 @@ replace_once(
     "            fun validServer(config: PlannerConfig): Boolean {\n",
     """            fun validServer(config: PlannerConfig): Boolean {
                 // A local-only selection must never become a remote paid endpoint.
-                if (intent.getStringExtra("jarvis_mode") == "gguf" &&
-                    !config.baseUrl.startsWith("http://127.0.0.1:")) {
-                    note.text = "로컬 GGUF 서버는 http://127.0.0.1:포트/v1 주소만 허용합니다"
-                    return false
+                if (intent.getStringExtra("jarvis_mode") == "gguf") {
+                    val uri = android.net.Uri.parse(config.baseUrl)
+                    if (uri.scheme != "http" || uri.host != "127.0.0.1" ||
+                        uri.port !in 1..65535) {
+                        note.text = "로컬 GGUF 서버는 http://127.0.0.1:포트/v1 주소만 허용합니다"
+                        return false
+                    }
                 }
 """)
 p.write_text(source, encoding="utf-8")
