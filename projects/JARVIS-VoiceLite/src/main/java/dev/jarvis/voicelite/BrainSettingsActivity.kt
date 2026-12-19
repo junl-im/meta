@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -23,6 +24,7 @@ class BrainSettingsActivity : Activity() {
 
     private lateinit var note: TextView
     private lateinit var chatGptButton: Button
+    private lateinit var testButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,11 +76,12 @@ class BrainSettingsActivity : Activity() {
         }
         body.addView(chatGptButton, LinearLayout.LayoutParams(-1, dp(56)))
 
-        body.addView(Button(this).apply {
+        testButton = Button(this).apply {
             text = "ChatGPT 연결 테스트"
             textSize = 16f
             setOnClickListener { testChatGpt() }
-        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
+        }
+        body.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
 
         body.addView(TextView(this).apply {
             text = "온디바이스 무료 AI 모델(Gemma 등)은 다음 버전에서 다운로드 방식으로 추가 예정입니다."
@@ -98,6 +101,11 @@ class BrainSettingsActivity : Activity() {
 
     private fun refreshNote() {
         val signedIn = JarvisBrain.isChatGptSignedIn(this)
+        val showChatGpt = JarvisBrain.provider(this) == JarvisBrain.Provider.CHATGPT
+        if (::chatGptButton.isInitialized)
+            chatGptButton.visibility = if (showChatGpt) View.VISIBLE else View.GONE
+        if (::testButton.isInitialized)
+            testButton.visibility = if (showChatGpt) View.VISIBLE else View.GONE
         chatGptButton.text = if (signedIn) "ChatGPT 연결 해제" else "ChatGPT 계정으로 연결"
         note.text = when (JarvisBrain.provider(this)) {
             JarvisBrain.Provider.LOCAL ->

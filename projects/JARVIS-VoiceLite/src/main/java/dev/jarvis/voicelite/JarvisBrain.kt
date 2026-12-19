@@ -150,28 +150,38 @@ internal object JarvisBrain {
 
     /** Waits for the loopback OAuth callback. Blocking: background thread only. */
     fun awaitCallback(expectedState: String, timeoutMs: Int = 300_000): String? {
+        val deadline = System.currentTimeMillis() + timeoutMs
         ServerSocket(CALLBACK_PORT).use { server ->
-            server.soTimeout = timeoutMs
-            server.accept().use { socket ->
-                val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
-                val requestLine = reader.readLine() ?: return null
-                val path = requestLine.split(' ').getOrNull(1) ?: return null
-                val query = path.substringAfter('?', "")
-                val params = query.split('&').mapNotNull {
-                    val parts = it.split('=', limit = 2)
-                    if (parts.size == 2) parts[0] to java.net.URLDecoder.decode(parts[1], "UTF-8")
-                    else null
-                }.toMap()
-                val ok = params["state"] == expectedState && params["code"] != null
-                val html = if (ok) "<h2>자비스 연결 완료</h2><p>앱으로 돌아가세요.</p>"
-                else "<h2>연결 실패</h2><p>앱에서 다시 시도하세요.</p>"
-                val bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                    "Content-Length: ${html.toByteArray(Charsets.UTF_8).size}\r\n\r\n" + html)
-                    .toByteArray(Charsets.UTF_8)
-                socket.getOutputStream().write(bytes)
-                return if (ok) params["code"] else null
+            while (System.currentTimeMillis() < deadline) {
+                server.soTimeout = (deadline - System.currentTimeMillis())
+                    .coerceIn(1_000L, timeoutMs.toLong()).toInt()
+                val socket = runCatching { server.accept() }.getOrNull() ?: return null
+                socket.use {
+                    val reader = BufferedReader(InputStreamReader(it.getInputStream()))
+                    val requestLine = reader.readLine() ?: return@use
+                    val path = requestLine.split(' ').getOrNull(1) ?: return@use
+                    // Ignore favicon/preconnect noise; only the callback counts.
+                    if (!path.startsWith("/auth/callback")) return@use
+                    val query = path.substringAfter('?', "")
+                    val params = query.split('&').mapNotNull { part ->
+                        val pieces = part.split('=', limit = 2)
+                        if (pieces.size == 2) pieces[0] to
+                            java.net.URLDecoder.decode(pieces[1], "UTF-8")
+                        else null
+                    }.toMap()
+                    val ok = params["state"] == expectedState && params["code"] != null
+                    val html = if (ok) "<h2>자비스 연결 완료</h2><p>앱으로 돌아가세요.</p>"
+                    else "<h2>연결 실패</h2><p>앱에서 다시 시도하세요.</p>"
+                    val bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                        "Content-Length: ${html.toByteArray(Charsets.UTF_8).size}\r\n\r\n" + html)
+                        .toByteArray(Charsets.UTF_8)
+                    it.getOutputStream().write(bytes)
+                    if (ok) return params["code"]
+                    if (params["error"] != null) return null
+                }
             }
         }
+        return null
     }
 
     private fun refreshIfNeeded(context: Context): String? {

@@ -132,6 +132,7 @@ class VoiceWakeService : Service() {
 
     private fun listen(){
         if(stopped||!active)return
+        if(speaking){ main.postDelayed(next,700L); return }
         if(!canListen()){stopSelf();return}
         release()
         val mine=generation
