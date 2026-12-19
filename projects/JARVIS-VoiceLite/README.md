@@ -1,26 +1,46 @@
-# JARVIS Voice Lite V0.3.1 — permission-minimized test
+# JARVIS Voice Lite V0.4.0 — Hands-free app opening
 
-A separate **original, accessibility-free** Android prototype to validate basic wake, voice and UI functionality on a device that blocks installation of the full Freedive Control APK.
+Based on the earlier accessibility-free Voice Lite prototype.
 
-## Security
-- NO AccessibilityService / BIND_ACCESSIBILITY_SERVICE.
-- NO screen capture, notification listener, SMS access, overlay over other apps, remote AI login or network permission.
-- RECORD_AUDIO only after a user button tap; foreground microphone notification and stop action always available.
-- Screen off stops the service. Android may terminate background recognition; SpeechRecognizer is not a true low-power hotword engine.
-- Simple hard-coded intent actions. Background app launch is done **only by user tapping a notification**, respecting Android's background activity policy.
-- Does not silently downgrade Android security, request removal of Play Protect, or masquerade as a full-screen automation app.
+## What has changed
 
-## Test
-1. Install the Lite APK, launch **JARVIS Voice Lite**.
-2. Tap '호출 대기 시작' and grant mic permission.
-3. On-device recognition must be available on your phone for Korean.
-4. Say '자비스', then say '유튜브 열어줘', or say '자비스, 설정 열어줘' in one phrase.
-5. The spoken confirmation and action notification are issued; tap notification to open.
-6. Stop using notification or re-open the app. Switching the screen off also stops listening.
+- **Default digital assistant mode (new)**: the user explicitly selects JARVIS as the Android default assistant using `RoleManager.ROLE_ASSISTANT`.
+- Then `VoiceWakeService` recognizes `자비스, 유튜브 열어줘`, checks a strict list of supported actions, and requests a system-mediated `VoiceInteractionService.showSession`. A `VoiceInteractionSession` starts a small transient assistant activity that forwards the intent to the requested app. **No notification tap is needed on Android devices that support this route.**
+- Without that system role, or if the assistant isn't currently bound, the old **tap-to-open notification fallback** remains. No unauthorized background activity launching.
+- No AccessibilityService, screen content read, gestures, screenshots, SMS, or remote AI endpoint.
+- Screen off stops wake recognition; no lock-screen unlock, bypass, always-on audio service guarantees, or unreviewed actions.
+- Spoken commands are limited to launching YouTube, KakaoTalk, camera, calculator, clock, settings, or a browser search. No payments, messages sent, purchases or account actions.
+- Local Korean speech recognition via Android on-device recognizer, local TTS. No API key required.
 
-## Limitations
-- No autonomous taps, input, screen reading, ChatGPT/Ollama/Gemini integration, or full JARVIS task agent.
-- Full Freedive-based Control remains a **separate** project that needs policy-compliant review and an appropriate distribution path. Play Protect blocking cannot be guaranteed to disappear merely by renaming or signing an APK.
-- Never declare isAccessibilityTool=true for an app not meant to assist people with disabilities.
+## How to use
 
-The full project remains in projects/JARVIS-Mobile-Freedive-V0.1. This Lite package ID is unique, so it does not overwrite the full app.
+1. Install V0.4.0 APK. Due to CI-generated debug signing keys, **you may need to remove the old JARVIS Voice Lite 0.3.1** before installation. This doesn't modify the blocked Freedive Control app.
+2. Open **JARVIS Voice Lite V0.4**.
+3. Tap **① 기본 디지털 어시스턴트로 자비스 지정**. Android may warn that JARVIS replaces Bixby or Gemini as the default assistant; **confirm only if you want that change**. You can revert it any time under Android Settings → Apps → Default apps → Digital assistant app (path varies by One UI version).
+4. Confirm the status reads `기본 어시스턴트: 자비스 ✓`. If it doesn't, the device didn't assign the role and the app will keep the notification fallback.
+5. Tap **② 음성 호출 대기 시작**, allow microphone and optional notification permission.
+6. The app minimizes. With the phone **screen on and unlocked**, say `자비스, 유튜브 열어줘` or `자비스, 계산기 열어줘`.
+7. If a supported assistant session starts, the target app should open without any notification tap. If the OS rejects or the assistant hasn't fully connected, the notification fallback can occur.
+8. To stop the microphone, use the persistent JARVIS notification's **중지** action. Turning off the screen also stops listening.
+
+## Implementation / caveats
+
+- Code files: `JarvisAssistantService.kt`, `JarvisAssistantSessionService.kt`, `JarvisAssistantSession.kt`, `JarvisAssistantLaunchActivity.kt`, `JarvisRecognitionService.kt`, `JarvisIntentRouter.kt`.
+- All activities triggered from the voice session use **only fixed, safe action types**, never an externally provided arbitrary Intent or shell command.
+- The assistant session requests **no assist screenshots or app content**.
+- Direct launch uses the system's selected-assistant route, NOT a background launch or Play Protect bypass.
+- `SpeechRecognizer` is not a power-efficient always-on wake-word detector. Background recognition can fail on particular Android / One UI devices.
+- This is an experimental debug build and may not be selectable as the default assistant on every firmware, or may fail to open some apps via OEM restrictions.
+- Granting the assistant role affects what happens when using Android's assistant shortcut; users can switch back.
+- The full Freedive Control prototype, which can read and tap other apps' screens, **remains separate and still faces Play Protect distribution checks**.
+- Status: source integration; first CI compile + package inspection pending. A successful build by itself does not prove a real Galaxy launch.
+
+## Verifiable acceptance tests
+
+- Play Protect stays enabled, no Accessibility declarations in APK.
+- On device, JARVIS appears in default assistant selection UI (if system supports).
+- Selecting JARVIS changes role check status to ✓.
+- With voice foreground service started, saying `자비스, 유튜브 열어줘` opens YouTube with **no notification tap**.
+- App doesn't launch if locked, screen off, role revoked, or unsupported command.
+- Removing role produces notification fallback.
+- TTS announces a supported request.
