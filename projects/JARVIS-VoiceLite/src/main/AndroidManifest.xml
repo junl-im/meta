@@ -6,6 +6,11 @@
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <queries>
     <intent><action android:name="android.speech.RecognitionService"/></intent>
+    <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+    <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+    <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA"/></intent>
+    <intent><action android:name="android.intent.action.SHOW_ALARMS"/></intent>
+    <intent><action android:name="android.settings.SETTINGS"/></intent>
     <package android:name="com.google.android.youtube"/>
     <package android:name="com.kakao.talk"/>
     <package android:name="com.sec.android.app.popupcalculator"/>
