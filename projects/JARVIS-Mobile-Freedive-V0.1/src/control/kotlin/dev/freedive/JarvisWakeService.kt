@@ -182,6 +182,8 @@ class JarvisWakeService : Service() {
             main.postDelayed(retry, 1_000L)
             return
         }
+        // Hide the leftover Freedive floating handle during quiet wake standby.
+        if (control.showing) control.hide()
         releaseRecognizer()
         val serial = epoch
         val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
