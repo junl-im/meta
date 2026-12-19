@@ -29,7 +29,7 @@ import android.provider.Settings
 import java.net.URLEncoder
 import java.util.Locale
 
-/** Voice-only assistant. No AccessibilityService, screen capture, or overlay. */
+/** Voice-only assistant. Uses the user-selected system VoiceInteractionSession for direct launching; no AccessibilityService. */
 class VoiceWakeService : Service() {
     companion object {
         const val STOP = "dev.jarvis.voicelite.STOP"
@@ -181,47 +181,27 @@ class VoiceWakeService : Service() {
             return
         }
         expectingCommand=false
-        val (answer,action)=commandAction(command)
-        speak(answer)
-        if(action!=null) postAction(command,action)
-        main.postDelayed(next,1700L)
+        val action = JarvisIntentRouter.fromSpeech(command)
+        when {
+            action == null -> speak("이 명령은 현재 지원하지 않습니다.")
+            JarvisIntentRouter.intent(this, action) == null ->
+                speak("해당 앱을 찾을 수 없습니다.")
+            JarvisAssistantService.launch(this, action) ->
+                speak("실행하겠습니다.")
+            else -> {
+                speak("직접 실행을 사용하려면 자비스를 기본 디지털 어시스턴트로 선택하세요.")
+                JarvisIntentRouter.intent(this, action)?.let { postAction(command, it) }
+            }
+        }
+        main.postDelayed(next,2200L)
     }
 
     private fun speak(value:String){
         if(ttsReady) runCatching{tts?.speak(value,TextToSpeech.QUEUE_FLUSH,null,"jarvis") }
     }
 
-    private fun commandAction(s:String):Pair<String,Intent?> {
-        val q=s.trim()
-        if(q.contains("유튜브"))
-            return "유튜브 실행 알림을 표시했습니다" to
-                Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com"))
-        if(q.contains("카카오톡"))
-            return "카카오톡 실행 알림을 표시했습니다" to
-                packageManager.getLaunchIntentForPackage("com.kakao.talk")
-        if(q.contains("카메라"))
-            return "카메라 실행 알림을 표시했습니다" to
-                Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-        if(q.contains("시계") || q.contains("알람"))
-            return "시계 실행 알림을 표시했습니다" to Intent(AlarmClock.ACTION_SHOW_ALARMS)
-        if(q.contains("설정"))
-            return "설정 실행 알림을 표시했습니다" to Intent(Settings.ACTION_SETTINGS)
-        if(q.contains("계산기")){
-            val apps=listOf("com.sec.android.app.popupcalculator","com.google.android.calculator")
-            val app=apps.firstNotNullOfOrNull {packageManager.getLaunchIntentForPackage(it)}
-            return (if(app==null)"계산기를 찾지 못했습니다" else "계산기 실행 알림을 표시했습니다") to app
-        }
-        if(q.contains("검색")){
-            val query=q.replace("검색해줘","").replace("검색해","").replace("검색","").trim()
-            if(query.isNotEmpty())
-                return "검색 실행 알림을 표시했습니다" to Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://www.google.com/search?q="+URLEncoder.encode(query,"UTF-8")))
-        }
-        return "이 명령은 음성 전용 테스트판에서 아직 지원하지 않습니다" to null
-    }
-
     private fun postAction(command:String,intent:Intent) {
-        // Do not launch background activities silently. Require a user tap.
+        // Only fallback when the app is NOT selected as system assistant.
         val target=intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val available=packageManager.resolveActivity(target,PackageManager.MATCH_DEFAULT_ONLY)!=null
         if(!available){speak("실행할 앱을 찾지 못했습니다");return}
