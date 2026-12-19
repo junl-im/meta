@@ -17,7 +17,8 @@
     <package android:name="com.google.android.calculator"/>
   </queries>
   <application android:allowBackup="false"
-       android:label="JARVIS Voice Lite"
+       android:label="곰같은여우의 자비스"
+       android:icon="@drawable/jarvis_app_icon"
        android:theme="@android:style/Theme.Material.Light.NoActionBar"
        android:usesCleartextTraffic="false">
     <activity android:name=".MainActivity" android:exported="true">
