@@ -2,6 +2,7 @@ package dev.jarvis.voicelite
 
 import android.Manifest
 import android.app.Activity
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -52,29 +53,59 @@ class MainActivity : Activity() {
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("J A R V I S",34f,cyan,true))
-        body.addView(label("VOICE LITE  •  권한 최소화 테스트",12f,0xFF9CBACE.toInt()))
+        body.addView(label("VOICE LITE V0.4  •  음성 자동 실행",12f,0xFF9CBACE.toInt()))
         body.addView(OrbitView(this),LinearLayout.LayoutParams(dp(208),dp(208)).apply{topMargin=dp(12)})
         status=label("음성 대기 꺼짐",17f,Color.WHITE,true)
         body.addView(status,LinearLayout.LayoutParams(-1,dp(50)))
-        body.addView(label("이 버전에는 화면 읽기·자동 터치 권한이 없습니다.\n명령을 듣고 실행 알림을 표시하는 안전한 테스트판입니다.",
-          13f,0xFFACD1E0.toInt()),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(22)})
-        body.addView(button("호출 대기 시작 · 자동 최소화",true){startMic()},
+        body.addView(label("직접 실행하려면 먼저 시스템 기본 디지털 어시스턴트로 자비스를 선택하세요.\n이 설정은 기존 Gemini·Bixby 호출 역할을 대체할 수 있습니다.",
+          13f,0xFFACD1E0.toInt()),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(16)})
+        body.addView(button("① 기본 디지털 어시스턴트로 자비스 지정",true) { requestAssistantRole() },
+          LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(11)})
+        body.addView(button("② 음성 호출 대기 시작 · 자동 최소화",true){startMic()},
           LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(12)})
         body.addView(button("음성 대기 중지",false){
             startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
             status.text="중지 요청됨"
         },LinearLayout.LayoutParams(-1,dp(54)))
         body.addView(label(
-          "예시: ‘자비스, 유튜브 열어줘’\n‘자비스, 설정 열어줘’\n명령 결과 알림을 눌러 앱 실행",
+          "예시: ‘자비스, 유튜브 열어줘’\n‘자비스, 계산기 열어줘’\n어시스턴트 지정 시 알림 탭 없이 실행 시도",
           14f,0xFFC8F7FF.toInt()).apply{setPadding(0,dp(23),0,dp(18))})
         body.addView(label(
-          "완전한 Freedive Control의 대체품이 아닙니다.\nPlay 프로텍트 해제는 필요하지 않습니다.\n화면이 꺼지면 듣기를 종료합니다.",
+          "기본 어시스턴트로 지정하지 않은 경우 알림 확인 방식 유지.\n화면 자동 터치·읽기·스크린샷 기능은 없습니다.\nPlay 프로텍트 해제는 필요하지 않습니다.\n화면이 꺼지면 듣기를 종료합니다.",
           12f,0xFF94ABBB.toInt()))
         setContentView(ScrollView(this).apply{isFillViewport=true;addView(body)})
     }
     override fun onResume() {
         super.onResume()
-        if(::status.isInitialized) status.text=if(VoiceWakeService.active) VoiceWakeService.state else "음성 대기 꺼짐"
+        if(::status.isInitialized) status.text =
+            (if (JarvisAssistantService.isSelected(this)) "기본 어시스턴트: 자비스 ✓" else "기본 어시스턴트: 미설정") +
+            " | " + (if(VoiceWakeService.active) VoiceWakeService.state else "음성 대기 꺼짐")
+    }
+
+    private fun requestAssistantRole() {
+        val manager = getSystemService(RoleManager::class.java)
+        if(manager == null || !manager.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+            status.text = "이 기기에서는 디지털 어시스턴트 역할을 선택할 수 없습니다"
+            return
+        }
+        if(manager.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+            status.text = "자비스가 이미 기본 디지털 어시스턴트입니다"
+            return
+        }
+        try {
+            startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), 403)
+        } catch (_: Exception) {
+            status.text = "기본 어시스턴트 선택 화면을 열지 못했습니다"
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 403) {
+            status.text = if (JarvisAssistantService.isSelected(this))
+                "기본 디지털 어시스턴트 설정 완료"
+                else "기본 어시스턴트를 선택하지 않았습니다. 알림 방식은 계속 사용할 수 있습니다"
+        }
     }
 
     private fun startMic() {
