@@ -29,7 +29,16 @@ class MainActivity : Activity() {
     private val cyan = 0xFF68E5FB.toInt()
     private fun dp(v: Int) = (resources.displayMetrics.density*v).toInt()
     private fun shape(color: Int) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(16).toFloat()
+        setColor(color); cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), 0xFF2E7FA8.toInt())
+    }
+    private fun glass(strong: Boolean) = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        if (strong) intArrayOf(0xFF0E5E7A.toInt(), 0xFF123A6E.toInt())
+        else intArrayOf(0xFF0B1E33.toInt(), 0xFF0E2A4A.toInt())
+    ).apply {
+        cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), if (strong) cyan else 0xFF2E7FA8.toInt())
     }
     private fun label(value: String, size: Float, color: Int=Color.WHITE, bold: Boolean=false): TextView =
         TextView(this).apply {
@@ -39,9 +48,10 @@ class MainActivity : Activity() {
         }
     private fun button(value: String, strong: Boolean, click: () -> Unit): Button =
         Button(this).apply {
-            text=value; textSize=15f; isAllCaps=false
-            setTextColor(if(strong) navy else Color.WHITE)
-            background=shape(if(strong) cyan else 0xFF1A3854.toInt())
+            text=value; textSize=13.5f; isAllCaps=false
+            setTextColor(if(strong) 0xFFDFF9FF.toInt() else 0xFFBFE9F7.toInt())
+            letterSpacing=0.04f
+            background=glass(strong)
             setOnClickListener{click()}
         }
 
@@ -50,36 +60,36 @@ class MainActivity : Activity() {
         window.statusBarColor=navy; window.navigationBarColor=navy
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
-            setPadding(dp(22),dp(28),dp(22),dp(30))
-            setBackgroundColor(navy)
+            setPadding(dp(20),dp(24),dp(20),dp(22))
+            background=GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF050B1C.toInt(),0xFF071424.toInt(),0xFF0A1B33.toInt()))
             gravity=Gravity.CENTER_HORIZONTAL
         }
-        body.addView(label("곰같은여우의 자비스",27f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V0.8.3  •  음성 코어",12f,0xFF9CBACE.toInt()))
+        body.addView(label("곰같은여우의 자비스",22f,cyan,true))
+        body.addView(label("J.A.R.V.I.S  V0.9.0",11f,0xFF9CBACE.toInt()))
         orb=OrbitView(this)
-        body.addView(orb,LinearLayout.LayoutParams(dp(300),dp(300)).apply{topMargin=dp(4)})
-        status=label("음성 대기 꺼짐",17f,Color.WHITE,true)
-        body.addView(status,LinearLayout.LayoutParams(-1,dp(50)))
-        body.addView(label("직접 실행하려면 먼저 시스템 기본 디지털 어시스턴트로 자비스를 선택하세요.\n이 설정은 기존 Gemini·Bixby 호출 역할을 대체할 수 있습니다.",
-          13f,0xFFACD1E0.toInt()),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(16)})
-        body.addView(button("① 기본 디지털 어시스턴트로 자비스 지정",true) { requestAssistantRole() },
-          LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(11)})
-        body.addView(button("② 음성 호출 대기 시작 · 자동 최소화",true){startMic()},
-          LinearLayout.LayoutParams(-1,dp(56)).apply{bottomMargin=dp(12)})
-        body.addView(button("③ 자비스 두뇌 설정 (무료·ChatGPT·Gemini)",false){
+        body.addView(orb,LinearLayout.LayoutParams(dp(348),dp(348)).apply{topMargin=dp(6)})
+        status=label("음성 대기 꺼짐",14f,Color.WHITE,true)
+        body.addView(status,LinearLayout.LayoutParams(-1,dp(46)))
+        body.addView(android.view.View(this),
+            LinearLayout.LayoutParams(-1,0,1f))
+        body.addView(button("① 기본 어시스턴트 지정",true) { requestAssistantRole() },
+          LinearLayout.LayoutParams(-1,dp(46)).apply{bottomMargin=dp(8)})
+        body.addView(button("② 음성 호출 대기 시작",true){startMic()},
+          LinearLayout.LayoutParams(-1,dp(46)).apply{bottomMargin=dp(8)})
+        val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        row.addView(button("③ 두뇌 설정",false){
             startActivity(Intent(this,BrainSettingsActivity::class.java))
-        },LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(11)})
-        body.addView(button("음성 대기 중지",false){
+        },LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(8)})
+        row.addView(button("음성 대기 중지",false){
             startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
             status.text="중지 요청됨"
-        },LinearLayout.LayoutParams(-1,dp(54)))
-        body.addView(label(
-          "예시: ‘자비스, 유튜브에서 고양이 검색해줘’\n‘자비스, 5분 타이머 맞춰줘’ · ‘자비스, 손전등 켜줘’\n‘자비스, 지금 몇 시야?’ · ‘자비스, 배터리 얼마 남았어?’\n설치된 앱은 이름으로 열 수 있어요: ‘자비스, 네이버 열어줘’",
-          14f,0xFFC8F7FF.toInt()).apply{setPadding(0,dp(23),0,dp(18))})
-        body.addView(label(
-          "기본 어시스턴트로 지정하지 않은 경우 알림 확인 방식 유지.\n이 설치용 코어에는 화면 읽기·자동 터치가 없습니다. 전체 제어판은 별도로 개발 중입니다.\nPlay 프로텍트 해제는 필요하지 않습니다.\n화면이 꺼지면 듣기를 종료합니다.",
-          12f,0xFF94ABBB.toInt()))
-        setContentView(ScrollView(this).apply{isFillViewport=true;addView(body)})
+        },LinearLayout.LayoutParams(0,dp(44),1f))
+        body.addView(row)
+        body.addView(label("“자비스, 지금 몇 시야?” · 명령 후 30초 이어말하기",
+          11.5f,0xFF7FA8C4.toInt()).apply{setPadding(0,dp(14),0,0)})
+        setContentView(body)
     }
     override fun onResume() {
         super.onResume()
@@ -121,18 +131,38 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        android.app.AlertDialog.Builder(this)
-            .setTitle("자비스를 닫을까요?")
-            .setMessage(if(VoiceWakeService.active)
-                "음성 대기는 계속 켜둘 수 있습니다." else "앱을 종료합니다.")
-            .setPositiveButton("닫기") { _, _ -> finish() }
-            .setNeutralButton("음성 대기 끄고 닫기") { _, _ ->
-                startService(Intent(this,VoiceWakeService::class.java)
-                    .setAction(VoiceWakeService.STOP))
-                finish()
+        val dialog = android.app.Dialog(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(22), dp(24), dp(18))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF0A1B33.toInt(), 0xFF071424.toInt())
+            ).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), cyan)
             }
-            .setNegativeButton("취소", null)
-            .show()
+        }
+        box.addView(label("자비스를 닫을까요?", 18f, cyan, true))
+        box.addView(label(
+            if (VoiceWakeService.active) "음성 대기는 계속 켜둘 수 있습니다."
+            else "앱을 종료합니다.",
+            13f, 0xFFACD1E0.toInt()
+        ).apply { setPadding(0, dp(8), 0, dp(16)) })
+        box.addView(button("닫기", true) { dialog.dismiss(); finish() },
+            LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
+        box.addView(button("음성 대기 끄고 닫기", false) {
+            startService(Intent(this, VoiceWakeService::class.java)
+                .setAction(VoiceWakeService.STOP))
+            dialog.dismiss(); finish()
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
+        box.addView(button("취소", false) { dialog.dismiss() },
+            LinearLayout.LayoutParams(-1, dp(46)))
+        dialog.setContentView(box)
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(dp(320), -2)
+        dialog.show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

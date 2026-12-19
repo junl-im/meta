@@ -32,7 +32,9 @@ class BrainSettingsActivity : Activity() {
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(28), dp(22), dp(28))
-            setBackgroundColor(Color.rgb(7, 10, 26))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(5,11,28), Color.rgb(7,20,36), Color.rgb(10,27,51)))
         }
         body.addView(TextView(this).apply {
             text = "자비스 두뇌 설정"
@@ -71,14 +73,32 @@ class BrainSettingsActivity : Activity() {
         body.addView(note)
 
         chatGptButton = Button(this).apply {
-            textSize = 17f
+            textSize = 15f
+            isAllCaps = false
+            setTextColor(Color.rgb(223,249,255))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(14,94,122), Color.rgb(18,58,110))
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(104,229,251))
+            }
             setOnClickListener { toggleChatGptSignIn() }
         }
         body.addView(chatGptButton, LinearLayout.LayoutParams(-1, dp(56)))
 
         testButton = Button(this).apply {
             text = "ChatGPT 연결 테스트"
-            textSize = 16f
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(Color.rgb(191,233,247))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(11,30,51), Color.rgb(14,42,74))
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(46,127,168))
+            }
             setOnClickListener { testChatGpt() }
         }
         body.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
