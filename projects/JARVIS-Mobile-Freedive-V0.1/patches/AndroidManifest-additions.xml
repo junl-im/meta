@@ -1,0 +1,11 @@
+<!-- Add inside <application> of Freedive src/control/AndroidManifest.xml -->
+<activity android:name=".JarvisWakeActivity" android:exported="true"
+  android:label="JARVIS 호출"
+  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+  </intent-filter>
+</activity>
+<service android:name=".JarvisWakeService" android:exported="false"
+  android:foregroundServiceType="microphone"/>
