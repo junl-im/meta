@@ -1,4 +1,4 @@
-name: JARVIS Voice Lite APK (No Accessibility)
+name: JARVIS Voice Lite V0.4 — Default Assistant Launch
 
 on:
   push:
@@ -59,12 +59,17 @@ jobs:
             echo "Unexpected sensitive permission declared"; exit 1
           fi
           grep -q 'android.permission.RECORD_AUDIO' /tmp/jarvis-lite-permissions.txt
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/jarvis-lite-manifest.txt
+          grep -q 'JarvisAssistantService' /tmp/jarvis-lite-manifest.txt
+          grep -q 'JarvisAssistantSessionService' /tmp/jarvis-lite-manifest.txt
+          grep -q 'JarvisRecognitionService' /tmp/jarvis-lite-manifest.txt
+          grep -q 'JarvisAssistantLaunchActivity' /tmp/jarvis-lite-manifest.txt
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$APK"
 
       - name: Upload safe voice test APK
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Voice-Lite-V0.3.1-debug
+          name: JARVIS-Voice-Lite-V0.4.0-debug
           path: projects/JARVIS-VoiceLite/build/outputs/apk/debug/*.apk
           retention-days: 21
           if-no-files-found: error
