@@ -52,8 +52,8 @@ class MainActivity : Activity() {
             setBackgroundColor(navy)
             gravity=Gravity.CENTER_HORIZONTAL
         }
-        body.addView(label("J A R V I S",34f,cyan,true))
-        body.addView(label("VOICE LITE V0.4  •  음성 자동 실행",12f,0xFF9CBACE.toInt()))
+        body.addView(label("곰같은여우의 자비스",27f,cyan,true))
+        body.addView(label("J.A.R.V.I.S  V0.4.1  •  음성 코어",12f,0xFF9CBACE.toInt()))
         body.addView(OrbitView(this),LinearLayout.LayoutParams(dp(208),dp(208)).apply{topMargin=dp(12)})
         status=label("음성 대기 꺼짐",17f,Color.WHITE,true)
         body.addView(status,LinearLayout.LayoutParams(-1,dp(50)))
@@ -71,7 +71,7 @@ class MainActivity : Activity() {
           "예시: ‘자비스, 유튜브 열어줘’\n‘자비스, 계산기 열어줘’\n어시스턴트 지정 시 알림 탭 없이 실행 시도",
           14f,0xFFC8F7FF.toInt()).apply{setPadding(0,dp(23),0,dp(18))})
         body.addView(label(
-          "기본 어시스턴트로 지정하지 않은 경우 알림 확인 방식 유지.\n화면 자동 터치·읽기·스크린샷 기능은 없습니다.\nPlay 프로텍트 해제는 필요하지 않습니다.\n화면이 꺼지면 듣기를 종료합니다.",
+          "기본 어시스턴트로 지정하지 않은 경우 알림 확인 방식 유지.\n이 설치용 코어에는 화면 읽기·자동 터치가 없습니다. 전체 제어판은 별도로 개발 중입니다.\nPlay 프로텍트 해제는 필요하지 않습니다.\n화면이 꺼지면 듣기를 종료합니다.",
           12f,0xFF94ABBB.toInt()))
         setContentView(ScrollView(this).apply{isFillViewport=true;addView(body)})
     }
