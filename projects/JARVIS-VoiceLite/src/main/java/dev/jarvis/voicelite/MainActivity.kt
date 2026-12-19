@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var orb: OrbitView
+    private lateinit var modeButton: Button
     private val navy = 0xFF071424.toInt()
     private val cyan = 0xFF68E5FB.toInt()
     private fun dp(v: Int) = (resources.displayMetrics.density*v).toInt()
@@ -60,36 +61,37 @@ class MainActivity : Activity() {
         window.statusBarColor=navy; window.navigationBarColor=navy
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
-            setPadding(dp(20),dp(24),dp(20),dp(22))
+            setPadding(dp(20),dp(28),dp(20),dp(20))
             background=GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF050B1C.toInt(),0xFF071424.toInt(),0xFF0A1B33.toInt()))
+                intArrayOf(0xFF03081A.toInt(),0xFF050F24.toInt(),0xFF081A33.toInt()))
             gravity=Gravity.CENTER_HORIZONTAL
         }
-        body.addView(label("곰같은여우의 자비스",22f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V0.9.0",11f,0xFF9CBACE.toInt()))
+        body.addView(label("곰같은여우의 자비스",20f,cyan,true))
+        body.addView(label("J.A.R.V.I.S  V1.0.0",10.5f,0xFF7FA8C4.toInt()))
+        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,0,0.6f))
         orb=OrbitView(this)
-        body.addView(orb,LinearLayout.LayoutParams(dp(348),dp(348)).apply{topMargin=dp(6)})
-        status=label("음성 대기 꺼짐",14f,Color.WHITE,true)
-        body.addView(status,LinearLayout.LayoutParams(-1,dp(46)))
-        body.addView(android.view.View(this),
-            LinearLayout.LayoutParams(-1,0,1f))
-        body.addView(button("① 기본 어시스턴트 지정",true) { requestAssistantRole() },
-          LinearLayout.LayoutParams(-1,dp(46)).apply{bottomMargin=dp(8)})
-        body.addView(button("② 음성 호출 대기 시작",true){startMic()},
-          LinearLayout.LayoutParams(-1,dp(46)).apply{bottomMargin=dp(8)})
-        val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        row.addView(button("③ 두뇌 설정",false){
+        body.addView(orb,LinearLayout.LayoutParams(dp(360),dp(360)))
+        status=label("음성 대기 꺼짐",13.5f,Color.WHITE,true)
+        body.addView(status,LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(10)})
+        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,0,1f))
+        modeButton=button("자비스 모드 시작",true){ toggleMode() }
+        body.addView(modeButton,LinearLayout.LayoutParams(-1,dp(52)))
+        val gearRow=LinearLayout(this).apply{
+            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.END
+        }
+        val gear=button("⚙",false){
             startActivity(Intent(this,BrainSettingsActivity::class.java))
-        },LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(8)})
-        row.addView(button("음성 대기 중지",false){
-            startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
-            status.text="중지 요청됨"
-        },LinearLayout.LayoutParams(0,dp(44),1f))
-        body.addView(row)
-        body.addView(label("“자비스, 지금 몇 시야?” · 명령 후 30초 이어말하기",
-          11.5f,0xFF7FA8C4.toInt()).apply{setPadding(0,dp(14),0,0)})
+        }.apply{ textSize=20f; alpha=0.55f }
+        gearRow.addView(gear,LinearLayout.LayoutParams(dp(52),dp(52)).apply{topMargin=dp(10)})
+        body.addView(gearRow,LinearLayout.LayoutParams(-1,-2))
         setContentView(body)
+        // First run: if Jarvis is not the default assistant, open settings first.
+        val prefs=getSharedPreferences("permission_review",MODE_PRIVATE)
+        if(!AssistantSettings.isSelected(this) && !prefs.getBoolean("settings_shown",false)) {
+            prefs.edit().putBoolean("settings_shown",true).apply()
+            startActivity(Intent(this,BrainSettingsActivity::class.java))
+        }
     }
     override fun onResume() {
         super.onResume()
@@ -116,8 +118,18 @@ class MainActivity : Activity() {
             VoiceWakeService.active -> OrbitView.Mode.LISTENING
             else -> OrbitView.Mode.IDLE
         }
+        if(::modeButton.isInitialized)
+            modeButton.text = if(VoiceWakeService.active) "자비스 모드 중지" else "자비스 모드 시작"
         if(VoiceWakeService.lastHeard.isNotEmpty())
             status.text = status.text.toString() + "\n들은 말: " + VoiceWakeService.lastHeard.take(40)
+    }
+
+    private fun toggleMode() {
+        if(VoiceWakeService.active) {
+            startService(Intent(this,VoiceWakeService::class.java)
+                .setAction(VoiceWakeService.STOP))
+            status.text="자비스 모드 중지됨"
+        } else startMic()
     }
 
     private fun requestAssistantRole() {

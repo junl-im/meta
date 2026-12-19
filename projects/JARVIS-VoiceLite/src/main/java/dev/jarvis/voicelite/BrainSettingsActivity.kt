@@ -37,7 +37,7 @@ class BrainSettingsActivity : Activity() {
                 intArrayOf(Color.rgb(5,11,28), Color.rgb(7,20,36), Color.rgb(10,27,51)))
         }
         body.addView(TextView(this).apply {
-            text = "자비스 두뇌 설정"
+            text = "자비스 설정"
             textSize = 24f
             setTextColor(Color.rgb(125, 240, 255))
             gravity = Gravity.CENTER
@@ -49,6 +49,33 @@ class BrainSettingsActivity : Activity() {
             setPadding(0, dp(12), 0, dp(16))
         })
 
+        body.addView(TextView(this).apply {
+            text = "기본 어시스턴트"
+            textSize = 16f
+            setTextColor(Color.rgb(125, 240, 255))
+            setPadding(0, dp(6), 0, dp(8))
+        })
+        body.addView(Button(this).apply {
+            text = if (AssistantSettings.isSelected(this@BrainSettingsActivity))
+                "기본 어시스턴트: 자비스 ✓ (바꾸기)" else "기본 어시스턴트로 자비스 지정"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(Color.rgb(223,249,255))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(14,94,122), Color.rgb(18,58,110))
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), Color.rgb(104,229,251))
+            }
+            setOnClickListener { AssistantSettings.open(this@BrainSettingsActivity) }
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(18) })
+        body.addView(TextView(this).apply {
+            text = "자비스 두뇌"
+            textSize = 16f
+            setTextColor(Color.rgb(125, 240, 255))
+            setPadding(0, 0, 0, dp(8))
+        })
         val radios = RadioGroup(this)
         JarvisBrain.Provider.entries.forEachIndexed { index, provider ->
             radios.addView(RadioButton(this).apply {
