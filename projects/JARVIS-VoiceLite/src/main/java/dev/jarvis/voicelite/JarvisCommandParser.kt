@@ -24,7 +24,9 @@ internal object JarvisCommandParser {
     )
 
     fun parse(raw: String): JarvisIntentRouter.Action? {
-        val value = raw.trim().replace(Regex("\\s+"), " ").trimEnd('.', ',', '?', '!', '。').take(180)
+        val value = raw.trim().replace(Regex("\\s+"), " ")
+            .replace(Regex("(열어|실행해|켜|띄워) 줘"), "$1줘")
+            .trimEnd('.', ',', '?', '!', '。').take(180)
         if (value.isBlank()) return null
         if (negations.any { it in value }) return JarvisIntentRouter.Action("negated")
 
@@ -110,7 +112,7 @@ internal object JarvisCommandParser {
         }
 
         // Known app launches.
-        val opens = Regex("열어|실행|켜줘|보여줘|띄워줘").containsMatchIn(value)
+        val opens = Regex("열어|실행|켜줘|켜줄래|보여줘|띄워줘").containsMatchIn(value)
         when {
             ("유튜브" in value && opens) || value == "유튜브" -> return JarvisIntentRouter.Action("youtube")
             (("카카오톡" in value || "카톡" in value) && opens) || value in setOf("카카오톡", "카톡") -> return JarvisIntentRouter.Action("kakao")
@@ -124,7 +126,7 @@ internal object JarvisCommandParser {
         }
 
         // Generic launch: "<앱 이름> 열어줘 / 실행해줘 / 켜줘"
-        val launch = Regex("^(.+?)\\s*(열어줘|열어달라|열어|실행해줘|실행해달라|실행해|실행|켜줘|켜달라|켜|틀어줘)$")
+        val launch = Regex("^(.+?)\\s*(열어줘|열어줄래|열어달라|열어|실행해줘|실행해줄래|실행해달라|실행해|실행|켜줘|켜줄래|켜달라|켜|띄워줘|틀어줘)$")
             .matchEntire(value)
         if (launch != null) {
             val app = launch.groupValues[1].trim().trim(',', ' ')

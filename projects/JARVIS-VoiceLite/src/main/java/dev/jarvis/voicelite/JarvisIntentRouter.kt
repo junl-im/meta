@@ -104,6 +104,39 @@ internal object JarvisIntentRouter {
             .sortedByDescending { normalize(it.second) == wanted }
     }
 
+    fun launcherLabels(context: Context): List<String> = runCatching {
+        val pm = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        pm.queryIntentActivities(launcher, 0).mapNotNull { info ->
+            runCatching { info.loadLabel(pm).toString().trim() }.getOrNull()
+        }.filter { it.length in 2..30 }.distinct().take(200)
+    }.getOrDefault(emptyList())
+
+    internal fun closestAppLabel(labels: List<String>, spoken: String): String? {
+        val wanted = normalize(spoken)
+        if (wanted.length !in 2..30) return null
+        val scored = labels.map { it to editDistance(wanted, normalize(it)) }
+            .filter { it.second in 1..2 }
+        val best = scored.minOfOrNull { it.second } ?: return null
+        return scored.filter { it.second == best }.singleOrNull()?.first
+    }
+
+    private fun editDistance(a: String, b: String): Int {
+        if (kotlin.math.abs(a.length - b.length) > 2) return 3
+        val row = IntArray(b.length + 1) { it }
+        for (i in a.indices) {
+            var previous = row[0]
+            row[0] = i + 1
+            for (j in b.indices) {
+                val old = row[j + 1]
+                row[j + 1] = minOf(row[j + 1] + 1, row[j] + 1,
+                    previous + if (a[i] == b[j]) 0 else 1)
+                previous = old
+            }
+        }
+        return row[b.length]
+    }
+
     private fun launchIntentForLabel(context: Context, spoken: String): Intent? {
         val selected = chooseUniqueApp(matchingApps(context, spoken), spoken) ?: return null
         val pm = context.packageManager

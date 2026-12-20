@@ -74,7 +74,9 @@ class VoiceWakeService : Service() {
         var beforeTapText: String? = null
     )
     private var findRun: FindRun? = null
+    private var pendingAppConfirmation: String? = null
     private val memory by lazy { JarvisMemoryStore(this) }
+    private val appSpeechHints by lazy { JarvisIntentRouter.launcherLabels(this) }
     private var savedVolume: Int? = null
     private fun boostVolume() {
         val audio = getSystemService(android.media.AudioManager::class.java) ?: return
@@ -242,9 +244,10 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,5)
             if(android.os.Build.VERSION.SDK_INT >= 33) {
+                val preferred = memory.entries().filter { it.confirmed }.map { it.label }.take(12)
                 val hints = listOf("자비스", "자비스야", "음악 틀어줘", "내비 열어줘", "타이머 맞춰줘", "손전등 켜줘") +
-                    memory.entries().filter { it.confirmed }.map { it.label }.take(12)
-                putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints.distinct()))
+                    preferred + preferred.map { "앱 $it 열어줘" } + appSpeechHints.take(60)
+                putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints.distinct().take(90)))
             }
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,1000L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,700L)
@@ -305,7 +308,9 @@ class VoiceWakeService : Service() {
         // Follow-up expires 5/10/15/30s after the actual response. Idle wake detection continues.
         if(expectingCommand && SystemClock.elapsedRealtime() >= expectingUntilMs) {
             expectingCommand=false
+            pendingAppConfirmation=null
         }
+        val wasFollowing = expectingCommand
         words.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { lastHeard=it }
         val command=if(expectingCommand)
             extractCommand(words)?.takeIf { it.isNotEmpty() } ?: words.firstOrNull()?.trim()
@@ -326,6 +331,25 @@ class VoiceWakeService : Service() {
         expectingCommand=true
         expectingUntilMs=Long.MAX_VALUE
         state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
+        val appAlternatives = AppSpeechAlternatives.names(words.mapNotNull { word ->
+            wake.matchEntire(word.trim())?.groupValues?.get(1)?.trim()
+                ?: word.trim().takeIf { wasFollowing }
+        })
+        if (appAlternatives.size > 1 && JarvisCommandParser.parse(command)?.type == "app") {
+            speak("앱 이름이 여러 가지로 들렸습니다. 다시 천천히 말씀해 주세요.")
+            return
+        }
+        pendingAppConfirmation?.let { label ->
+            pendingAppConfirmation = null
+            when (command.trim().trimEnd('.', '!', '?')) {
+                "맞아", "맞아요", "응", "네", "그래" -> {
+                    executeAction(command, JarvisIntentRouter.Action("app", label)); return
+                }
+                "아니", "아니야", "아니요" -> {
+                    speak("알겠습니다. 앱 이름을 다시 말씀해 주세요."); return
+                }
+            }
+        }
         if (command.contains("찾") && listOf("눌러", "터치해", "클릭해").any { command.contains(it) }) {
             val target = FindAndTapCommand.parse(command)
             val svc = JarvisAccessibilityService.instance
@@ -561,6 +585,14 @@ class VoiceWakeService : Service() {
     }
 
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){
+        if (action.type == "app" && JarvisIntentRouter.intent(this, action) == null) {
+            val candidate = JarvisIntentRouter.closestAppLabel(appSpeechHints, action.query)
+            if (candidate != null) {
+                pendingAppConfirmation = candidate
+                speak("${candidate} 앱을 말씀하셨나요? 맞아 또는 아니야라고 답해 주세요.")
+            } else speak("해당 앱을 찾을 수 없습니다. 앱 이름을 다시 말씀해 주세요.")
+            return
+        }
         when {
             action.type == "stop_listening" -> {
                 expectingCommand=false
@@ -640,6 +672,7 @@ class VoiceWakeService : Service() {
     override fun onDestroy(){
         stopped=true;active=false;thinking=false;speaking=false;hudMicLevel=0f;state="음성 대기 꺼짐"
         findRun = null
+        pendingAppConfirmation = null
         main.removeCallbacksAndMessages(null)
         HudPresentation.reset()
         JarvisAccessibilityService.instance?.hideHudOverlay()

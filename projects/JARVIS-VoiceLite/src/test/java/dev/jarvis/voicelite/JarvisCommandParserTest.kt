@@ -45,6 +45,9 @@ class JarvisCommandParserTest {
         assertEquals("네이버", action?.query)
         assertEquals("뮤즈", parse("앱 뮤즈 열어줘")?.query)
         assertEquals("뮤즈", parse("뮤즈 앱 열어줘")?.query)
+        assertEquals("뮤즈", parse("앱 뮤즈 열어 줘")?.query)
+        assertEquals("뮤즈", parse("뮤즈 실행해줄래")?.query)
+        assertEquals("뮤즈", parse("뮤즈 앱 띄워줘")?.query)
     }
 
     @Test fun unknownCommandIsNull() {
@@ -88,5 +91,10 @@ class AppSelectionTest {
         val apps = listOf("a" to "뮤즈", "b" to "뮤즈 플레이어")
         org.junit.Assert.assertEquals("a", JarvisIntentRouter.chooseUniqueApp(apps, "뮤즈")?.first)
         org.junit.Assert.assertNull(JarvisIntentRouter.chooseUniqueApp(apps, "뮤")?.first)
+    }
+    @org.junit.Test fun fuzzyAppCandidateNeedsUniqueName() {
+        org.junit.Assert.assertEquals("뮤즈", JarvisIntentRouter.closestAppLabel(listOf("뮤즈", "카메라"), "무즈"))
+        org.junit.Assert.assertNull(JarvisIntentRouter.closestAppLabel(listOf("뮤즈", "뉴스"), "무즈"))
+        org.junit.Assert.assertNull(JarvisIntentRouter.closestAppLabel(listOf("뮤즈"), "뮤즈"))
     }
 }
