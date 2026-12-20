@@ -69,11 +69,11 @@ class MainActivity : Activity() {
             setPadding(dp(18),dp(22),dp(18),0)
         }
         top.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        top.addView(label("J.A.R.V.I.S   /   V1.5.0",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
+        top.addView(label("J.A.R.V.I.S   /   V1.6.0",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
         root.addView(top,android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
         val bottom=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL
-            setPadding(dp(18),0,dp(18),dp(18))
+            setPadding(dp(28),0,dp(28),dp(18))
         }
         status=label("음성 대기 꺼짐",13f,0xFFD2EDFB.toInt(),true)
         bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})
@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         root.setOnApplyWindowInsetsListener { view,insets ->
             val b=insets.getInsets(android.view.WindowInsets.Type.systemBars())
             top.setPadding(dp(18),dp(22)+b.top,dp(18),0)
-            bottom.setPadding(dp(18),0,dp(18),dp(18)+b.bottom);insets
+            bottom.setPadding(dp(28),0,dp(28),dp(18)+b.bottom);insets
         }
         root.requestApplyInsets()
         // First run: if Jarvis is not the default assistant, open settings first.
@@ -164,6 +164,7 @@ class MainActivity : Activity() {
         }
         if(::modeButton.isInitialized)
             modeButton.text = if(VoiceWakeService.active) "자비스 모드 중지" else "자비스 모드 시작"
+        status.text = status.text.toString() + "\n무료 AI: " + NanoBrain.status
         if(VoiceWakeService.lastHeard.isNotEmpty())
             status.text = status.text.toString() + "\n들은 말: " + VoiceWakeService.lastHeard.take(40)
     }
