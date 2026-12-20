@@ -289,6 +289,27 @@ class VoiceWakeService : Service() {
             if(category == "music") { executeAction(command, JarvisIntentRouter.Action("media_play_pause")); return }
             speak("기억한 내비 앱이 없습니다. 예를 들어 '네비는 티맵으로 기억해'라고 말해 주세요."); return
         }
+        if (command.contains("화면") && (command.contains("읽") || command.contains("뭐") || command.contains("보여"))) {
+            val svc = JarvisAccessibilityService.instance
+            if (svc == null) speak("화면제어가 꺼져 있습니다. 설정 접근성에서 자비스 화면제어를 켜 주세요.")
+            else {
+                val texts = svc.screenText()
+                speak(if (texts.isEmpty()) "화면에서 읽을 글자를 찾지 못했습니다."
+                      else "화면에는 " + texts.take(12).joinToString(", ") + " 등이 보입니다.")
+            }
+            return
+        }
+        Regex("^(.+?)(?:을|를)?\\s*(?:눌러|터치해|클릭해)").find(command)?.let { m ->
+            val target = m.groupValues[1].trim()
+            val svc = JarvisAccessibilityService.instance
+            when {
+                svc == null -> speak("화면제어가 꺼져 있습니다. 설정 접근성에서 자비스 화면제어를 켜 주세요.")
+                target.isBlank() -> speak("무엇을 누를지 말씀해 주세요.")
+                svc.tapByText(target) -> speak(target + " 눌렀습니다.")
+                else -> speak(target + " 버튼을 화면에서 찾지 못했습니다.")
+            }
+            return
+        }
         val aliased = memory.aliases().entries.firstOrNull { (alias, _) ->
             command.startsWith(alias)
         }?.let { (alias, label) -> label + command.removePrefix(alias) } ?: command

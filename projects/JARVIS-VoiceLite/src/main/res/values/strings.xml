@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">자비스가 화면 글자를 읽고, 사용자가 승인한 버튼을 대신 눌러줍니다.</string>
+</resources>
