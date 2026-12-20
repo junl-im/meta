@@ -2,251 +2,161 @@ package dev.jarvis.voicelite
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.ScrollView
-import android.widget.Switch
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 
-/**
- * Choose the Jarvis brain. No API keys:
- * free local commands, ChatGPT account sign-in (plan usage),
- * or handing questions to the Gemini app.
- */
+/** Compact, reactor-styled settings. Only the selected brain's controls are shown. */
 class BrainSettingsActivity : Activity() {
-
-    private lateinit var note: TextView
-    private lateinit var chatGptButton: Button
-    private lateinit var testButton: Button
-
-    override fun onCreate(savedInstanceState: Bundle?) {
+    private val main=Handler(Looper.getMainLooper())
+    private lateinit var body:LinearLayout
+    private lateinit var assistant:Button
+    private lateinit var note:TextView
+    private lateinit var signIn:Button
+    private lateinit var test:Button
+    private lateinit var extra:Button
+    private lateinit var providerRows:LinearLayout
+    private var testing=false
+    private var testResult=""
+    private var selected=JarvisBrain.Provider.LOCAL
+    private var lastState=""
+    private fun dp(v:Int)=HudUi.dp(this,v)
+    private val tick=object:Runnable{
+        override fun run(){if(isFinishing||isDestroyed)return;refresh();main.postDelayed(this,500)}
+    }
+    override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
-        val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(22), dp(22), dp(20))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.rgb(5,11,28), Color.rgb(7,20,36), Color.rgb(10,27,51)))
-        }
-        body.addView(TextView(this).apply {
-            text = "자비스 설정"
-            textSize = 24f
-            setTextColor(Color.rgb(125, 240, 255))
-            gravity = Gravity.CENTER
-        })
-        body.addView(TextView(this).apply {
-            text = "API 키는 쓰지 않습니다. 기본 명령은 무료 로컬로 즉시 실행되고, 못 알아들은 말만 선택한 두뇌에게 묻습니다."
-            textSize = 14f
-            setTextColor(Color.rgb(196, 205, 235))
-            setPadding(0, dp(12), 0, dp(16))
-        })
-
-        body.addView(TextView(this).apply {
-            text = "기본 어시스턴트"
-            textSize = 16f
-            setTextColor(Color.rgb(125, 240, 255))
-            setPadding(0, dp(6), 0, dp(8))
-        })
-        body.addView(Button(this).apply {
-            text = if (AssistantSettings.isSelected(this@BrainSettingsActivity))
-                "기본 어시스턴트: 자비스 ✓ (바꾸기)" else "기본 어시스턴트로 자비스 지정"
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(Color.rgb(223,249,255))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(14,94,122), Color.rgb(18,58,110))
-            ).apply {
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(104,229,251))
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(15),dp(16),dp(14))}
+        val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;orientation=LinearLayout.HORIZONTAL}
+        val title=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        title.addView(HudUi.text(this,"자비스 설정",21f,HudUi.cyan,true))
+        title.addView(HudUi.text(this,"GOMFOX  /  CONTROL",9f,HudUi.muted).apply{letterSpacing=.15f;setPadding(0,dp(4),0,0)})
+        header.addView(title,LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(HudUi.button(this,"×"){finish()}.apply{background=null;textSize=24f;contentDescription="설정 닫기"},LinearLayout.LayoutParams(dp(40),dp(40)))
+        body.addView(header)
+        section("시스템")
+        assistant=HudUi.button(this,"기본 어시스턴트 지정",true){AssistantSettings.open(this)}
+        body.addView(assistant,HudUi.buttonParams(this))
+        body.addView(Switch(this).apply{
+            text="백그라운드 반응형 HUD";textSize=13f;setTextColor(HudUi.ice)
+            thumbTintList=ColorStateList.valueOf(HudUi.cyan);isChecked=HudPresentation.enabled(this@BrainSettingsActivity)
+            setOnCheckedChangeListener{_,on->HudPresentation.setEnabled(this@BrainSettingsActivity,on)}
+        },LinearLayout.LayoutParams(-1,dp(42)))
+        section("음성 이어말하기")
+        body.addView(HudUi.text(this,"호출·응답 뒤 호출어 없이 듣는 시간",11f,HudUi.muted))
+        val times=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        VoiceTiming.options.forEach{sec->
+            val b=HudUi.button(this,"${sec}초",VoiceTiming.seconds(this)==sec){
+                VoiceTiming.set(this,sec)
+                for(i in 0 until times.childCount)(times.getChildAt(i) as Button).background=HudUi.surface(this,VoiceTiming.options[i]==sec)
             }
-            setOnClickListener { AssistantSettings.open(this@BrainSettingsActivity) }
-        }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(18) })
-        body.addView(Switch(this).apply {
-            text = "다른 앱에서 반응형 HUD 표시"
-            setTextColor(Color.rgb(223,249,255))
-            textSize = 15f
-            isChecked = HudPresentation.enabled(this@BrainSettingsActivity)
-            setOnCheckedChangeListener { _, enabled ->
-                HudPresentation.setEnabled(this@BrainSettingsActivity, enabled)
-            }
-        }, LinearLayout.LayoutParams(-1, dp(46)))
-        body.addView(TextView(this).apply {
-            text = "기본 어시스턴트로 지정한 경우, 호출하거나 응답할 때 투명 코어를 표시합니다. 응답이 끝나면 자동으로 사라집니다."
-            textSize = 12f
-            setTextColor(Color.rgb(155,194,216))
-            setPadding(0, 0, 0, dp(16))
-        })
-        body.addView(TextView(this).apply {
-            text = "자비스 두뇌"
-            textSize = 16f
-            setTextColor(Color.rgb(125, 240, 255))
-            setPadding(0, 0, 0, dp(8))
-        })
-        val radios = RadioGroup(this)
-        JarvisBrain.Provider.entries.forEachIndexed { index, provider ->
-            radios.addView(RadioButton(this).apply {
-                id = index + 1
-                text = provider.label
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                isChecked = provider == JarvisBrain.provider(this@BrainSettingsActivity)
-                setOnClickListener {
-                    JarvisBrain.setProvider(this@BrainSettingsActivity, provider)
-                    refreshNote()
-                }
-            })
+            times.addView(b,LinearLayout.LayoutParams(0,dp(40),1f).apply{marginEnd=dp(4);topMargin=dp(7)})
         }
-        body.addView(radios)
-
-        note = TextView(this).apply {
-            textSize = 13f
-            setTextColor(Color.rgb(255, 214, 130))
-            setPadding(0, dp(14), 0, dp(14))
-        }
+        body.addView(times)
+        section("두뇌 선택")
+        selected=JarvisBrain.provider(this)
+        providerRows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        body.addView(providerRows)
+        drawProviders()
+        note=HudUi.text(this,"",12f,HudUi.muted).apply{setPadding(0,dp(9),0,dp(3))}
         body.addView(note)
-
-        chatGptButton = Button(this).apply {
-            textSize = 15f
-            isAllCaps = false
-            setTextColor(Color.rgb(223,249,255))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(14,94,122), Color.rgb(18,58,110))
-            ).apply {
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(104,229,251))
-            }
-            setOnClickListener { toggleChatGptSignIn() }
-        }
-        body.addView(chatGptButton, LinearLayout.LayoutParams(-1, dp(56)))
-
-        testButton = Button(this).apply {
-            text = "ChatGPT 연결 테스트"
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(Color.rgb(191,233,247))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(11,30,51), Color.rgb(14,42,74))
-            ).apply {
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(46,127,168))
-            }
-            setOnClickListener { testChatGpt() }
-        }
-        body.addView(testButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
-
-        body.addView(TextView(this).apply {
-            text = "온디바이스 무료 AI 모델(Gemma 등)은 다음 버전에서 다운로드 방식으로 추가 예정입니다."
-            textSize = 13f
-            setTextColor(Color.rgb(150, 160, 200))
-            setPadding(0, dp(16), 0, 0)
-        })
-
-        val card = ScrollView(this).apply {
-            addView(body)
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.rgb(8,22,44), Color.rgb(5,15,34))
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(104,229,251))
-            }
-        }
-        val outer = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(Color.argb(160, 2, 6, 18))
-            setOnClickListener { finish() }
-        }
-        card.setOnClickListener { }
-        outer.addView(card, android.widget.FrameLayout.LayoutParams(
-            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.82f).toInt(),
-            Gravity.CENTER))
+        signIn=HudUi.button(this,"",true){primaryAction()}
+        test=HudUi.button(this,"",false){runTest()}
+        extra=HudUi.button(this,"",false){extraAction()}
+        listOf(signIn,test,extra).forEach{body.addView(it,HudUi.buttonParams(this))}
+        val card=HudUi.CompactScroll(this).apply{addView(body);isFillViewport=false;background=HudUi.surface(this@BrainSettingsActivity,panel=true);clipToOutline=true}
+        val outer=FrameLayout(this).apply{setBackgroundColor(0xA0020610.toInt());setOnClickListener{finish()}}
+        card.setOnClickListener{}
+        outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.92f).toInt().coerceAtMost(dp(480)),-2,Gravity.CENTER))
         setContentView(outer)
-        refreshNote()
+        outer.setOnApplyWindowInsetsListener{v,insets->val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);insets}
+        if(selected==JarvisBrain.Provider.NANO)NanoBrain.check()
+        refresh()
     }
-
-    override fun onStart() { super.onStart(); HudPresentation.screenStarted() }
-    override fun onStop() { HudPresentation.screenStopped(); super.onStop() }
-    override fun onResume() {
-        super.onResume()
-        if (::note.isInitialized) refreshNote()
+    private fun section(value:String){
+        body.addView(HudUi.divider(this),LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(11);bottomMargin=dp(9)})
+        body.addView(HudUi.text(this,value,13f,HudUi.cyan,true),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(5)})
     }
-
-    private fun refreshNote() {
-        val signedIn = JarvisBrain.isChatGptSignedIn(this)
-        val showChatGpt = JarvisBrain.provider(this) == JarvisBrain.Provider.CHATGPT
-        if (::chatGptButton.isInitialized)
-            chatGptButton.visibility = if (showChatGpt) View.VISIBLE else View.GONE
-        if (::testButton.isInitialized)
-            testButton.visibility = if (showChatGpt) View.VISIBLE else View.GONE
-        chatGptButton.text = if (signedIn) "ChatGPT 연결 해제" else "ChatGPT 계정으로 연결"
-        note.text = when (JarvisBrain.provider(this)) {
-            JarvisBrain.Provider.LOCAL ->
-                "인터넷 없이 무료로 동작합니다. 대화형 질문은 답하지 못합니다."
-            JarvisBrain.Provider.CHATGPT ->
-                if (signedIn) "ChatGPT 구독 사용량으로 답합니다. API 키와 추가 요금은 없습니다."
-                else "아래 버튼으로 ChatGPT 계정에 로그인하세요. 구독 사용량만 쓰고 API 키는 만들지 않습니다."
-            JarvisBrain.Provider.GEMINI_APP ->
-                "Google은 Gemini 구독 로그인을 외부 앱에 열어주지 않아, 질문을 복사해 Gemini 앱을 엽니다. 붙여넣기만 하면 됩니다."
+    private fun drawProviders(){
+        providerRows.removeAllViews()
+        JarvisBrain.Provider.entries.forEach{provider->
+            val row=LinearLayout(this).apply{
+                orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
+                setPadding(dp(10),dp(8),dp(10),dp(8));background=HudUi.surface(this@BrainSettingsActivity,selected==provider)
+                isClickable=true;isFocusable=true
+                setOnClickListener{selected=provider;JarvisBrain.setProvider(this@BrainSettingsActivity,provider);testResult="";lastState="";drawProviders();if(provider==JarvisBrain.Provider.NANO)NanoBrain.check();refresh()}
+            }
+            row.addView(HudUi.text(this,if(provider==selected)"◉" else "○",16f,if(provider==selected)HudUi.cyan else HudUi.muted),LinearLayout.LayoutParams(dp(25),-2))
+            row.addView(HudUi.text(this,provider.label,13f,HudUi.ice,provider==selected),LinearLayout.LayoutParams(0,-2,1f))
+            val tag=when(provider){JarvisBrain.Provider.LOCAL->"즉시";JarvisBrain.Provider.NANO->"기기 내";JarvisBrain.Provider.CHATGPT->"구독";JarvisBrain.Provider.GEMINI_APP->"앱"}
+            row.addView(HudUi.text(this,tag,10f,HudUi.muted))
+            providerRows.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5)})
         }
     }
-
-    private fun toggleChatGptSignIn() {
-        if (JarvisBrain.isChatGptSignedIn(this)) {
-            JarvisBrain.signOutChatGpt(this)
-            Toast.makeText(this, "ChatGPT 연결을 해제했습니다", Toast.LENGTH_LONG).show()
-            refreshNote()
-            return
+    private fun refresh(){
+        if(!::note.isInitialized)return
+        assistant.text=if(AssistantSettings.isSelected(this))"기본 어시스턴트 · 자비스 ✓" else "기본 어시스턴트로 지정"
+        val signed=JarvisBrain.isChatGptSignedIn(this)
+        val desc=when(selected){
+            JarvisBrain.Provider.LOCAL->"준비 완료 · 다운로드 없음\n시간, 날짜, 배터리, 앱 실행, 타이머 등은 무료로 즉시 동작. 일반 AI 질문에는 답하지 않아요."
+            JarvisBrain.Provider.NANO->NanoBrain.status+"\n모델이 없으면 직접 다운로드합니다. 인터넷 없이 질문할 수 있지만 기기·백그라운드 제한이 있을 수 있어요."
+            JarvisBrain.Provider.CHATGPT->(if(signed)"계정 인증 저장됨 · 실제 응답 테스트 필요" else "연결 필요")+"\nAPI 키 없이 ChatGPT 계정 사용량을 사용합니다. "+JarvisBrain.signInStatus
+            JarvisBrain.Provider.GEMINI_APP->(if(GeminiHandoff.installed(this))"Gemini 앱 설치됨" else "Gemini 웹으로 열기")+"\n질문을 복사해 앱을 엽니다. 직접 붙여넣고 답변은 Gemini에서 확인합니다. 구독 직접 연결은 아닙니다."
+        }+(if(testResult.isNotBlank())"\n"+testResult else "")
+        if(desc!=lastState){note.text=desc;lastState=desc}
+        signIn.visibility=if(selected==JarvisBrain.Provider.LOCAL)View.GONE else View.VISIBLE
+        test.visibility=if(selected==JarvisBrain.Provider.CHATGPT||selected==JarvisBrain.Provider.NANO)View.VISIBLE else View.GONE
+        extra.visibility=if(selected==JarvisBrain.Provider.CHATGPT&&signed)View.VISIBLE else View.GONE
+        signIn.text=when(selected){
+            JarvisBrain.Provider.CHATGPT->if(JarvisBrain.signInBusy)"브라우저 승인 처리 중" else if(signed)"계정 다시 연결" else "Continue with ChatGPT"
+            JarvisBrain.Provider.NANO->if(NanoBrain.busy)"처리 중…" else if(NanoBrain.downloadPossible)"무료 모델 다운로드" else "모델 상태 확인"
+            JarvisBrain.Provider.GEMINI_APP->"Gemini 앱 열기 / 확인"
+            else->""
         }
-        note.text = "브라우저에서 ChatGPT 로그인과 권한 승인을 진행하세요…"
-        Thread {
-            val attempt = JarvisBrain.beginSignIn(this)
-            runOnUiThread {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(attempt.authorizeUrl)))
+        signIn.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->!NanoBrain.busy;else->true}
+        test.text=if(testing)"응답 확인 중…" else "실제 AI 응답 테스트"
+        test.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->signed&&!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->NanoBrain.available&&!NanoBrain.busy;else->false}
+        extra.text="ChatGPT 계정 연결 해제";extra.isEnabled=!testing&&!JarvisBrain.signInBusy
+    }
+    private fun primaryAction(){
+        testResult=""
+        when(selected){
+            JarvisBrain.Provider.CHATGPT->JarvisBrain.startSignIn(this)
+            JarvisBrain.Provider.NANO->if(NanoBrain.downloadPossible)HudUi.dialog(this,"무료 AI 모델 다운로드","기기에 따라 큰 모델 파일이 다운로드됩니다. Wi-Fi 연결을 권장합니다."){box,d->
+                box.addView(HudUi.button(this,"다운로드",true){d.dismiss();NanoBrain.download()},HudUi.buttonParams(this))
+                box.addView(HudUi.button(this,"취소"){d.dismiss()},HudUi.buttonParams(this))
+            } else NanoBrain.check()
+            JarvisBrain.Provider.GEMINI_APP->if(!GeminiHandoff.open(this)){testResult="Gemini를 열 수 없습니다."}
+            else->Unit
+        }
+        refresh()
+    }
+    private fun extraAction(){JarvisBrain.signOutChatGpt(this);testResult="";refresh()}
+    private fun runTest(){
+        if(testing)return
+        val provider=selected
+        testing=true;testResult="실제 AI 응답을 요청하는 중…";refresh()
+        Thread{
+            val result=when(provider){
+                JarvisBrain.Provider.CHATGPT->runCatching{JarvisBrain.decideWithChatGpt(applicationContext,"한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")?.reply}.getOrNull()
+                JarvisBrain.Provider.NANO->NanoBrain.answer("한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")
+                else->null
             }
-            val code = runCatching { JarvisBrain.awaitCallback(attempt.state) }.getOrNull()
-            val failure = when {
-                code == null -> "브라우저 승인 후 앱으로 돌아오지 못했습니다. 다시 시도하세요."
-                else -> attempt.exchange(this, code)
-            }
-            runOnUiThread {
-                if (failure == null) {
-                    Toast.makeText(this, "ChatGPT 연결 완료", Toast.LENGTH_LONG).show()
-                } else {
-                    note.text = "연결 실패: $failure"
-                }
-                refreshNote()
-                if (failure != null) note.text = "연결 실패: $failure"
-            }
+            val error=if(provider==JarvisBrain.Provider.CHATGPT)JarvisBrain.lastChatError else NanoBrain.lastError
+            main.post{testing=false;if(selected==provider)testResult=if(!result.isNullOrBlank())"응답 수신: "+result.take(100) else "실패: "+error.ifBlank{"응답 없음"};if(!isDestroyed)refresh()}
         }.start()
     }
-
-    private fun testChatGpt() {
-        if (!JarvisBrain.isChatGptSignedIn(this)) {
-            Toast.makeText(this, "먼저 ChatGPT 계정으로 연결하세요", Toast.LENGTH_LONG).show()
-            return
-        }
-        note.text = "ChatGPT 연결 테스트 중…"
-        Thread {
-            val decision = JarvisBrain.decideWithChatGpt(this, "지금 몇 시야?")
-            runOnUiThread {
-                note.text = if (decision != null) {
-                    "연결 성공: ${decision.action?.type ?: decision.reply ?: "응답 수신"}"
-                } else {
-                    "연결 실패: 구독 상태와 네트워크를 확인하세요"
-                }
-            }
-        }.start()
-    }
+    override fun onStart(){super.onStart();HudPresentation.screenStarted()}
+    override fun onStop(){main.removeCallbacks(tick);HudPresentation.screenStopped();super.onStop()}
+    override fun onResume(){super.onResume();main.removeCallbacks(tick);main.post(tick)}
+    override fun onPause(){main.removeCallbacks(tick);super.onPause()}
+    override fun onDestroy(){main.removeCallbacksAndMessages(null);super.onDestroy()}
 }

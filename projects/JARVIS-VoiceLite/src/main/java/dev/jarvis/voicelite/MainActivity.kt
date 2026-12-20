@@ -58,39 +58,41 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor=navy; window.navigationBarColor=navy
-        val body=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL
-            setPadding(dp(16),dp(28),dp(16),dp(56))
-            background=GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF030914.toInt(),0xFF020812.toInt(),0xFF081A2B.toInt()))
-            gravity=Gravity.CENTER_HORIZONTAL
-        }
-        body.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V1.4.0",10.5f,0xFF7FA8C4.toInt()))
-        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,dp(12)))
+        window.statusBarColor=0xFF020811.toInt(); window.navigationBarColor=0xFF020811.toInt()
+        window.decorView.systemUiVisibility=0
+        window.setDecorFitsSystemWindows(false)
+        val root=android.widget.FrameLayout(this)
         orb=OrbitView(this)
-        body.addView(orb,LinearLayout.LayoutParams(-1,0,1f))
-        status=label("음성 대기 꺼짐",13.5f,Color.WHITE,true)
-        body.addView(status,LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(10)})
-        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,dp(12)))
-        modeButton=button("자비스 모드 시작",true){ toggleMode() }
-        body.addView(modeButton,LinearLayout.LayoutParams(-1,dp(52)))
-        val gearRow=LinearLayout(this).apply{
-            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.END
+        root.addView(orb,android.widget.FrameLayout.LayoutParams(-1,-1))
+        val top=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER
+            setPadding(dp(18),dp(22),dp(18),0)
         }
-        val gear=button("⚙",false){
-            startActivity(Intent(this,BrainSettingsActivity::class.java))
-        }.apply{
-            textSize=30f; alpha=0.88f
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(0, 0, 0, 0)
-            contentDescription="자비스 설정"
+        top.addView(label("곰같은여우의 자비스",20f,cyan,true))
+        top.addView(label("J.A.R.V.I.S   /   V1.5.0",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
+        root.addView(top,android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
+        val bottom=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL
+            setPadding(dp(18),0,dp(18),dp(18))
         }
-        gearRow.addView(gear,LinearLayout.LayoutParams(dp(52),dp(52)).apply{topMargin=dp(10)})
-        body.addView(gearRow,LinearLayout.LayoutParams(-1,-2))
-        setContentView(body)
+        status=label("음성 대기 꺼짐",13f,0xFFD2EDFB.toInt(),true)
+        bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})
+        modeButton=HudUi.button(this,"자비스 모드 시작",true){toggleMode()}
+        bottom.addView(modeButton,LinearLayout.LayoutParams(-1,dp(51)))
+        val gearRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.END}
+        val gear=HudUi.button(this,"⚙",false){startActivity(Intent(this,BrainSettingsActivity::class.java))}.apply{
+            textSize=29f;setBackgroundColor(Color.TRANSPARENT);setPadding(0,0,0,0)
+            contentDescription="자비스 설정";minHeight=0;minimumHeight=0
+        }
+        gearRow.addView(gear,LinearLayout.LayoutParams(dp(48),dp(48)))
+        bottom.addView(gearRow,LinearLayout.LayoutParams(-1,-2))
+        root.addView(bottom,android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+        setContentView(root)
+        root.setOnApplyWindowInsetsListener { view,insets ->
+            val b=insets.getInsets(android.view.WindowInsets.Type.systemBars())
+            view.setPadding(0,b.top,0,b.bottom);insets
+        }
+        root.requestApplyInsets()
         // First run: if Jarvis is not the default assistant, open settings first.
         val prefs=getSharedPreferences("permission_review",MODE_PRIVATE)
         if(!AssistantSettings.isSelected(this) && !prefs.getBoolean("settings_shown",false)) {
@@ -107,9 +109,9 @@ class MainActivity : Activity() {
             override fun run() {
                 if(isDestroyed||isFinishing) return
                 refreshStatus()
-                main.postDelayed(this, 1200L)
+                main.postDelayed(this, 500L)
             }
-        }, 1200L)
+        }, 500L)
     }
     override fun onPause() {
         main.removeCallbacksAndMessages(null)
@@ -151,44 +153,14 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        val dialog = android.app.Dialog(this)
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(22), dp(24), dp(18))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF0A1B33.toInt(), 0xFF071424.toInt())
-            ).apply {
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), cyan)
-            }
+        HudUi.dialog(this,"자비스 종료",if(VoiceWakeService.active) "음성 대기를 계속 켜둘 수 있어요." else "앱을 닫을까요?") { box, dialog ->
+            if(VoiceWakeService.active) box.addView(HudUi.button(this,"백그라운드에서 계속",true){dialog.dismiss();finish()},HudUi.buttonParams(this))
+            box.addView(HudUi.button(this,if(VoiceWakeService.active) "음성 대기 끄고 종료" else "앱 종료",!VoiceWakeService.active){
+                if(VoiceWakeService.active) startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
+                dialog.dismiss();finish()
+            },HudUi.buttonParams(this))
+            box.addView(HudUi.button(this,"취소",false){dialog.dismiss()},HudUi.buttonParams(this))
         }
-        box.addView(label("자비스를 닫을까요?", 18f, cyan, true))
-        box.addView(label(
-            if (VoiceWakeService.active) "음성 대기는 계속 켜둘 수 있습니다."
-            else "앱을 종료합니다.",
-            13f, 0xFFACD1E0.toInt()
-        ).apply { setPadding(0, dp(8), 0, dp(16)) })
-        box.addView(button("닫기", true) { dialog.dismiss(); finish() },
-            LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
-        box.addView(button("음성 대기 끄고 닫기", false) {
-            startService(Intent(this, VoiceWakeService::class.java)
-                .setAction(VoiceWakeService.STOP))
-            dialog.dismiss(); finish()
-        }, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) })
-        box.addView(button("취소", false) { dialog.dismiss() },
-            LinearLayout.LayoutParams(-1, dp(46)))
-        dialog.setContentView(box)
-        dialog.setCancelable(true)
-        dialog.setCanceledOnTouchOutside(true)
-        dialog.window?.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-        dialog.window?.setDimAmount(0.65f)
-        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.88f).toInt(), -2)
-        dialog.window?.setGravity(Gravity.CENTER)
-        if (!isFinishing && !isDestroyed) dialog.show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

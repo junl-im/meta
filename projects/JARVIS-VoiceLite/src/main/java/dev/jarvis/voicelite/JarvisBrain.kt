@@ -1,6 +1,20 @@
 package dev.jarvis.voicelite
 
 import android.content.Context
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import java.net.InetSocketAddress
+import java.net.InetAddress
+import com.nimbusds.jwt.SignedJWT
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.crypto.RSASSAVerifier
+import com.nimbusds.jose.crypto.ECDSAVerifier
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.RSAKey
+import com.nimbusds.jose.jwk.ECKey
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -33,9 +47,10 @@ import javax.crypto.spec.GCMParameterSpec
 internal object JarvisBrain {
 
     enum class Provider(val label: String) {
-        LOCAL("무료 로컬 명령만 (기본)"),
-        CHATGPT("ChatGPT 계정 로그인 (구독 사용, API 키 없음)"),
-        GEMINI_APP("Gemini 앱 연동 (질문 넘기기)")
+        LOCAL("무료 기본 명령"),
+        NANO("무료 오프라인 AI · Gemini Nano"),
+        CHATGPT("ChatGPT · 계정 연결"),
+        GEMINI_APP("Gemini · 앱 연동")
     }
 
     data class Decision(val action: JarvisIntentRouter.Action?, val reply: String?)
@@ -61,150 +76,156 @@ internal object JarvisBrain {
             .putString("provider", provider.name).apply()
     }
 
-    fun isChatGptSignedIn(context: Context): Boolean =
-        loadTokens(context).optString("refresh_token").isNotBlank()
-
-    fun signOutChatGpt(context: Context) {
+    @Volatile var signInBusy = false
+        private set
+    @Volatile var signInStatus = ""
+        private set
+    @Volatile var lastChatError = ""
+        private set
+    private val scopeRequired = setOf("resource.invoke","chatgpt.tokens.use.direct")
+    private fun scopes(tokens:JSONObject)=tokens.optString("scope").split(Regex("\\s+")).toSet()
+    private fun validRecord(tokens:JSONObject)=tokens.optBoolean("identity_verified") &&
+        tokens.optString("client_id").startsWith("oaiapp_") &&
+        tokens.optString("access_token").isNotBlank() && scopeRequired.all{it in scopes(tokens)} &&
+        tokens.optString("refresh_token").isNotBlank()
+    fun isChatGptSignedIn(context: Context): Boolean = validRecord(loadTokens(context))
+    @Synchronized fun signOutChatGpt(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .remove("tokens_enc").remove("model").apply()
+            .remove("tokens_enc").remove("client_id").remove("model").commit()
+        signInStatus = "연결 해제됨"
     }
 
-    // --- Sign in with ChatGPT (official local/open-source flow) ---
-
-    class SignInAttempt(
-        val authorizeUrl: String,
-        private val verifier: String,
-        val state: String,
-        private val hostId: String
-    ) {
-        /** Returns null on success, or a human-readable failure reason. */
-        fun exchange(context: Context, code: String): String? {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val clientId = prefs.getString("client_id", null) ?: "dynamic_agent_client"
-            val form = mapOf(
-                "grant_type" to "authorization_code",
-                "client_id" to clientId,
-                "code" to code,
-                "code_verifier" to verifier,
-                "redirect_uri" to REDIRECT_URI,
-                "resource" to RESOURCE,
-                "ext_agent_host_id" to hostId
-            )
-            val tokens = postForm(TOKEN_URL, form)
-                ?: return "토큰 서버에 연결하지 못했습니다"
-            if (tokens.optString("access_token").isBlank()) {
-                val detail = tokens.optString("error_description")
-                    .ifBlank { tokens.optString("error") }
-                    .ifBlank { "access_token 없음" }
-                return "토큰 교환 실패: $detail"
-            }
-            // Issued client id may arrive as a field or as the id_token audience.
-            if (tokens.optString("client_id").isBlank()) {
-                audienceOf(tokens.optString("id_token"))?.let { tokens.put("client_id", it) }
-            }
-            saveTokens(context, tokens)
-            return null
-        }
-    }
-
-    private fun audienceOf(idToken: String): String? {
-        val payload = idToken.split('.').getOrNull(1) ?: return null
-        return runCatching {
-            val json = JSONObject(
-                String(Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-            )
-            json.optString("aud").takeIf { it.isNotBlank() }
-        }.getOrNull()
-    }
-
-    fun beginSignIn(context: Context): SignInAttempt {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val hostId = prefs.getString("host_id", null) ?: ("urn:uuid:" + UUID.randomUUID()).also {
-            prefs.edit().putString("host_id", it).apply()
-        }
-        val issuedClientId = prefs.getString("client_id", null)
-        val verifier = randomUrlSafe(48)
-        val challenge = Base64.encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
-            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
-        )
-        val state = randomUrlSafe(24)
-        val params = linkedMapOf(
-            "response_type" to "code",
-            "client_id" to (issuedClientId ?: "dynamic_agent_client"),
-            "redirect_uri" to REDIRECT_URI,
-            "scope" to SCOPES,
-            "resource" to RESOURCE,
-            "state" to state,
-            "nonce" to randomUrlSafe(24),
-            "code_challenge_method" to "S256",
-            "code_challenge" to challenge,
-            "ext_agent_host_id" to hostId
-        )
-        if (issuedClientId == null) params["agent_name_hint"] = "곰같은여우의 자비스"
-        val query = params.entries.joinToString("&") {
-            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
-        }
-        return SignInAttempt("$AUTHORIZE_URL?$query", verifier, state, hostId)
-    }
-
-    /** Waits for the loopback OAuth callback. Blocking: background thread only. */
-    fun awaitCallback(expectedState: String, timeoutMs: Int = 300_000): String? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        ServerSocket(CALLBACK_PORT).use { server ->
-            while (System.currentTimeMillis() < deadline) {
-                server.soTimeout = (deadline - System.currentTimeMillis())
-                    .coerceIn(1_000L, timeoutMs.toLong()).toInt()
-                val socket = runCatching { server.accept() }.getOrNull() ?: return null
-                socket.use {
-                    val reader = BufferedReader(InputStreamReader(it.getInputStream()))
-                    val requestLine = reader.readLine() ?: return@use
-                    val path = requestLine.split(' ').getOrNull(1) ?: return@use
-                    // Ignore favicon/preconnect noise; only the callback counts.
-                    if (!path.startsWith("/auth/callback")) return@use
-                    val query = path.substringAfter('?', "")
-                    val params = query.split('&').mapNotNull { part ->
-                        val pieces = part.split('=', limit = 2)
-                        if (pieces.size == 2) pieces[0] to
-                            java.net.URLDecoder.decode(pieces[1], "UTF-8")
-                        else null
-                    }.toMap()
-                    val ok = params["state"] == expectedState && params["code"] != null
-                    val html = if (ok) "<h2>자비스 연결 완료</h2><p>앱으로 돌아가세요.</p>"
-                    else "<h2>연결 실패</h2><p>앱에서 다시 시도하세요.</p>"
-                    val bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                        "Content-Length: ${html.toByteArray(Charsets.UTF_8).size}\r\n\r\n" + html)
-                        .toByteArray(Charsets.UTF_8)
-                    it.getOutputStream().write(bytes)
-                    if (ok) return params["code"]
-                    if (params["error"] != null) return null
+    /** Start the listener before browser navigation; keep the attempt alive
+     * independently of a settings Activity recreation. No tokens in logs. */
+    @Synchronized fun startSignIn(activity:Activity) {
+        if(signInBusy) return
+        signInBusy=true;signInStatus="로그인 준비 중…"
+        val context=activity.applicationContext
+        Thread {
+            try {
+                ServerSocket().use { server ->
+                    server.reuseAddress=false
+                    server.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"),0))
+                    val redirect="http://127.0.0.1:${server.localPort}/auth/callback"
+                    val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+                    val hostId=prefs.getString("host_id",null)?:("urn:uuid:"+UUID.randomUUID()).also {
+                        check(prefs.edit().putString("host_id",it).commit())
+                    }
+                    val previous=loadTokens(context).takeIf{validRecord(it)}
+                    val issued=previous?.optString("client_id")
+                    val verifier=randomUrlSafe(48)
+                    val challenge=Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    val state=randomUrlSafe(24); val nonce=randomUrlSafe(24)
+                    val params=linkedMapOf("response_type" to "code","client_id" to (issued?:"dynamic_agent_client"),
+                        "redirect_uri" to redirect,"scope" to SCOPES,"resource" to RESOURCE,"state" to state,
+                        "nonce" to nonce,"code_challenge_method" to "S256","code_challenge" to challenge,"ext_agent_host_id" to hostId)
+                    if(issued==null)params["agent_name_hint"]="곰같은여우의 자비스"
+                    val url=AUTHORIZE_URL+"?"+params.entries.joinToString("&"){URLEncoder.encode(it.key,"UTF-8")+"="+URLEncoder.encode(it.value,"UTF-8")}
+                    signInStatus="브라우저 승인 대기 중…"
+                    Handler(Looper.getMainLooper()).post {
+                        try {
+                            if(activity.isFinishing||activity.isDestroyed) throw IllegalStateException()
+                            activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
+                        } catch(_:Exception){signInStatus="브라우저를 열지 못했습니다";runCatching{server.close()}}
+                    }
+                    val deadline=android.os.SystemClock.elapsedRealtime()+600_000L
+                    var done=false
+                    while(!done && android.os.SystemClock.elapsedRealtime()<deadline){
+                        server.soTimeout=(deadline-android.os.SystemClock.elapsedRealtime()).coerceIn(1L,600_000L).toInt()
+                        val socket=runCatching{server.accept()}.getOrNull()?:break
+                        socket.use { peer ->
+                            peer.soTimeout=3000
+                            val line=runCatching{peer.getInputStream().bufferedReader().readLine()}.getOrNull()?.take(16000)?:return@use
+                            val path=line.split(' ').getOrNull(1)?:return@use
+                            val callback=runCatching{Uri.parse(path)}.getOrNull()
+                            if(!line.startsWith("GET ") || callback?.path!="/auth/callback" || callback.getQueryParameter("state")!=state){
+                                replyBrowser(peer,"요청을 확인할 수 없습니다. 자비스 앱으로 돌아가세요.",400);return@use
+                            }
+                            done=true
+                            if(callback.getQueryParameter("error")!=null){
+                                signInStatus="권한 승인이 취소되었거나 거절되었습니다"
+                            }else{
+                                val client=resolveCallbackClient(issued,callback.getQueryParameter("client_id"))
+                                val code=callback.getQueryParameter("code")
+                                signInStatus=when {
+                                    client==null -> "등록 실패: 콜백에 올바른 클라이언트 ID가 없습니다"
+                                    code.isNullOrBlank() -> "등록 실패: 승인 코드가 없습니다"
+                                    else -> {
+                                        signInStatus="토큰 교환 및 계정 확인 중…"
+                                        val failure=exchange(context,code,client,redirect,verifier,nonce,previous)
+                                        failure?:"계정 인증 및 기기 저장 완료 · 연결 테스트를 해주세요"
+                                    }
+                                }
+                            }
+                            replyBrowser(peer,if(isChatGptSignedIn(context)&&signInStatus.startsWith("계정 인증")) "자비스 계정 인증 완료. 앱으로 돌아가 연결 테스트를 눌러 주세요." else "자비스 앱에서 연결 결과를 확인하세요.",200)
+                        }
+                    }
+                    if(!done && signInStatus.startsWith("브라우저 승인")) signInStatus="승인 대기 시간 초과 · 다시 연결해 주세요"
                 }
-            }
+            }catch(_:Exception){signInStatus="연결 실패: 네트워크 또는 기기 콜백 오류"}
+            finally{signInBusy=false}
+        }.start()
+    }
+
+    internal fun resolveCallbackClient(previous:String?,returned:String?):String? {
+        if(previous!=null) return previous.takeIf{it.startsWith("oaiapp_")&&(returned.isNullOrBlank()||returned==it)}
+        return returned?.takeIf{it.startsWith("oaiapp_")&&it.length<=256&&it.matches(Regex("[a-zA-Z0-9_-]+"))}
+    }
+    private fun replyBrowser(socket:java.net.Socket,message:String,status:Int){
+        runCatching {
+            val payload=("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='background:#071421;color:#8deaff;font:18px sans-serif;padding:30px'><h2>GOMFOX JARVIS</h2><p>"+message+"</p></body>").toByteArray(Charsets.UTF_8)
+            socket.getOutputStream().apply{write(("HTTP/1.1 "+status+" "+(if(status==200)"OK" else "Bad Request")+"\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "+payload.size+"\r\n\r\n").toByteArray(Charsets.US_ASCII));write(payload);flush()}
         }
+    }
+    private fun exchange(context:Context,code:String,client:String,redirect:String,verifier:String,nonce:String,previous:JSONObject?):String? {
+        val tokens=postForm(TOKEN_URL,mapOf("grant_type" to "authorization_code","client_id" to client,"code" to code,
+            "code_verifier" to verifier,"redirect_uri" to redirect,"resource" to RESOURCE))?:return "토큰 교환 실패: 서버 연결 오류"
+        if(tokens.optString("access_token").isBlank())return "토큰 교환 실패: "+safeCode(tokens.optString("error"))
+        if(!scopeRequired.all{it in scopes(tokens)})return "ChatGPT 사용 권한이 승인되지 않았습니다"
+        if(tokens.optString("refresh_token").isBlank())return "토큰 교환 실패: 갱신 토큰 없음"
+        if(tokens.optString("client_id",client)!=client)return "토큰 등록 ID가 일치하지 않습니다"
+        val identity=verifyIdentity(tokens.optString("id_token"),client,nonce)?:return "ID 토큰 서명 또는 계정 확인 실패"
+        if(previous!=null && previous.optString("subject")!=identity)return "기존 계정과 일치하지 않습니다"
+        tokens.put("client_id",client).put("subject",identity).put("identity_verified",true)
+        if(!saveTokens(context,tokens))return "기기 보안 저장 실패"
+        context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().remove("model").apply()
         return null
     }
+    private fun verifyIdentity(id:String,client:String,nonce:String):String? = runCatching {
+        val jwt=SignedJWT.parse(id);val connection=URL("https://auth.openai.com/.well-known/jwks.json").openConnection() as HttpURLConnection
+        connection.connectTimeout=10000;connection.readTimeout=15000;connection.instanceFollowRedirects=false
+        val jwks=try{check(connection.responseCode==200);JWKSet.parse(connection.inputStream.bufferedReader().use{it.readText()})}finally{connection.disconnect()}
+        val key=jwks.getKeyByKeyId(jwt.header.keyID)?:return null
+        val signed=when{
+            jwt.header.algorithm==JWSAlgorithm.RS256&&key is RSAKey -> jwt.verify(RSASSAVerifier(key))
+            jwt.header.algorithm==JWSAlgorithm.ES256&&key is ECKey -> jwt.verify(ECDSAVerifier(key))
+            else -> false
+        }
+        val claims=jwt.jwtClaimsSet
+        check(signed && claims.issuer=="https://auth.openai.com" && client in claims.audience &&
+            (claims.audience.size==1||claims.getStringClaim("azp")==client) && claims.getStringClaim("nonce")==nonce)
+        check(claims.expirationTime.time>System.currentTimeMillis()-30_000L)
+        check(claims.issueTime.time<=System.currentTimeMillis()+60_000L)
+        check(claims.notBeforeTime==null||claims.notBeforeTime.time<=System.currentTimeMillis()+30_000L)
+        claims.subject.takeIf{it.isNotBlank()}
+    }.getOrNull()
+    private fun safeCode(raw:String)=raw.takeIf{it.matches(Regex("[a-zA-Z0-9_.-]{1,80}"))}?:"unknown_error"
 
-    private fun refreshIfNeeded(context: Context): String? {
-        val tokens = loadTokens(context)
-        val expiresAt = tokens.optLong("expires_at_ms", 0L)
-        if (tokens.optString("access_token").isNotBlank() &&
-            System.currentTimeMillis() < expiresAt - 60_000L
-        ) return tokens.optString("access_token")
-        val refresh = tokens.optString("refresh_token")
-        if (refresh.isBlank()) return null
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val clientId = prefs.getString("client_id", null) ?: return null
-        val renewed = postForm(
-            TOKEN_URL, mapOf(
-                "grant_type" to "refresh_token",
-                "client_id" to clientId,
-                "refresh_token" to refresh,
-                "resource" to RESOURCE
-            )
-        ) ?: return null
-        if (renewed.optString("access_token").isBlank()) return null
-        if (renewed.optString("refresh_token").isBlank()) renewed.put("refresh_token", refresh)
-        saveTokens(context, renewed)
+    @Synchronized private fun refreshIfNeeded(context: Context): String? {
+        val tokens=loadTokens(context)
+        if(!validRecord(tokens)){lastChatError="계정 연결 또는 사용 권한 필요";return null}
+        if(System.currentTimeMillis()<tokens.optLong("expires_at_ms")-60_000L)return tokens.optString("access_token")
+        val renewed=postForm(TOKEN_URL,mapOf("grant_type" to "refresh_token","client_id" to tokens.optString("client_id"),
+            "refresh_token" to tokens.optString("refresh_token"),"resource" to RESOURCE))
+        if(renewed==null||renewed.optString("access_token").isBlank()){
+            lastChatError="갱신 실패: "+safeCode(renewed?.optString("error").orEmpty());return null
+        }
+        for(k in listOf("scope","client_id","subject","identity_verified","id_token","refresh_token")){
+            if(!renewed.has(k)||renewed.isNull(k)||renewed.optString(k).isBlank())renewed.put(k,tokens.get(k))
+        }
+        if(renewed.optString("client_id")!=tokens.optString("client_id")||!validRecord(renewed)||!saveTokens(context,renewed)){
+            lastChatError="갱신 권한 또는 저장 실패";return null
+        }
         return renewed.optString("access_token")
     }
 
@@ -216,7 +237,7 @@ internal object JarvisBrain {
             connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
-            if (connection.responseCode !in 200..299) return null
+            if (connection.responseCode !in 200..299) { lastChatError="모델 목록 HTTP "+connection.responseCode;return null }
             val json = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).readText())
             val models = json.optJSONArray("models") ?: json.optJSONArray("data") ?: return null
             var slug: String? = null
@@ -233,7 +254,7 @@ internal object JarvisBrain {
             }
             slug?.also { prefs.edit().putString("model", it).apply() }
         } catch (_: Exception) {
-            null
+            lastChatError="모델 목록 연결 오류";null
         } finally {
             connection.disconnect()
         }
@@ -241,8 +262,9 @@ internal object JarvisBrain {
 
     /** Ask ChatGPT (plan usage) to map an utterance to an action or a reply. Blocking. */
     fun decideWithChatGpt(context: Context, utterance: String): Decision? {
+        lastChatError=""
         val accessToken = refreshIfNeeded(context) ?: return null
-        val model = pickModel(context, accessToken) ?: return null
+        val model = pickModel(context, accessToken) ?: run { if(lastChatError.isBlank())lastChatError="사용 가능한 모델 없음";return null }
         val system = """
             You are GomFox Jarvis, a Korean Android voice assistant.
             Reply with ONE JSON object only, no markdown:
@@ -275,7 +297,7 @@ internal object JarvisBrain {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            if (connection.responseCode !in 200..299) return null
+            if (connection.responseCode !in 200..299) { lastChatError="응답 HTTP "+connection.responseCode;return null }
             val text = StringBuilder()
             var completed = false
             connection.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
@@ -286,11 +308,12 @@ internal object JarvisBrain {
                 when (event.optString("type")) {
                     "response.output_text.delta" -> text.append(event.optString("delta"))
                     "response.completed" -> completed = true
+                    "response.failed","response.incomplete","error" -> lastChatError="응답 실패: "+safeCode(event.optJSONObject("response")?.optJSONObject("error")?.optString("code").orEmpty())
                 }
             }
-            if (!completed) null else parseDecision(text.toString())
+            if (!completed) {if(lastChatError.isBlank())lastChatError="응답 스트림 미완료";null} else parseDecision(text.toString()).also{if(it==null)lastChatError="AI 응답 형식을 확인할 수 없음"}
         } catch (_: Exception) {
-            null
+            lastChatError="응답 네트워크 오류";null
         } finally {
             connection.disconnect()
         }
@@ -321,15 +344,17 @@ internal object JarvisBrain {
 
     // --- token storage, encrypted with an Android Keystore key ---
 
-    private fun saveTokens(context: Context, tokens: JSONObject) {
+    private fun saveTokens(context: Context, tokens: JSONObject): Boolean {
         val expiresIn = tokens.optLong("expires_in", 3600L)
         tokens.put("expires_at_ms", System.currentTimeMillis() + expiresIn * 1000L)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val editor = prefs.edit().putString("tokens_enc", encrypt(tokens.toString()))
+        val encrypted=encrypt(tokens.toString())
+        if(encrypted.isBlank()) return false
+        val editor = prefs.edit().putString("tokens_enc", encrypted)
         // Dynamic registration returns the issued client id for later sign-ins.
         val issued = tokens.optString("client_id")
         if (issued.isNotBlank()) editor.putString("client_id", issued)
-        editor.apply()
+        return editor.commit() && validRecord(loadTokens(context))
     }
 
     private fun loadTokens(context: Context): JSONObject {

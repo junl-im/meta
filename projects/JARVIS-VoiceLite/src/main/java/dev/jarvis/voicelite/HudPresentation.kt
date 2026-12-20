@@ -50,6 +50,8 @@ internal object HudPresentation {
         expires = maxOf(expires, SystemClock.uptimeMillis() + durationMs).coerceAtMost(hardExpires)
     }
 
+    fun tail(ms:Long){ if(hardExpires!=0L)expires=minOf(SystemClock.uptimeMillis()+ms,hardExpires) }
+
     fun engaged(): Boolean {
         val now = SystemClock.uptimeMillis()
         return VoiceWakeService.active && now < hardExpires &&

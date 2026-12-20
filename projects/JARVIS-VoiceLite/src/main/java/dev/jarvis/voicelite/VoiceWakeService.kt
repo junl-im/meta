@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -83,10 +84,17 @@ class VoiceWakeService : Service() {
             if (id != currentUtterance || stopped) return@post
             speaking = false
             currentUtterance = ""
-            HudPresentation.hold(900L)
+            HudPresentation.tail(900L)
+            if(!thinking) resumeListening()
         }
     }
     private val next = Runnable { listen() }
+    private fun resumeListening(){
+        if(stopped||!active||thinking||speaking)return
+        if(expectingCommand)expectingUntilMs=SystemClock.elapsedRealtime()+VoiceTiming.seconds(this)*1000L
+        main.removeCallbacks(next)
+        main.postDelayed(next,260L)
+    }
     private val off = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             if(intent?.action==Intent.ACTION_SCREEN_OFF) stopSelf()
@@ -172,7 +180,8 @@ class VoiceWakeService : Service() {
 
     private fun listen(){
         if(stopped||!active)return
-        if(speaking){ main.postDelayed(next,700L); return }
+        if(speaking||thinking)return
+        if(expectingCommand&&SystemClock.elapsedRealtime()>=expectingUntilMs){expectingCommand=false;state="자비스 호출 대기 중"}
         if(!canListen()){stopSelf();return}
         release()
         val mine=generation
@@ -182,6 +191,8 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,5)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,1000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,700L)
         }
         try {
             recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
@@ -197,7 +208,7 @@ class VoiceWakeService : Service() {
                         if(mine!=generation)return
                         val silence=code==SpeechRecognizer.ERROR_NO_MATCH ||
                             code==SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        repeatAfter(if(silence)650L else 1500L,!silence)
+                        repeatAfter(if(silence)320L else 1500L,!silence)
                     }
                     override fun onReadyForSpeech(params:Bundle?)=Unit
                     override fun onBeginningOfSpeech()=Unit
@@ -212,15 +223,13 @@ class VoiceWakeService : Service() {
                         val words=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                         val heard=words.firstOrNull()?.trim().orEmpty()
                         if(heard.isNotEmpty()) lastHeard=heard
-                        // Continuous call: "자비스 뭐해줘" in one breath. Act as
-                        // soon as a partial result carries wake + command, so
-                        // endpointing cannot split it into a bare wake word.
+                        // Partial recognition animates HUD, but commands run only on final results to avoid truncating speech.
                         val command=extractCommand(words)
                         if (command != null && !hudWakeSeen) {
                             hudWakeSeen = true
                             startHud(7_000L)
                         }
-                        if(!command.isNullOrEmpty() && command.length>=2) handle(words)
+
                     }
                     override fun onEvent(type:Int,params:Bundle?)=Unit
                 })
@@ -238,9 +247,8 @@ class VoiceWakeService : Service() {
         words.firstNotNullOfOrNull { wake.matchEntire(it.trim())?.groupValues?.get(1)?.trim() }
 
     private fun handle(words:List<String>){
-        // A bare "자비스" only opens an 8-second command window. Without a
-        // deadline, unrelated speech minutes later would run as a command.
-        if(expectingCommand && System.currentTimeMillis() > expectingUntilMs) {
+        // Follow-up expires 5/10/15/30s after the actual response. Idle wake detection continues.
+        if(expectingCommand && SystemClock.elapsedRealtime() >= expectingUntilMs) {
             expectingCommand=false
         }
         words.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { lastHeard=it }
@@ -253,17 +261,15 @@ class VoiceWakeService : Service() {
         failures=0
         if(command.isEmpty()){
             expectingCommand=true
-            expectingUntilMs=System.currentTimeMillis()+15_000L
+            expectingUntilMs=Long.MAX_VALUE
             state="명령을 기다리는 중"
             speak("네, 말씀하세요")
-            main.postDelayed(next,1800L)
+
             return
         }
-        // Follow-up window: for 30s after a command the user can keep
-        // talking without saying the wake word again. Each follow-up
-        // command refreshes the window.
+        // Re-open the configured follow-up only when speech is actually finished.
         expectingCommand=true
-        expectingUntilMs=System.currentTimeMillis()+30_000L
+        expectingUntilMs=Long.MAX_VALUE
         state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
         val action = JarvisIntentRouter.fromSpeech(command)
         if(action == null) {
@@ -278,17 +284,33 @@ class VoiceWakeService : Service() {
         when(JarvisBrain.provider(this)) {
             JarvisBrain.Provider.LOCAL -> {
                 speak("아직 이해하지 못한 명령입니다. 다르게 말씀해 주세요.")
-                main.postDelayed(next,2200L)
+
             }
             JarvisBrain.Provider.GEMINI_APP -> {
-                speak("Gemini 앱으로 넘기겠습니다. 붙여넣어 주세요.")
-                handOffToGemini(command)
-                main.postDelayed(next,2200L)
+                val action=JarvisIntentRouter.Action("gemini_handoff",command.take(100))
+                if(JarvisAssistantService.launch(this,action)){
+                    speak("Gemini 앱에 질문을 복사합니다. 붙여넣어 주세요.")
+                }else{
+                    speak("알림을 눌러 Gemini 앱을 열고 질문을 복사하세요.")
+                    val handoff=Intent(this,JarvisAssistantLaunchActivity::class.java).putExtra("jarvis_action","gemini_handoff").putExtra("jarvis_query",command.take(100))
+                    postAction(command,handoff)
+                }
+
+            }
+            JarvisBrain.Provider.NANO -> {
+                thinking=true;state="무료 AI 응답 준비 중"
+                Thread{
+                    val response=NanoBrain.answer(command)
+                    main.post{
+                        thinking=false;if(stopped||!active)return@post
+                        speak(response?:NanoBrain.lastError.ifBlank{"무료 AI를 사용할 수 없습니다. 설정을 확인해 주세요."})
+                    }
+                }.start()
             }
             JarvisBrain.Provider.CHATGPT -> {
                 if(!JarvisBrain.isChatGptSignedIn(this)) {
                     speak("ChatGPT 연결이 필요합니다. 자비스 두뇌 설정에서 로그인하세요.")
-                    main.postDelayed(next,2200L)
+    
                     return
                 }
                 thinking=true
@@ -303,11 +325,11 @@ class VoiceWakeService : Service() {
                             decision?.action != null -> executeAction(command, decision.action)
                             !decision?.reply.isNullOrBlank() -> {
                                 speak(decision!!.reply!!)
-                                main.postDelayed(next,2600L)
+
                             }
                             else -> {
-                                speak("ChatGPT가 답하지 못했습니다. 다르게 말씀해 주세요.")
-                                main.postDelayed(next,2200L)
+                                speak("ChatGPT 응답 실패입니다. 자비스 설정의 연결 테스트를 확인해 주세요.")
+                
                             }
                         }
                     }
@@ -316,19 +338,10 @@ class VoiceWakeService : Service() {
         }
     }
 
-    /** Google has no Gemini subscription sign-in for other apps: copy + open. */
-    private fun handOffToGemini(command:String){
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("jarvis", command))
-        val launch = packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
-            ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gemini.google.com/app"))
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(launch) }
-    }
-
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){
         when {
             action.type == "stop_listening" -> {
+                expectingCommand=false
                 speak("음성 대기를 종료합니다.")
                 main.postDelayed({ stopSelf() }, 1200L)
                 return
@@ -346,7 +359,7 @@ class VoiceWakeService : Service() {
                 JarvisIntentRouter.intent(this, action)?.let { postAction(command, it) }
             }
         }
-        main.postDelayed(next,2200L)
+
     }
 
     private fun confirmationFor(action: JarvisIntentRouter.Action): String =
@@ -360,7 +373,7 @@ class VoiceWakeService : Service() {
         }
 
     private fun speak(value:String){
-        if(!ttsReady) { HudPresentation.hold(1_600L); return }
+        if(!ttsReady) { HudPresentation.tail(900L); resumeListening(); return }
         utteranceSerial++
         val id = "jarvis-" + utteranceSerial
         currentUtterance = id

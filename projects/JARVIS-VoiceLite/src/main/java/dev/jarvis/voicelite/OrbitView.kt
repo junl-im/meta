@@ -41,7 +41,7 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
     private data class Particle(val angle: Float, val radius: Float, val velocity: Float,
         val size: Float, val brightness: Float, val phase: Float, val hue: Int)
     private val particles: List<Particle> = Random(4104).let { rng ->
-        List(if (transparentHud) 148 else 196) { i ->
+        List(if (transparentHud) 148 else 288) { i ->
             val band = when (i % 4) { 0 -> 0.25f; 1 -> 0.50f; 2 -> 0.73f; else -> 0.91f }
             Particle(rng.nextFloat()*360f, (band+(rng.nextFloat()-0.5f)*0.20f).coerceIn(0.14f,0.99f),
                 (if(i%3==0) -1f else 1f)*(8f+rng.nextFloat()*37f),
@@ -50,7 +50,7 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
         }
     }
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        blendMode = if (transparentHud) BlendMode.SRC_OVER else BlendMode.SCREEN
+        blendMode = BlendMode.SRC_OVER
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val src = Rect()
@@ -60,6 +60,7 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
     private val majorTicks = Path()
     private val innerTicks = Path()
     private val atlas = loadAtlas(context)
+    private var backdrop: RadialGradient? = null
     private var glow: RadialGradient? = null
     private var coreGlow: RadialGradient? = null
     private var phase = 0f
@@ -76,9 +77,11 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
         super.onSizeChanged(w, h, oldw, oldh)
         val r = minOf(w, h) * 0.495f
         if (r <= 0f) return
-        glow = RadialGradient(w/2f,h/2f,r,
+        val centerY = if(transparentHud) h/2f else h*0.46f
+        if(!transparentHud) backdrop=RadialGradient(w/2f, centerY, maxOf(w,h)*0.83f, intArrayOf(0xFF0B2338.toInt(),0xFF050F1D.toInt(),0xFF020811.toInt()),floatArrayOf(0f,0.44f,1f),Shader.TileMode.CLAMP)
+        glow = RadialGradient(w/2f,centerY,r,
             intArrayOf(0x2C39BAFF,0x10186DA8,0x00000000),floatArrayOf(0f,0.52f,1f),Shader.TileMode.CLAMP)
-        coreGlow = RadialGradient(w/2f,h/2f,r*0.26f,
+        coreGlow = RadialGradient(w/2f,centerY,r*0.26f,
             intArrayOf(0xCCDEF9FF.toInt(),0x7536CAFF,0x00000000),floatArrayOf(0f,0.28f,1f),Shader.TileMode.CLAMP)
         minorTicks.reset(); majorTicks.reset(); innerTicks.reset()
         for(i in 0 until 144) {
@@ -125,7 +128,19 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val cx=width/2f; val cy=height/2f; val r=minOf(cx,cy)*0.99f
+        val cx=width/2f; val cy=if(transparentHud) height/2f else height*0.46f; val r=minOf(width,height)*0.495f
+        if(!transparentHud){
+            paint.style=Paint.Style.FILL;paint.color=0xFF020811.toInt();paint.alpha=255;paint.shader=backdrop
+            canvas.drawRect(0f,0f,width.toFloat(),height.toFloat(),paint);paint.shader=null
+            // The canvas is the whole app. Soft radial lighting and peripheral particles extend past the core, never a square image panel.
+            for(i in 0 until 130){
+                val x=((i*151+43)%997)/997f*width;val y=((i*431+37)%991)/991f*height
+                paint.color=if(i%8==0) 0xFF5BBBE6.toInt() else 0xFF386784.toInt();paint.alpha=22+(i%4)*9
+                canvas.drawCircle(x,y,(0.55f+ (i%3)*0.24f)*resources.displayMetrics.density,paint)
+            }
+            arc(canvas,cx,cy,r*1.08f,-110f,220f,0.8f,cyan,40)
+            arc(canvas,cx,cy,r*1.19f,75f,190f,0.8f,azure,30)
+        }
         if(r<1f)return
         val actualMode=when {
             !VoiceWakeService.active -> Mode.IDLE

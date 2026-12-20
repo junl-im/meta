@@ -67,3 +67,6 @@ Based on the earlier accessibility-free Voice Lite prototype.
 - Original 16-frame source converted to transparent RGBA WebP atlas. 144 outer and 96 inner ticks, deterministic micro-particle fields (196 main / 148 compact), layered emissive rails and RMS-reactive energy pulses. Shared bitmap keeps main/session memory use low.
 - TTS progress callbacks track speech completion with a bounded watchdog; no new microphone usage. AI processing state remains tied to the existing local/remote routing.
 - Package/signing retained; versionCode 16. Real Galaxy checks: foreground follow-up and wake, underlying app touch/focus, no dim or black field, session hide, app launch, lock/off, preference disable, existing voice mode. The Android system can withhold assistant UI on protected surfaces; do not bypass.
+
+## V1.5.0 — Unified reactor & brain connectivity
+See HANDOFF.md for implementation, user decisions, test checklist, and resumption instructions.

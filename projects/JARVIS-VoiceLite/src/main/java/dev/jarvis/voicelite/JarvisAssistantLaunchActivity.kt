@@ -14,6 +14,10 @@ class JarvisAssistantLaunchActivity : Activity() {
             if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
             val kind = intent.getStringExtra("jarvis_action") ?: return
             val query = intent.getStringExtra("jarvis_query").orEmpty().take(100)
+            if(kind=="gemini_handoff"){
+                if(!GeminiHandoff.open(this,query))Toast.makeText(this,"Gemini를 열 수 없습니다",Toast.LENGTH_LONG).show()
+                return
+            }
             val target = JarvisIntentRouter.intent(this, JarvisIntentRouter.Action(kind, query))
                 ?: return
             startActivity(target)

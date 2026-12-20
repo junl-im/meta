@@ -55,8 +55,8 @@ android {
     applicationId = "dev.jarvis.voicelite"
     minSdk = 31
     targetSdk = 35
-    versionCode = 16
-    versionName = "1.4.0"
+    versionCode = 17
+    versionName = "1.5.0"
   }
   signingConfigs {
     getByName("debug") {
@@ -72,5 +72,8 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+  implementation("com.google.mlkit:genai-prompt:1.0.0")
+  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+  implementation("com.nimbusds:nimbus-jose-jwt:10.3")
   testImplementation("junit:junit:4.13.2")
 }
