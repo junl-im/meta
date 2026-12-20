@@ -192,6 +192,11 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,5)
+            if(android.os.Build.VERSION.SDK_INT >= 33) {
+                val hints = listOf("자비스", "자비스야", "음악 틀어줘", "내비 열어줘", "타이머 맞춰줘", "손전등 켜줘") +
+                    memory.entries().filter { it.confirmed }.map { it.label }.take(12)
+                putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints.distinct()))
+            }
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,1000L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS,700L)
         }

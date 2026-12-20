@@ -24,7 +24,7 @@ internal object JarvisCommandParser {
     )
 
     fun parse(raw: String): JarvisIntentRouter.Action? {
-        val value = raw.trim().replace(Regex("\\s+"), " ").take(180)
+        val value = raw.trim().replace(Regex("\\s+"), " ").trimEnd('.', ',', '?', '!', '。').take(180)
         if (value.isBlank()) return null
         if (negations.any { it in value }) return JarvisIntentRouter.Action("negated")
 
@@ -59,7 +59,8 @@ internal object JarvisCommandParser {
         }
 
         // Flashlight.
-        if ("손전등" in value || "플래시" in value || "후레쉬" in value) {
+        if (("손전등" in value || "플래시" in value || "후레쉬" in value) &&
+            Regex("켜|꺼|끄|온|오프").containsMatchIn(value)) {
             return JarvisIntentRouter.Action(
                 if ("꺼" in value || "끄" in value) "flashlight_off" else "flashlight_on"
             )
@@ -67,7 +68,8 @@ internal object JarvisCommandParser {
 
         // Volume / media.
         when {
-            "음량" in value || "볼륨" in value || "소리" in value -> {
+            ("음량" in value || "볼륨" in value || "소리" in value) &&
+                Regex("올려|높여|키워|줄여|낮춰|작게|크게|꺼|끄|무음").containsMatchIn(value) -> {
                 return JarvisIntentRouter.Action(
                     when {
                         "꺼" in value || "끄" in value || "무음" in value -> "volume_mute"
@@ -83,7 +85,7 @@ internal object JarvisCommandParser {
         }
 
         // YouTube search must win over plain YouTube launch.
-        if ("유튜브" in value && "검색" in value) {
+        if ("유튜브" in value && "검색" in value && "검색 방법" !in value) {
             val query = value
                 .replace("유튜브에서", "").replace("유튜브에", "").replace("유튜브", "")
                 .replace("검색해줘", "").replace("검색해", "").replace("검색", "")
@@ -92,7 +94,7 @@ internal object JarvisCommandParser {
         }
 
         // Web search.
-        if ("검색" in value) {
+        if ("검색" in value && "검색 방법" !in value) {
             val query = value.replace("검색해줘", "").replace("검색해", "")
                 .replace("검색", "").trim().trim(',', ' ')
             if (query.isNotBlank()) return JarvisIntentRouter.Action("search", query.take(100))
@@ -100,19 +102,22 @@ internal object JarvisCommandParser {
 
         // Settings panels.
         when {
-            "와이파이" in value || "wifi" in value.lowercase() ->
+            ("와이파이" in value || "wifi" in value.lowercase()) &&
+                ("설정" in value || "켜" in value || "열" in value) ->
                 return JarvisIntentRouter.Action("wifi_settings")
-            "블루투스" in value -> return JarvisIntentRouter.Action("bluetooth_settings")
+            "블루투스" in value && ("설정" in value || "켜" in value || "열" in value) ->
+                return JarvisIntentRouter.Action("bluetooth_settings")
         }
 
         // Known app launches.
+        val opens = Regex("열어|실행|켜줘|보여줘|띄워줘").containsMatchIn(value)
         when {
-            "유튜브" in value -> return JarvisIntentRouter.Action("youtube")
-            "카카오톡" in value || "카톡" in value -> return JarvisIntentRouter.Action("kakao")
-            "카메라" in value -> return JarvisIntentRouter.Action("camera")
-            "계산기" in value -> return JarvisIntentRouter.Action("calculator")
-            "시계" in value || "알람" in value -> return JarvisIntentRouter.Action("alarms")
-            "설정" in value -> return JarvisIntentRouter.Action("settings")
+            ("유튜브" in value && opens) || value == "유튜브" -> return JarvisIntentRouter.Action("youtube")
+            (("카카오톡" in value || "카톡" in value) && opens) || value in setOf("카카오톡", "카톡") -> return JarvisIntentRouter.Action("kakao")
+            ("카메라" in value && opens) || value == "카메라" -> return JarvisIntentRouter.Action("camera")
+            ("계산기" in value && opens) || value == "계산기" -> return JarvisIntentRouter.Action("calculator")
+            (("시계" in value || "알람" in value) && opens) || value == "시계" -> return JarvisIntentRouter.Action("alarms")
+            ("설정" in value && opens) || value == "설정" -> return JarvisIntentRouter.Action("settings")
             value in listOf("뮤직","음악","노래") ||
                 "뮤직" in value || "음악 틀어" in value || "노래 틀어" in value ->
                 return JarvisIntentRouter.Action("media_play_pause")

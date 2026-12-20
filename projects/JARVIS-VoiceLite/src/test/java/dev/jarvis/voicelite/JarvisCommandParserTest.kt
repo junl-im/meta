@@ -48,6 +48,19 @@ class JarvisCommandParserTest {
     @Test fun unknownCommandIsNull() {
         assertNull(parse("오늘 기분이 어때"))
     }
+
+    @Test fun questionsDoNotLaunchAppsOrChangeVolume() {
+        assertNull(parse("유튜브는 어떻게 설치해?"))
+        assertNull(parse("설정 방법 알려줘"))
+        assertNull(parse("소리 왜 안 나와?"))
+        assertNull(parse("손전등 어디 있어?"))
+    }
+
+    @Test fun explicitCommandsStillWorkWithPunctuation() {
+        assertEquals("youtube", parse("유튜브 열어줘.")?.type)
+        assertEquals("settings", parse("설정 열어줘")?.type)
+        assertEquals("volume_up", parse("볼륨 올려줘")?.type)
+    }
 }
 
 class JarvisBrainParseTest {
