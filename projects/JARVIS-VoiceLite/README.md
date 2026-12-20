@@ -59,3 +59,11 @@ Based on the earlier accessibility-free Voice Lite prototype.
 - Listening animation reacts to existing SpeechRecognizer RMS; processing and speaking use distinct tempo/pulse. Speaking pulse is not a measured TTS waveform.
 - Responsive core uses available main-screen space. Existing assistant, local commands, settings, Gemini handoff, ChatGPT sign-in code, application ID and fixed **test-only** signing config retained.
 - Build/version: 1.3.0, code 15. Real Galaxy install, frame pacing, app state transitions and microphone response must be verified separately. Existing ChatGPT connection issue is outside this HUD update.
+
+## V1.4.0 — Transparent response HUD
+- Selected default-assistant system session displays a compact HUD over the current app while responding to an accepted wake/command. No SYSTEM_ALERT_WINDOW permission, accessibility service, app screenshot or screen inspection. This is a system-managed assistant surface; actual device support, focus and underlying interaction remain to be verified.
+- A wake or accepted follow-up starts the HUD; an idle microphone does not. The session hides after the response/short listening window, when app settings/main screen opens, upon lock/display-off or when disabled. Existing app-launch session path preserved. User dismissal suppresses re-opening until another accepted wake/command.
+- Settings include a background HUD toggle. The main settings gear has no surrounding border or fill.
+- Original 16-frame source converted to transparent RGBA WebP atlas. 144 outer and 96 inner ticks, deterministic micro-particle fields (196 main / 148 compact), layered emissive rails and RMS-reactive energy pulses. Shared bitmap keeps main/session memory use low.
+- TTS progress callbacks track speech completion with a bounded watchdog; no new microphone usage. AI processing state remains tied to the existing local/remote routing.
+- Package/signing retained; versionCode 16. Real Galaxy checks: foreground follow-up and wake, underlying app touch/focus, no dim or black field, session hide, app launch, lock/off, preference disable, existing voice mode. The Android system can withhold assistant UI on protected surfaces; do not bypass.

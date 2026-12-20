@@ -23,6 +23,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -60,6 +61,31 @@ class VoiceWakeService : Service() {
     private var stopped = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var utteranceSerial = 0L
+    private var currentUtterance = ""
+    private val hudTick = object : Runnable {
+        override fun run() {
+            if (stopped || !active || !HudPresentation.engaged()) return
+            if (HudPresentation.mayRequest(this@VoiceWakeService)) {
+                HudPresentation.requested()
+                JarvisAssistantService.showHud(this@VoiceWakeService)
+            }
+            main.postDelayed(this, 240L)
+        }
+    }
+    private fun startHud(durationMs: Long) {
+        HudPresentation.begin(durationMs)
+        main.removeCallbacks(hudTick)
+        main.post(hudTick)
+    }
+    private fun finishSpeech(id: String?) {
+        main.post {
+            if (id != currentUtterance || stopped) return@post
+            speaking = false
+            currentUtterance = ""
+            HudPresentation.hold(900L)
+        }
+    }
     private val next = Runnable { listen() }
     private val off = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -77,7 +103,16 @@ class VoiceWakeService : Service() {
         registerReceiver(off,IntentFilter(Intent.ACTION_SCREEN_OFF))
         tts=TextToSpeech(this) { result ->
             ttsReady = result==TextToSpeech.SUCCESS
-            if(ttsReady) tts?.language=Locale.KOREAN
+            if(ttsReady) {
+                tts?.language=Locale.KOREAN
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onDone(utteranceId: String?) = finishSpeech(utteranceId)
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) = finishSpeech(utteranceId)
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) = finishSpeech(utteranceId)
+                })
+            }
         }
     }
 
@@ -151,6 +186,7 @@ class VoiceWakeService : Service() {
         try {
             recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
                 setRecognitionListener(object: RecognitionListener{
+                    private var hudWakeSeen = false
                     override fun onResults(bundle:Bundle?){
                         if(mine!=generation)return
                         @Suppress("DEPRECATION")
@@ -180,6 +216,10 @@ class VoiceWakeService : Service() {
                         // soon as a partial result carries wake + command, so
                         // endpointing cannot split it into a bare wake word.
                         val command=extractCommand(words)
+                        if (command != null && !hudWakeSeen) {
+                            hudWakeSeen = true
+                            startHud(7_000L)
+                        }
                         if(!command.isNullOrEmpty() && command.length>=2) handle(words)
                     }
                     override fun onEvent(type:Int,params:Bundle?)=Unit
@@ -208,6 +248,7 @@ class VoiceWakeService : Service() {
             extractCommand(words)?.takeIf { it.isNotEmpty() } ?: words.firstOrNull()?.trim()
             else extractCommand(words)
         if(command==null) return repeatAfter(320L)
+        startHud(if(command.isEmpty()) 7_000L else 2_200L)
         release()
         failures=0
         if(command.isEmpty()){
@@ -254,7 +295,7 @@ class VoiceWakeService : Service() {
                 state="ChatGPT에게 묻는 중"
                 speak("잠시만요.")
                 Thread {
-                    val decision = JarvisBrain.decideWithChatGpt(this, command)
+                    val decision = runCatching { JarvisBrain.decideWithChatGpt(this, command) }.getOrNull()
                     main.post {
                         thinking=false
                         if(stopped || !active) return@post
@@ -319,10 +360,19 @@ class VoiceWakeService : Service() {
         }
 
     private fun speak(value:String){
-        if(!ttsReady) return
+        if(!ttsReady) { HudPresentation.hold(1_600L); return }
+        utteranceSerial++
+        val id = "jarvis-" + utteranceSerial
+        currentUtterance = id
         speaking=true
-        main.postDelayed({ speaking=false }, (value.length*180L).coerceIn(1200L,9000L))
-        runCatching{tts?.speak(value,TextToSpeech.QUEUE_FLUSH,null,"jarvis") }
+        val result = runCatching { tts?.speak(value, TextToSpeech.QUEUE_FLUSH, null, id) }
+            .getOrNull()
+        if (result != TextToSpeech.SUCCESS) { finishSpeech(id); return }
+        // Progress callbacks track actual TTS completion. A bounded watchdog
+        // handles engines that fail to report completion.
+        main.postDelayed({
+            if (currentUtterance == id) finishSpeech(id)
+        }, (value.length * 350L + 5_000L).coerceIn(8_000L, 65_000L))
     }
 
     private fun postAction(command:String,intent:Intent) {
@@ -347,6 +397,7 @@ class VoiceWakeService : Service() {
     override fun onDestroy(){
         stopped=true;active=false;thinking=false;speaking=false;hudMicLevel=0f;state="음성 대기 꺼짐"
         main.removeCallbacksAndMessages(null)
+        HudPresentation.reset()
         release()
         tts?.stop();tts?.shutdown();tts=null
         try{unregisterReceiver(off)}catch(_:Exception){}

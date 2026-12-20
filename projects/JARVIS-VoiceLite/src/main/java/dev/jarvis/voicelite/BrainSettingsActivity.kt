@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -70,6 +71,21 @@ class BrainSettingsActivity : Activity() {
             }
             setOnClickListener { AssistantSettings.open(this@BrainSettingsActivity) }
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(18) })
+        body.addView(Switch(this).apply {
+            text = "다른 앱에서 반응형 HUD 표시"
+            setTextColor(Color.rgb(223,249,255))
+            textSize = 15f
+            isChecked = HudPresentation.enabled(this@BrainSettingsActivity)
+            setOnCheckedChangeListener { _, enabled ->
+                HudPresentation.setEnabled(this@BrainSettingsActivity, enabled)
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)))
+        body.addView(TextView(this).apply {
+            text = "기본 어시스턴트로 지정한 경우, 호출하거나 응답할 때 투명 코어를 표시합니다. 응답이 끝나면 자동으로 사라집니다."
+            textSize = 12f
+            setTextColor(Color.rgb(155,194,216))
+            setPadding(0, 0, 0, dp(16))
+        })
         body.addView(TextView(this).apply {
             text = "자비스 두뇌"
             textSize = 16f
@@ -160,6 +176,8 @@ class BrainSettingsActivity : Activity() {
         refreshNote()
     }
 
+    override fun onStart() { super.onStart(); HudPresentation.screenStarted() }
+    override fun onStop() { HudPresentation.screenStopped(); super.onStop() }
     override fun onResume() {
         super.onResume()
         if (::note.isInitialized) refreshNote()

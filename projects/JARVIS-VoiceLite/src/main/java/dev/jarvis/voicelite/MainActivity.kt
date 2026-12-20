@@ -68,7 +68,7 @@ class MainActivity : Activity() {
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V1.3.0",10.5f,0xFF7FA8C4.toInt()))
+        body.addView(label("J.A.R.V.I.S  V1.4.0",10.5f,0xFF7FA8C4.toInt()))
         body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,dp(12)))
         orb=OrbitView(this)
         body.addView(orb,LinearLayout.LayoutParams(-1,0,1f))
@@ -82,7 +82,12 @@ class MainActivity : Activity() {
         }
         val gear=button("⚙",false){
             startActivity(Intent(this,BrainSettingsActivity::class.java))
-        }.apply{ textSize=20f; alpha=0.55f }
+        }.apply{
+            textSize=30f; alpha=0.88f
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(0, 0, 0, 0)
+            contentDescription="자비스 설정"
+        }
         gearRow.addView(gear,LinearLayout.LayoutParams(dp(52),dp(52)).apply{topMargin=dp(10)})
         body.addView(gearRow,LinearLayout.LayoutParams(-1,-2))
         setContentView(body)
@@ -93,6 +98,8 @@ class MainActivity : Activity() {
             startActivity(Intent(this,BrainSettingsActivity::class.java))
         }
     }
+    override fun onStart() { super.onStart(); HudPresentation.screenStarted() }
+    override fun onStop() { HudPresentation.screenStopped(); super.onStop() }
     override fun onResume() {
         super.onResume()
         refreshStatus()
