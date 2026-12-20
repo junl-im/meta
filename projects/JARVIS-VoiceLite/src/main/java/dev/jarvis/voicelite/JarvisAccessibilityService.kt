@@ -31,6 +31,8 @@ class JarvisAccessibilityService : AccessibilityService() {
         val matches = root.findAccessibilityNodeInfosByText(query)
         val node = matches.firstOrNull { it.isClickable || it.parent?.isClickable == true }
             ?: matches.firstOrNull() ?: return false
+        val bounds = Rect(); node.getBoundsInScreen(bounds)
+        if (!bounds.isEmpty) moveCursorTo(bounds.centerX(), bounds.centerY())
         var target: AccessibilityNodeInfo? = node
         while (target != null && !target.isClickable) target = target.parent
         if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
@@ -42,6 +44,52 @@ class JarvisAccessibilityService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
+
+    private var cursorView: android.widget.TextView? = null
+    private var cursorParams: android.view.WindowManager.LayoutParams? = null
+    /** Freedive-style visible cursor that glides to the tap target. */
+    fun moveCursorTo(x: Int, y: Int) {
+        hudHandler.post {
+            val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
+            if (cursorView == null) {
+                val view = android.widget.TextView(this).apply {
+                    text = "➤"; textSize = 26f
+                    setTextColor(0xFF43E4FF.toInt())
+                    setShadowLayer(8f, 0f, 0f, 0xFF43E4FF.toInt())
+                }
+                val params = android.view.WindowManager.LayoutParams(
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                    android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    android.graphics.PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                    this.x = resources.displayMetrics.widthPixels / 2
+                    this.y = resources.displayMetrics.heightPixels / 2
+                }
+                runCatching { wm.addView(view, params) }
+                cursorView = view; cursorParams = params
+            }
+            val params = cursorParams ?: return@post
+            val startX = params.x; val startY = params.y
+            val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 450
+                addUpdateListener { a ->
+                    val t = a.animatedValue as Float
+                    params.x = (startX + (x - startX) * t).toInt()
+                    params.y = (startY + (y - startY) * t).toInt()
+                    cursorView?.let { runCatching { wm.updateViewLayout(it, params) } }
+                }
+            }
+            anim.start()
+            hudHandler.postDelayed({
+                cursorView?.let { runCatching { wm.removeView(it) } }
+                cursorView = null; cursorParams = null
+            }, 4000)
+        }
+    }
     private var hudView: OrbitView? = null
     private val hudHandler = android.os.Handler(android.os.Looper.getMainLooper())
     fun showHudOverlay() {
