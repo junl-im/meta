@@ -10,6 +10,7 @@ import java.util.ArrayDeque
 
 /** Screen reading + approved tapping inside the existing Jarvis app. */
 class JarvisAccessibilityService : AccessibilityService() {
+    data class ScreenIdentity(val windowId: Int, val packageName: String)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onServiceConnected() { instance = this }
@@ -42,6 +43,34 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
         return out.take(60)
     }
+
+    fun screenIdentity(): ScreenIdentity? = runCatching {
+        rootInActiveWindow?.let { ScreenIdentity(it.windowId, it.packageName?.toString().orEmpty()) }
+    }.getOrNull()
+
+    fun exactTargetCount(query: String): Int = runCatching {
+        val root = rootInActiveWindow ?: return@runCatching 0
+        root.findAccessibilityNodeInfosByText(query).count { node ->
+            node.isVisibleToUser && node.isEnabled && !node.isPassword &&
+                (node.text?.toString()?.trim().equals(query, true) ||
+                    node.contentDescription?.toString()?.trim().equals(query, true))
+        }
+    }.getOrDefault(0)
+
+    fun scrollForward(): Boolean = runCatching {
+        val root = rootInActiveWindow ?: return@runCatching false
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 400) {
+            val node = queue.removeFirst()
+            if (!node.isVisibleToUser) continue
+            if (node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                return@runCatching true
+            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+        }
+        false
+    }.getOrDefault(false)
 
     fun tapByText(query: String): Boolean = runCatching { tapByTextSafely(query) }.getOrDefault(false)
 

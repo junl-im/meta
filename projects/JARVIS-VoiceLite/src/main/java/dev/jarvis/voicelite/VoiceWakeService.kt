@@ -64,6 +64,14 @@ class VoiceWakeService : Service() {
     private var ttsReady = false
     private var utteranceSerial = 0L
     private var currentUtterance = ""
+    private data class FindRun(
+        val target: String,
+        val screen: JarvisAccessibilityService.ScreenIdentity,
+        val deadlineMs: Long,
+        var scrolls: Int = 0,
+        var previousText: String? = null
+    )
+    private var findRun: FindRun? = null
     private val memory by lazy { JarvisMemoryStore(this) }
     private var savedVolume: Int? = null
     private fun boostVolume() {
@@ -120,7 +128,8 @@ class VoiceWakeService : Service() {
             speaking = false
             restoreVolume()
             currentUtterance = ""
-            if(!thinking) resumeListening()
+            if (findRun != null) main.postDelayed({ findStep() }, 200L)
+            else if(!thinking) resumeListening()
         }
     }
     private val next = Runnable { listen() }
@@ -315,6 +324,25 @@ class VoiceWakeService : Service() {
         expectingCommand=true
         expectingUntilMs=Long.MAX_VALUE
         state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
+        if (command.contains("찾") && listOf("눌러", "터치해", "클릭해").any { command.contains(it) }) {
+            val target = FindAndTapCommand.parse(command)
+            val svc = JarvisAccessibilityService.instance
+            when {
+                target == null -> speak("이 요청은 자동으로 누를 수 없습니다. 일반 항목 이름을 정확히 말씀해 주세요.")
+                svc == null -> speak("화면제어가 꺼져 있습니다. 접근성에서 자비스 화면제어를 켜 주세요.")
+                else -> {
+                    val screen = svc.screenIdentity()
+                    if (screen == null || screen.packageName.isBlank()) speak("현재 화면을 확인할 수 없습니다.")
+                    else {
+                        findRun = FindRun(target, screen, SystemClock.elapsedRealtime() + 12_000L)
+                        thinking = true
+                        state = "$target 찾는 중 · 알림의 중지 버튼으로 중단 가능"
+                        speak("$target 항목을 찾겠습니다. 최대 다섯 번 스크롤합니다.")
+                    }
+                }
+            }
+            return
+        }
         val memoryInstruction = MemoryInstructionParser.parse(command)
         if(memoryInstruction != null) { handleMemory(memoryInstruction); return }
         val categoryRequest = MemoryCategoryCommand.parse(command)
@@ -376,6 +404,40 @@ class VoiceWakeService : Service() {
             return
         }
         executeAction(command, action)
+    }
+
+    private fun findStep() {
+        val run = findRun ?: return
+        val svc = JarvisAccessibilityService.instance
+        val screen = svc?.screenIdentity()
+        val result = when {
+            stopped || !active -> return
+            SystemClock.elapsedRealtime() >= run.deadlineMs -> "시간이 지나 탐색을 멈췄습니다."
+            svc == null || screen != run.screen -> "화면이 바뀌어 탐색을 멈췄습니다."
+            else -> {
+                val count = svc.exactTargetCount(run.target)
+                when {
+                    count > 1 -> "같은 이름의 항목이 여러 개라 누르지 않았습니다."
+                    count == 1 -> if (svc.tapByText(run.target)) "${run.target} 터치를 요청했습니다. 결과를 확인해 주세요."
+                        else "대상이 바뀌어 누르지 않았습니다."
+                    run.scrolls >= 5 -> "다섯 번 스크롤했지만 ${run.target} 항목을 찾지 못했습니다."
+                    else -> {
+                        val snapshot = svc.screenText().joinToString("|")
+                        if (run.previousText == snapshot) "화면 내용이 더 바뀌지 않아 탐색을 멈췄습니다."
+                        else if (!svc.scrollForward()) "더 스크롤할 수 없어 탐색을 멈췄습니다."
+                        else {
+                            run.previousText = snapshot
+                            run.scrolls++
+                            main.postDelayed({ findStep() }, 600L)
+                            return
+                        }
+                    }
+                }
+            }
+        }
+        findRun = null
+        thinking = false
+        speak(result)
     }
 
     private fun handleMemory(instruction: MemoryInstructionParser.Instruction) {
@@ -504,7 +566,11 @@ class VoiceWakeService : Service() {
         }
 
     private fun speak(value:String){
-        if(!ttsReady) { HudPresentation.tail(900L); resumeListening(); return }
+        if(!ttsReady) {
+            if (findRun != null) main.post { findStep() }
+            else { HudPresentation.tail(900L); resumeListening() }
+            return
+        }
         utteranceSerial++
         val id = "jarvis-" + utteranceSerial
         currentUtterance = id
@@ -544,6 +610,7 @@ class VoiceWakeService : Service() {
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onDestroy(){
         stopped=true;active=false;thinking=false;speaking=false;hudMicLevel=0f;state="음성 대기 꺼짐"
+        findRun = null
         main.removeCallbacksAndMessages(null)
         HudPresentation.reset()
         JarvisAccessibilityService.instance?.hideHudOverlay()
