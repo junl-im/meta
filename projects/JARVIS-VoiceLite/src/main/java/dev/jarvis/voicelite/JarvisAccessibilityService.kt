@@ -42,6 +42,36 @@ class JarvisAccessibilityService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
+    fun swipe(direction: String): Boolean {
+        val metrics = resources.displayMetrics
+        val w = metrics.widthPixels.toFloat(); val h = metrics.heightPixels.toFloat()
+        val (x1, y1, x2, y2) = when (direction) {
+            "up" -> listOf(w/2, h*0.75f, w/2, h*0.25f)
+            "down" -> listOf(w/2, h*0.25f, w/2, h*0.75f)
+            "left" -> listOf(w*0.85f, h/2, w*0.15f, h/2)
+            else -> listOf(w*0.15f, h/2, w*0.85f, h/2)
+        }
+        val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 350)).build()
+        return dispatchGesture(gesture, null, null)
+    }
+    fun global(action: Int): Boolean = performGlobalAction(action)
+    fun typeText(text: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        var focused: AccessibilityNodeInfo? = null
+        fun walk(node: AccessibilityNodeInfo) {
+            if (node.isFocused && node.isEditable) focused = node
+            for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it) }
+        }
+        walk(root)
+        val node = focused ?: return false
+        val args = android.os.Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
     companion object {
         @Volatile var instance: JarvisAccessibilityService? = null
     }

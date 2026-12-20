@@ -310,6 +310,22 @@ class VoiceWakeService : Service() {
             }
             return
         }
+        val svc2 = JarvisAccessibilityService.instance
+        when {
+            command.contains("위로") && (command.contains("스크롤") || command.contains("스와이프") || command.contains("넘겨")) -> {
+                speak(if (svc2?.swipe("up") == true) "위로 넘겼습니다." else "화면제어가 꺼져 있습니다."); return }
+            command.contains("아래로") && (command.contains("스크롤") || command.contains("스와이프") || command.contains("넘겨")) -> {
+                speak(if (svc2?.swipe("down") == true) "아래로 넘겼습니다." else "화면제어가 꺼져 있습니다."); return }
+            command == "뒤로" || command.startsWith("뒤로 가") -> {
+                speak(if (svc2?.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) == true) "뒤로 갔습니다." else "화면제어가 꺼져 있습니다."); return }
+            command.startsWith("홈으로") || command == "홈" -> {
+                speak(if (svc2?.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) == true) "홈으로 갔습니다." else "화면제어가 꺼져 있습니다."); return }
+        }
+        Regex("^(.+?)(?:이라고|라고)\\s*(?:입력해|써줘|적어줘)").find(command)?.let { m ->
+            val text = m.groupValues[1].trim()
+            speak(if (svc2?.typeText(text) == true) "입력했습니다." else "입력할 칸을 찾지 못했습니다. 입력 칸을 먼저 눌러 주세요.")
+            return
+        }
         val aliased = memory.aliases().entries.firstOrNull { (alias, _) ->
             command.startsWith(alias)
         }?.let { (alias, label) -> label + command.removePrefix(alias) } ?: command
