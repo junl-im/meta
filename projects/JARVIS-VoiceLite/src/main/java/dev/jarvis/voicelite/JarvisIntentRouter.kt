@@ -21,7 +21,7 @@ internal object JarvisIntentRouter {
         "time", "date", "battery", "flashlight_on", "flashlight_off",
         "volume_up", "volume_down", "volume_mute",
         "media_play_pause", "media_next", "media_previous",
-        "stop_listening", "negated"
+        "stop_listening", "negated", "tap_text", "scroll_up", "scroll_down", "go_back", "go_home"
     )
 
     fun fromSpeech(speech: String): Action? = JarvisCommandParser.parse(speech)

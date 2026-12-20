@@ -430,7 +430,9 @@ class VoiceWakeService : Service() {
                 state="ChatGPT에게 묻는 중"
                 speak("잠시만요.")
                 Thread {
-                    val decision = runCatching { JarvisBrain.decideWithChatGpt(this, command) }.getOrNull()
+                    val screen = JarvisAccessibilityService.instance?.screenText().orEmpty()
+                    val enriched = if (screen.isEmpty()) command else command + "\n[현재 화면]\n" + screen.take(40).joinToString("\n")
+                    val decision = runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
                     main.post {
                         thinking=false
                         if(stopped || !active) return@post

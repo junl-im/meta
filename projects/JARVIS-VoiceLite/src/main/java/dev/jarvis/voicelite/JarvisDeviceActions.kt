@@ -34,6 +34,18 @@ internal object JarvisDeviceActions {
             "media_next" -> mediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
             "media_previous" -> mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "negated" -> "알겠습니다. 실행하지 않겠습니다."
+            "tap_text" -> {
+                val svc = JarvisAccessibilityService.instance
+                when {
+                    svc == null -> "화면제어가 꺼져 있습니다."
+                    svc.tapByText(action.query) -> action.query + " 눌렀습니다."
+                    else -> action.query + " 항목을 찾지 못했습니다."
+                }
+            }
+            "scroll_up" -> if (JarvisAccessibilityService.instance?.swipe("up") == true) "위로 넘겼습니다." else "화면제어가 꺼져 있습니다."
+            "scroll_down" -> if (JarvisAccessibilityService.instance?.swipe("down") == true) "아래로 넘겼습니다." else "화면제어가 꺼져 있습니다."
+            "go_back" -> if (JarvisAccessibilityService.instance?.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) == true) "뒤로 갔습니다." else "화면제어가 꺼져 있습니다."
+            "go_home" -> if (JarvisAccessibilityService.instance?.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) == true) "홈으로 갔습니다." else "화면제어가 꺼져 있습니다."
             else -> null
         }
 

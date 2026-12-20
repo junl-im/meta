@@ -276,7 +276,11 @@ internal object JarvisBrain {
             alarm (query "H:MM"), timer (query seconds), settings, wifi_settings,
             bluetooth_settings, calculator, search, app (query = app label),
             flashlight_on, flashlight_off, volume_up, volume_down, volume_mute,
-            media_play_pause, media_next, media_previous, time, date, battery.
+            media_play_pause, media_next, media_previous, time, date, battery,
+            tap_text (query = exact visible text to tap), scroll_up, scroll_down,
+            go_back, go_home.
+            The user message may include [현재 화면] listing visible screen texts.
+            Use tap_text only with a text that appears in that list.
             Never choose payment, sending messages, deletion, or login actions.
             If it is a question you can answer, set action null and reply briefly in Korean.
             If unsure, set both null.
@@ -327,7 +331,8 @@ internal object JarvisBrain {
         "settings", "wifi_settings", "bluetooth_settings", "calculator", "search",
         "app", "flashlight_on", "flashlight_off", "volume_up", "volume_down",
         "volume_mute", "media_play_pause", "media_next", "media_previous",
-        "time", "date", "battery"
+        "time", "date", "battery", "tap_text", "scroll_up", "scroll_down",
+        "go_back", "go_home"
     )
 
     internal fun parseDecision(content: String): Decision? {
