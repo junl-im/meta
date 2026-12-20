@@ -48,7 +48,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         hudHandler.post {
             val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
             if (hudView == null) {
-                val size = (resources.displayMetrics.widthPixels * 0.82f).toInt()
+                val size = (resources.displayMetrics.widthPixels * 0.60f).toInt()
                 val view = OrbitView(this, transparentHud = true)
                 val params = android.view.WindowManager.LayoutParams(
                     size, size,

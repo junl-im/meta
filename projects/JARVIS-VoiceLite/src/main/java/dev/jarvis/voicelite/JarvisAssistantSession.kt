@@ -61,11 +61,11 @@ class JarvisAssistantSession(context: Context) : VoiceInteractionSession(context
         val reactor = OrbitView(context, transparentHud = true)
         root = container
         orb = reactor
-        val layout = FrameLayout.LayoutParams(dp(320), dp(320), Gravity.CENTER)
+        val layout = FrameLayout.LayoutParams(dp(240), dp(240), Gravity.CENTER)
         container.addView(reactor, layout)
         container.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob ->
             if (r-l == orr-ol && b-t == ob-ot) return@addOnLayoutChangeListener
-            val size = minOf(dp(340), ((r-l)*0.82f).toInt(), ((b-t)*0.62f).toInt()).coerceAtLeast(dp(160))
+            val size = minOf(dp(260), ((r-l)*0.62f).toInt(), ((b-t)*0.45f).toInt()).coerceAtLeast(dp(160))
             val lp = reactor.layoutParams as FrameLayout.LayoutParams
             if (lp.width != size || lp.height != size) {
                 lp.width = size; lp.height = size; reactor.layoutParams = lp

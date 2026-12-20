@@ -90,7 +90,8 @@ class VoiceWakeService : Service() {
                     JarvisAccessibilityService.instance?.showHudOverlay()
                 }
             }
-            if (!HudPresentation.sessionVisible) {
+            // Overlay only as fallback when assistant session HUD is absent.
+            if (!HudPresentation.sessionVisible && !JarvisAssistantService.isSelected(this@VoiceWakeService)) {
                 JarvisAccessibilityService.instance?.showHudOverlay()
             }
             main.postDelayed(this, 240L)
@@ -98,7 +99,9 @@ class VoiceWakeService : Service() {
     }
     private fun startHud(durationMs: Long) {
         HudPresentation.begin(durationMs)
-        JarvisAccessibilityService.instance?.showHudOverlay()
+        if (!JarvisAssistantService.isSelected(this)) {
+            JarvisAccessibilityService.instance?.showHudOverlay()
+        }
         main.removeCallbacks(hudTick)
         main.post(hudTick)
     }
@@ -489,7 +492,9 @@ class VoiceWakeService : Service() {
         currentUtterance = id
         speaking=true
         boostVolume()
-        JarvisAccessibilityService.instance?.showHudOverlay()
+        if (!JarvisAssistantService.isSelected(this)) {
+            JarvisAccessibilityService.instance?.showHudOverlay()
+        }
         val result = runCatching { tts?.speak(value, TextToSpeech.QUEUE_FLUSH, null, id) }
             .getOrNull()
         if (result != TextToSpeech.SUCCESS) { finishSpeech(id); return }
