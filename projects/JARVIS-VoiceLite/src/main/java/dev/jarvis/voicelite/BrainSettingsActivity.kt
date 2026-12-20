@@ -80,7 +80,7 @@ class BrainSettingsActivity : Activity() {
         outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.92f).toInt().coerceAtMost(dp(480)),-2,Gravity.CENTER))
         setContentView(outer)
         outer.setOnApplyWindowInsetsListener{v,insets->val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);insets}
-        if(selected==JarvisBrain.Provider.NANO)NanoBrain.check()
+        if(selected==JarvisBrain.Provider.NANO)QwenBrain.check(this)
         refresh()
     }
     private fun showMemory(){
@@ -120,7 +120,7 @@ class BrainSettingsActivity : Activity() {
                 orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
                 setPadding(dp(10),dp(8),dp(10),dp(8));background=HudUi.surface(this@BrainSettingsActivity,selected==provider)
                 isClickable=true;isFocusable=true
-                setOnClickListener{selected=provider;JarvisBrain.setProvider(this@BrainSettingsActivity,provider);testResult="";lastState="";drawProviders();if(provider==JarvisBrain.Provider.NANO)NanoBrain.check();refresh()}
+                setOnClickListener{selected=provider;JarvisBrain.setProvider(this@BrainSettingsActivity,provider);testResult="";lastState="";drawProviders();if(provider==JarvisBrain.Provider.NANO)QwenBrain.check(this@BrainSettingsActivity);refresh()}
             }
             row.addView(HudUi.text(this,if(provider==selected)"◉" else "○",16f,if(provider==selected)HudUi.cyan else HudUi.muted),LinearLayout.LayoutParams(dp(25),-2))
             row.addView(HudUi.text(this,provider.label,13f,HudUi.ice,provider==selected),LinearLayout.LayoutParams(0,-2,1f))
@@ -135,7 +135,7 @@ class BrainSettingsActivity : Activity() {
         val signed=JarvisBrain.isChatGptSignedIn(this)
         val desc=when(selected){
             JarvisBrain.Provider.LOCAL->"준비 완료 · 다운로드 없음\n시간, 날짜, 배터리, 앱 실행, 타이머 등은 무료로 즉시 동작. 일반 AI 질문에는 답하지 않아요."
-            JarvisBrain.Provider.NANO->NanoBrain.status+"\n모델이 없으면 직접 다운로드합니다. 인터넷 없이 질문할 수 있지만 기기·백그라운드 제한이 있을 수 있어요."
+            JarvisBrain.Provider.NANO->QwenBrain.status+"\nQwen3-0.6B 약 330MB, 모바일 데이터로도 다운로드됩니다. 인터넷 없이 질문할 수 있어요."
             JarvisBrain.Provider.CHATGPT->(if(signed)"계정 인증 저장됨 · 실제 응답 테스트 필요" else "연결 필요")+"\nAPI 키 없이 ChatGPT 계정 사용량을 사용합니다. "+JarvisBrain.signInStatus
             JarvisBrain.Provider.GEMINI_APP->(if(GeminiHandoff.installed(this))"Gemini 앱 설치됨" else "Gemini 웹으로 열기")+"\n질문을 복사해 앱을 엽니다. 직접 붙여넣고 답변은 Gemini에서 확인합니다. 구독 직접 연결은 아닙니다."
         }+(if(testResult.isNotBlank())"\n"+testResult else "")
@@ -145,23 +145,23 @@ class BrainSettingsActivity : Activity() {
         extra.visibility=if(selected==JarvisBrain.Provider.CHATGPT&&signed)View.VISIBLE else View.GONE
         signIn.text=when(selected){
             JarvisBrain.Provider.CHATGPT->if(JarvisBrain.signInBusy)"브라우저 승인 처리 중" else if(signed)"계정 다시 연결" else "Continue with ChatGPT"
-            JarvisBrain.Provider.NANO->if(NanoBrain.busy)"처리 중…" else if(NanoBrain.downloadPossible)"무료 모델 다운로드" else "모델 상태 확인"
+            JarvisBrain.Provider.NANO->if(QwenBrain.busy)"다운로드 중…" else if(QwenBrain.available)"모델 준비 완료" else "Qwen 모델 다운로드"
             JarvisBrain.Provider.GEMINI_APP->"Gemini 앱 열기 / 확인"
             else->""
         }
-        signIn.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->!NanoBrain.busy;else->true}
+        signIn.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->!QwenBrain.busy;else->true}
         test.text=if(testing)"응답 확인 중…" else "실제 AI 응답 테스트"
-        test.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->signed&&!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->NanoBrain.available&&!NanoBrain.busy;else->false}
+        test.isEnabled=!testing&&when(selected){JarvisBrain.Provider.CHATGPT->signed&&!JarvisBrain.signInBusy;JarvisBrain.Provider.NANO->QwenBrain.available&&!QwenBrain.busy;else->false}
         extra.text="ChatGPT 계정 연결 해제";extra.isEnabled=!testing&&!JarvisBrain.signInBusy
     }
     private fun primaryAction(){
         testResult=""
         when(selected){
             JarvisBrain.Provider.CHATGPT->JarvisBrain.startSignIn(this)
-            JarvisBrain.Provider.NANO->if(NanoBrain.downloadPossible)HudUi.dialog(this,"무료 AI 모델 다운로드","기기에 따라 큰 모델 파일이 다운로드됩니다. Wi-Fi 연결을 권장합니다."){box,d->
-                box.addView(HudUi.button(this,"다운로드",true){d.dismiss();NanoBrain.download()},HudUi.buttonParams(this))
+            JarvisBrain.Provider.NANO->HudUi.dialog(this,"Qwen 모델 다운로드","약 330MB를 다운로드합니다. 모바일 데이터로도 받을 수 있고, 중단되면 이어받기 됩니다."){box,d->
+                box.addView(HudUi.button(this,"다운로드",true){d.dismiss();QwenBrain.download(this)},HudUi.buttonParams(this))
                 box.addView(HudUi.button(this,"취소"){d.dismiss()},HudUi.buttonParams(this))
-            } else NanoBrain.check()
+            }
             JarvisBrain.Provider.GEMINI_APP->if(!GeminiHandoff.open(this)){testResult="Gemini를 열 수 없습니다."}
             else->Unit
         }
@@ -178,10 +178,10 @@ class BrainSettingsActivity : Activity() {
         Thread{
             val result=when(provider){
                 JarvisBrain.Provider.CHATGPT->runCatching{JarvisBrain.decideWithChatGpt(applicationContext,"한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")?.reply}.getOrNull()
-                JarvisBrain.Provider.NANO->NanoBrain.answer("한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")
+                JarvisBrain.Provider.NANO->QwenBrain.answer(this,"한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")
                 else->null
             }
-            val error=if(provider==JarvisBrain.Provider.CHATGPT)JarvisBrain.lastChatError else NanoBrain.lastError
+            val error=if(provider==JarvisBrain.Provider.CHATGPT)JarvisBrain.lastChatError else ""
             main.post{testing=false;if(selected==provider)testResult=if(!result.isNullOrBlank())"응답 수신: "+result.take(100) else "실패: "+error.ifBlank{"응답 없음"};if(!isDestroyed)refresh()}
         }.start()
     }

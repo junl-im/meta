@@ -1,7 +1,7 @@
 import java.util.Base64
 plugins {
   id("com.android.application") version "8.9.2"
-  id("org.jetbrains.kotlin.android") version "2.1.20"
+  id("org.jetbrains.kotlin.android") version "2.3.0"
 }
 
 // Fixed debug signing so test builds install over each other without
@@ -74,6 +74,7 @@ kotlin { jvmToolchain(17) }
 dependencies {
   implementation("com.google.mlkit:genai-prompt:1.0.0")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
   implementation("com.nimbusds:nimbus-jose-jwt:10.3")
   testImplementation("junit:junit:4.13.2")
   testImplementation("org.json:json:20240303")

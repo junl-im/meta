@@ -413,10 +413,10 @@ class VoiceWakeService : Service() {
             JarvisBrain.Provider.NANO -> {
                 thinking=true;state="무료 AI 응답 준비 중"
                 Thread{
-                    val response=NanoBrain.answer(command)
+                    val response=QwenBrain.answer(this,command)
                     main.post{
                         thinking=false;if(stopped||!active)return@post
-                        speak(response?:NanoBrain.lastError.ifBlank{"무료 AI를 사용할 수 없습니다. 설정을 확인해 주세요."})
+                        speak(response?:"무료 AI 모델이 준비되지 않았습니다. 설정에서 Qwen 모델을 다운로드해 주세요.")
                     }
                 }.start()
             }

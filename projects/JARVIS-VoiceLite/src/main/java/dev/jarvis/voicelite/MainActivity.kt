@@ -116,13 +116,13 @@ class MainActivity : Activity() {
                 box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
             }
         }
-        NanoBrain.check()
+        QwenBrain.check(this)
         main.postDelayed({
-            if (!isDestroyed && !isFinishing && NanoBrain.downloadPossible) {
+            if (!isDestroyed && !isFinishing && !QwenBrain.available) {
                 HudUi.dialog(this, "무료 AI 설치",
-                    "기기 내 무료 AI 모델이 아직 설치되지 않았습니다. 설치하면 인터넷 없이 질문에 답할 수 있습니다. 다운로드는 와이파이 연결 시에만 진행됩니다.") { box, dialog ->
+                    "Qwen3-0.6B 무료 AI 모델(약 330MB)이 아직 없습니다. 모바일 데이터로도 받을 수 있고, 설치하면 인터넷 없이 답합니다.") { box, dialog ->
                     box.addView(HudUi.button(this, "지금 설치", true) {
-                        NanoBrain.download(); dialog.dismiss()
+                        QwenBrain.download(this@MainActivity); dialog.dismiss()
                     }, HudUi.buttonParams(this))
                     box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
                 }
@@ -164,7 +164,7 @@ class MainActivity : Activity() {
         }
         if(::modeButton.isInitialized)
             modeButton.text = if(VoiceWakeService.active) "자비스 모드 중지" else "자비스 모드 시작"
-        status.text = status.text.toString() + "\n무료 AI: " + NanoBrain.status
+        status.text = status.text.toString() + "\n무료 AI: " + QwenBrain.status
         if(VoiceWakeService.lastHeard.isNotEmpty())
             status.text = status.text.toString() + "\n들은 말: " + VoiceWakeService.lastHeard.take(40)
     }
