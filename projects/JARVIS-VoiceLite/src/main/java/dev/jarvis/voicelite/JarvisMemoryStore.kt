@@ -34,7 +34,7 @@ internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHe
         val now = System.currentTimeMillis()
         writableDatabase.beginTransaction()
         try {
-            writableDatabase.execSQL("UPDATE preferences SET explicit=0, confirmed=0, updated_at=? WHERE category=?", arrayOf(now, category))
+            writableDatabase.execSQL("UPDATE preferences SET explicit=0, confirmed=0, updated_at=? WHERE category=?", arrayOf<Any>(now, category))
             val prior = entries(category).firstOrNull { it.packageName == packageName }
             val values = ContentValues().apply {
                 put("category", category); put("package_name", packageName); put("label", label)
@@ -61,7 +61,7 @@ internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHe
             put("last_used", now); put("created_at", now); put("updated_at", now)
         }
         writableDatabase.insertWithOnConflict("preferences", null, values, SQLiteDatabase.CONFLICT_IGNORE)
-        writableDatabase.execSQL("UPDATE preferences SET frequency=frequency+1, last_used=?, updated_at=? WHERE category=? AND package_name=?", arrayOf(now, now, category, packageName))
+        writableDatabase.execSQL("UPDATE preferences SET frequency=frequency+1, last_used=?, updated_at=? WHERE category=? AND package_name=?", arrayOf<Any>(now, now, category, packageName))
     }
     /** Frequent unconfirmed app the user may want as preference. */
     fun candidate(category: String): Entry? =
