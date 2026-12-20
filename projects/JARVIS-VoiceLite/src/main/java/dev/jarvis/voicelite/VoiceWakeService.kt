@@ -315,7 +315,7 @@ class VoiceWakeService : Service() {
             if(category == "music") { executeAction(command, JarvisIntentRouter.Action("media_play_pause")); return }
             speak("기억한 내비 앱이 없습니다. 예를 들어 '네비는 티맵으로 기억해'라고 말해 주세요."); return
         }
-        if (command.contains("화면") && (command.contains("읽") || command.contains("뭐") || command.contains("보여") || command.contains("봐") || command.contains("보라"))) {
+        if (ScreenReadCommand.matches(command)) {
             val svc = JarvisAccessibilityService.instance
             if (svc == null) speak("화면제어가 꺼져 있습니다. 설정 접근성에서 자비스 화면제어를 켜 주세요.")
             else {

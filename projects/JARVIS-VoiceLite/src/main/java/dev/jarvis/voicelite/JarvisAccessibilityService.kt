@@ -25,17 +25,20 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     fun screenText(): List<String> {
-        val root = rootInActiveWindow ?: return emptyList()
+        val root = runCatching { rootInActiveWindow }.getOrNull() ?: return emptyList()
         val out = LinkedHashSet<String>()
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         var visited = 0
         while (queue.isNotEmpty() && visited++ < 400 && out.size < 60) {
             val node = queue.removeFirst()
-            if (!node.isVisibleToUser) continue
-            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
-            node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
-            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+            runCatching {
+                if (node.isVisibleToUser && !node.isPassword) {
+                    node.text?.toString()?.trim()?.take(120)?.takeIf { it.isNotEmpty() }?.let(out::add)
+                    node.contentDescription?.toString()?.trim()?.take(120)?.takeIf { it.isNotEmpty() }?.let(out::add)
+                    for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+                }
+            }
         }
         return out.take(60)
     }
