@@ -95,6 +95,18 @@ class MainActivity : Activity() {
         }
         root.requestApplyInsets()
         // First run: if Jarvis is not the default assistant, open settings first.
+        if (JarvisAccessibilityService.instance == null) {
+            HudUi.dialog(this, "화면제어 권한 필요",
+                "화면 읽기·제어·터치를 쓰려면 접근성에서 자비스 화면제어를 켜야 합니다.") { box, dialog ->
+                box.addView(HudUi.button(this, "접근성 설정 열기", true) {
+                    dialog.dismiss()
+                    runCatching {
+                        startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }
+                }, HudUi.buttonParams(this))
+                box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
+            }
+        }
         NanoBrain.check()
         main.postDelayed({
             if (!isDestroyed && !isFinishing && NanoBrain.downloadPossible) {
