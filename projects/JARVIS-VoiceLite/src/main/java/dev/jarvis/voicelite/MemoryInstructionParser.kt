@@ -5,6 +5,9 @@ internal object MemoryInstructionParser {
     fun parse(raw: String): Instruction? {
         val text = raw.trim().replace(Regex("\\s+"), " ").take(120)
         if(Regex("하지 마|하지마|틀지 마|틀지마|기억하지 마|기억하지마").containsMatchIn(text)) return null
+        Regex("^(.+?)(?:을|를)\\s+(.+?)(?:이라고|라고)\\s*불러").find(text)?.let {
+            return Instruction("alias", it.groupValues[2].trim(), it.groupValues[1].trim())
+        }
         val category = when {
             Regex("음악|노래|뮤직").containsMatchIn(text) -> "music"
             Regex("내비|네비|길안내").containsMatchIn(text) -> "navigation"

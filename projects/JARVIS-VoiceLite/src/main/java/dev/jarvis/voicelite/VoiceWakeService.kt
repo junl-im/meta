@@ -289,7 +289,10 @@ class VoiceWakeService : Service() {
             if(category == "music") { executeAction(command, JarvisIntentRouter.Action("media_play_pause")); return }
             speak("기억한 내비 앱이 없습니다. 예를 들어 '네비는 티맵으로 기억해'라고 말해 주세요."); return
         }
-        val action = JarvisIntentRouter.fromSpeech(command)
+        val aliased = memory.aliases().entries.firstOrNull { (alias, _) ->
+            command.startsWith(alias)
+        }?.let { (alias, label) -> label + command.removePrefix(alias) } ?: command
+        val action = JarvisIntentRouter.fromSpeech(aliased)
         if(action == null) {
             askBrain(command)
             return
@@ -313,6 +316,15 @@ class VoiceWakeService : Service() {
                 ?: "$name 앱을 아직 기억하지 않았습니다.")
             "delete" -> { memory.forget(instruction.category); speak("$name 앱 기억을 지웠습니다.") }
             "change" -> speak("$name 앱 이름을 말하며 기억해 달라고 해 주세요.")
+            "alias" -> {
+                val candidates = JarvisIntentRouter.matchingApps(this, instruction.label)
+                when(candidates.size) {
+                    0 -> speak("${instruction.label} 앱을 찾지 못했습니다.")
+                    1 -> { memory.setAlias(instruction.category, candidates[0].second)
+                        speak("${candidates[0].second}을(를) ${instruction.category}라고 부르겠습니다.") }
+                    else -> speak("같은 이름의 앱이 여러 개입니다.")
+                }
+            }
             "list" -> speak(memory.entries().filter { it.confirmed }.joinToString(", ") { "${it.category}: ${it.label}" }.ifBlank { "기억한 앱이 없습니다." })
         }
     }

@@ -73,6 +73,18 @@ internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHe
         val entry = entries(category).firstOrNull { it.packageName == packageName } ?: return
         remember(category, entry.packageName, entry.label)
     }
+    fun setAlias(alias: String, label: String) {
+        appContext.getSharedPreferences("jarvis_memory", Context.MODE_PRIVATE)
+            .edit().putString("alias:" + alias.lowercase(), label).apply()
+    }
+    fun aliasTarget(alias: String): String? =
+        appContext.getSharedPreferences("jarvis_memory", Context.MODE_PRIVATE)
+            .getString("alias:" + alias.lowercase(), null)
+    fun aliases(): Map<String, String> =
+        appContext.getSharedPreferences("jarvis_memory", Context.MODE_PRIVATE).all
+            .filterKeys { it.startsWith("alias:") }
+            .mapKeys { it.key.removePrefix("alias:") }
+            .mapValues { it.value.toString() }
     fun forget(category: String) = writableDatabase.delete("preferences", "category=?", arrayOf(category))
     fun deleteAll() = writableDatabase.delete("preferences", null, null)
 }
