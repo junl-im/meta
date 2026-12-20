@@ -61,14 +61,14 @@ class MainActivity : Activity() {
         window.statusBarColor=navy; window.navigationBarColor=navy
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
-            setPadding(dp(20),dp(28),dp(20),dp(20))
+            setPadding(dp(20),dp(28),dp(20),dp(56))
             background=GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0xFF03081A.toInt(),0xFF050F24.toInt(),0xFF081A33.toInt()))
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V1.1.0",10.5f,0xFF7FA8C4.toInt()))
+        body.addView(label("J.A.R.V.I.S  V1.2.0",10.5f,0xFF7FA8C4.toInt()))
         body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,0,0.6f))
         orb=OrbitView(this)
         body.addView(orb,LinearLayout.LayoutParams(dp(360),dp(360)))

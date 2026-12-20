@@ -136,6 +136,48 @@ class OrbitView(context: Context) : View(context) {
         paint.strokeJoin = Paint.Join.ROUND
         canvas.drawPath(path, paint)
 
+        // Fine detail layers (dense HUD like reference)
+        for (i in 0 until 120) {
+            val ang = Math.toRadians((i * 3f + t * 2f * energy).toDouble())
+            val major = i % 10 == 0
+            val r1 = r * 0.705f
+            val r2 = r * if (major) 0.675f else 0.69f
+            paint.style = Paint.Style.STROKE
+            paint.color = cyan
+            paint.alpha = if (major) 200 else 90
+            paint.strokeWidth = r * 0.003f
+            canvas.drawLine(
+                cx + (cos(ang) * r1).toFloat(), cy + (sin(ang) * r1).toFloat(),
+                cx + (cos(ang) * r2).toFloat(), cy + (sin(ang) * r2).toFloat(), paint)
+        }
+        for (i in 0 until 24) {
+            arc(canvas, cx, cy, r * 0.635f, t * 10f * energy + i * 15f, 9f,
+                r * 0.012f, deepCyan, 170)
+        }
+        for (i in 0 until 8) {
+            arc(canvas, cx, cy, r * 0.83f, -t * 5f * energy + i * 45f, 26f,
+                r * 0.008f, pale, 150)
+        }
+        ring(canvas, cx, cy, r * 0.545f, r * 0.004f, cyan, 180)
+        ring(canvas, cx, cy, r * 0.42f, r * 0.005f, deepCyan, 200)
+        // Energy smoke particles inside chamber
+        paint.style = Paint.Style.FILL
+        for (i in 0 until 46) {
+            val seed = (i * 2654435761L) and 0xFFFFFFFFL
+            val ang = (seed % 628) / 100f + t * (0.25f + (seed % 50) / 120f) * energy
+            val rad = r * (0.18f + ((seed / 1000) % 100) / 100f * 0.27f)
+            val x = cx + (cos(ang.toDouble()) * rad).toFloat()
+            val y = cy + (sin(ang.toDouble()) * rad).toFloat()
+            paint.color = pale
+            paint.alpha = 60 + (seed % 140).toInt()
+            canvas.drawCircle(x, y, r * (0.004f + (seed % 10) / 900f), paint)
+        }
+        // Inner mini reactor ring
+        for (i in 0 until 6) {
+            arc(canvas, cx, cy, r * 0.20f, -t * 26f * energy + i * 60f, 38f,
+                r * 0.016f, pale, 235)
+        }
+
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(cx, cy, r * 0.16f,
             intArrayOf(0xFFFFFFFF.toInt(), 0xFF9FEFFF.toInt(), 0x0038C8F0),
