@@ -28,8 +28,8 @@ internal object HudUi {
         else if(selected) intArrayOf(0xFF123B4B.toInt(),0xFF0A2237.toInt())
         else intArrayOf(0xFF102233.toInt(),0xFF081522.toInt())
     ).apply{
-        cornerRadius=dp(c,if(panel)18 else 11).toFloat()
-        setStroke(dp(c,1),if(panel)0xFF30738E.toInt() else if(selected)0xFF5AD9EF.toInt() else 0xFF203C51.toInt())
+        cornerRadius=dp(c,if(panel)22 else 14).toFloat()
+        setStroke(dp(c,if(panel)2 else 1),if(panel)0xFF43E4FF.toInt() else if(selected)0xFF5AD9EF.toInt() else 0xFF203C51.toInt())
     }
     fun text(c:Context,value:String,size:Float=13f,color:Int=ice,bold:Boolean=false)=TextView(c).apply{
         text=value;textSize=size;setTextColor(color);includeFontPadding=false
@@ -39,22 +39,22 @@ internal object HudUi {
     fun button(c:Context,value:String,strong:Boolean=false,click:()->Unit)=Button(c).apply{
         text=value;textSize=13f;isAllCaps=false;setTextColor(if(strong)ice else 0xFFB9D9E9.toInt())
         minHeight=0;minimumHeight=0;minWidth=0;minimumWidth=0
-        setPadding(dp(c,9),dp(c,9),dp(c,9),dp(c,9));stateListAnimator=null
+        setPadding(dp(c,16),dp(c,8),dp(c,16),dp(c,8));stateListAnimator=null
         background=RippleDrawable(ColorStateList.valueOf(0x3343E4FF),surface(c,strong),null)
         setOnClickListener{click()}
     }
-    fun buttonParams(c:Context)=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(c,8)}
+    fun buttonParams(c:Context)=LinearLayout.LayoutParams(-2,-2).apply{topMargin=dp(c,8);gravity=Gravity.CENTER_HORIZONTAL}
     fun divider(c:Context)=View(c).apply{setBackgroundColor(0xFF1B3C50.toInt())}
     fun dialog(a:Activity,title:String,message:String,contents:(LinearLayout,Dialog)->Unit){
         val d=Dialog(a)
         val box=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(a,17),dp(a,17),dp(a,17),dp(a,14));background=surface(a,panel=true)}
-        box.addView(text(a,title,20f,cyan,true))
+        box.addView(text(a,"◉  "+title,19f,cyan,true))
         if(message.isNotBlank())box.addView(text(a,message,13f,muted).apply{setPadding(0,dp(a,9),0,dp(a,5))})
         contents(box,d)
         d.setContentView(box);d.setCanceledOnTouchOutside(true)
         d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         d.window?.setDimAmount(.58f)
-        if(!a.isFinishing&&!a.isDestroyed){d.show();d.window?.setLayout((a.resources.displayMetrics.widthPixels*.89f).toInt().coerceAtMost(dp(a,470)),-2);d.window?.setGravity(Gravity.CENTER)}
+        if(!a.isFinishing&&!a.isDestroyed){d.show();d.window?.setLayout((a.resources.displayMetrics.widthPixels*.82f).toInt().coerceAtMost(dp(a,420)),-2);d.window?.setGravity(Gravity.CENTER)}
     }
     class CompactScroll(c:Context):ScrollView(c){
         override fun onMeasure(w:Int,h:Int){
