@@ -61,6 +61,8 @@ class BrainSettingsActivity : Activity() {
             times.addView(b,LinearLayout.LayoutParams(0,dp(40),1f).apply{marginEnd=dp(4);topMargin=dp(7)})
         }
         body.addView(times)
+        section("개인 기억")
+        body.addView(HudUi.button(this,"기억 관리",false){showMemory()},HudUi.buttonParams(this))
         section("두뇌 선택")
         selected=JarvisBrain.provider(this)
         providerRows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
@@ -80,6 +82,23 @@ class BrainSettingsActivity : Activity() {
         outer.setOnApplyWindowInsetsListener{v,insets->val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);insets}
         if(selected==JarvisBrain.Provider.NANO)NanoBrain.check()
         refresh()
+    }
+    private fun showMemory(){
+        val store=JarvisMemoryStore(this)
+        HudUi.dialog(this,"개인 기억","기기 안에만 저장됩니다. 앱을 기억시키려면 ‘음악은 앱 이름으로 기억해’라고 말하세요."){box,dialog->
+            val entries=store.entries().filter { it.confirmed }
+            box.addView(HudUi.text(this,if(entries.isEmpty())"기억한 앱이 없습니다." else entries.joinToString("\n") { "${it.category} · ${it.label} · 실행 ${it.frequency}회" },12f,HudUi.ice))
+            entries.forEach { entry ->
+                box.addView(HudUi.button(this,"${entry.label} 기억 삭제"){ store.forget(entry.category); dialog.dismiss(); showMemory() },HudUi.buttonParams(this))
+            }
+            if(entries.isNotEmpty()) box.addView(HudUi.button(this,"모든 기억 삭제"){ dialog.dismiss()
+                HudUi.dialog(this,"모든 기억 삭제","저장된 앱 선호를 모두 삭제할까요?"){confirm,ask->
+                    confirm.addView(HudUi.button(this,"삭제",true){store.deleteAll();ask.dismiss()},HudUi.buttonParams(this))
+                    confirm.addView(HudUi.button(this,"취소"){ask.dismiss()},HudUi.buttonParams(this))
+                }
+            },HudUi.buttonParams(this))
+            box.addView(HudUi.button(this,"닫기"){dialog.dismiss()},HudUi.buttonParams(this))
+        }
     }
     private fun section(value:String){
         body.addView(HudUi.divider(this),LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(11);bottomMargin=dp(9)})

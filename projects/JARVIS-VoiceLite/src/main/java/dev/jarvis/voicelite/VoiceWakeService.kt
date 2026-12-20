@@ -64,6 +64,7 @@ class VoiceWakeService : Service() {
     private var ttsReady = false
     private var utteranceSerial = 0L
     private var currentUtterance = ""
+    private val memory by lazy { JarvisMemoryStore(this) }
     private val hudTick = object : Runnable {
         override fun run() {
             if (stopped || !active || !HudPresentation.engaged()) return
@@ -271,12 +272,42 @@ class VoiceWakeService : Service() {
         expectingCommand=true
         expectingUntilMs=Long.MAX_VALUE
         state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
+        val memoryInstruction = MemoryInstructionParser.parse(command)
+        if(memoryInstruction != null) { handleMemory(memoryInstruction); return }
+        if(Regex("^(음악|노래|뮤직|내비|네비|내비게이션)( 틀어줘| 실행해| 열어줘)?$").matches(command)) {
+            val category = if(Regex("음악|노래|뮤직").containsMatchIn(command)) "music" else "navigation"
+            val saved = memory.preferred(category)
+            if(saved != null && JarvisIntentRouter.intent(this, JarvisIntentRouter.Action("package", saved.packageName)) != null) {
+                executeAction(command, JarvisIntentRouter.Action("package", saved.packageName)); return
+            }
+            speak("기억한 앱이 없습니다. 설정에서 앱을 기억시키거나 앱 이름을 말씀해 주세요."); return
+        }
         val action = JarvisIntentRouter.fromSpeech(command)
         if(action == null) {
             askBrain(command)
             return
         }
         executeAction(command, action)
+    }
+
+    private fun handleMemory(instruction: MemoryInstructionParser.Instruction) {
+        val name = if(instruction.category == "navigation") "내비" else if(instruction.category == "music") "음악" else "동영상"
+        when(instruction.kind) {
+            "remember" -> {
+                val candidates = JarvisIntentRouter.matchingApps(this, instruction.label)
+                when(candidates.size) {
+                    0 -> speak("${instruction.label} 앱을 찾지 못했습니다.")
+                    1 -> { memory.remember(instruction.category, candidates[0].first, candidates[0].second)
+                        speak("$name 앱을 ${candidates[0].second}로 기억했습니다.") }
+                    else -> speak("같은 이름의 앱이 여러 개입니다. 설정의 기억 관리에서 선택해 주세요.")
+                }
+            }
+            "query" -> speak(memory.preferred(instruction.category)?.let { "$name 앱은 ${it.label}로 기억하고 있습니다." }
+                ?: "$name 앱을 아직 기억하지 않았습니다.")
+            "delete" -> { memory.forget(instruction.category); speak("$name 앱 기억을 지웠습니다.") }
+            "change" -> speak("$name 앱 이름을 말하며 기억해 달라고 해 주세요.")
+            "list" -> speak(memory.entries().filter { it.confirmed }.joinToString(", ") { "${it.category}: ${it.label}" }.ifBlank { "기억한 앱이 없습니다." })
+        }
     }
 
     /** Local parser failed: ask the selected brain. No API keys are used. */

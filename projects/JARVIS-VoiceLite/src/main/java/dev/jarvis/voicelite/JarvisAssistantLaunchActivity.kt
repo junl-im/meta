@@ -21,6 +21,12 @@ class JarvisAssistantLaunchActivity : Activity() {
             val target = JarvisIntentRouter.intent(this, JarvisIntentRouter.Action(kind, query))
                 ?: return
             startActivity(target)
+            if(kind == "package") {
+                JarvisMemoryStore(this).use { store ->
+                    store.entries().filter { it.packageName == query && it.confirmed }
+                        .forEach { store.recordLaunch(it.category, it.packageName, it.label) }
+                }
+            }
         } catch (_: RuntimeException) {
             Toast.makeText(this, "기기에서 직접 실행이 제한되었습니다", Toast.LENGTH_LONG).show()
         } finally {

@@ -79,6 +79,7 @@ internal object JarvisIntentRouter {
                 )
             }
             "app" -> launchIntentForLabel(context, action.query)
+            "package" -> pm.getLaunchIntentForPackage(action.query)
             else -> null
         }
         return target?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -89,19 +90,23 @@ internal object JarvisIntentRouter {
      * Uses only MAIN/LAUNCHER visibility declared in the manifest queries,
      * never QUERY_ALL_PACKAGES.
      */
-    private fun launchIntentForLabel(context: Context, spoken: String): Intent? {
+    fun matchingApps(context: Context, spoken: String): List<Pair<String, String>> {
         val wanted = normalize(spoken)
-        if (wanted.isBlank()) return null
+        if (wanted.isBlank()) return emptyList()
         val pm = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val candidates = pm.queryIntentActivities(launcher, 0)
-        val exact = candidates.firstOrNull {
-            normalize(it.loadLabel(pm).toString()) == wanted
-        }
-        val partial = exact ?: candidates.firstOrNull {
-            val label = normalize(it.loadLabel(pm).toString())
-            label.isNotBlank() && (label.contains(wanted) || wanted.contains(label))
-        }
+        return candidates.map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .filter { val label = normalize(it.second); label.isNotBlank() &&
+                (label.contains(wanted) || wanted.contains(label)) }.distinctBy { it.first }
+            .sortedByDescending { normalize(it.second) == wanted }
+    }
+
+    private fun launchIntentForLabel(context: Context, spoken: String): Intent? {
+        val selected = matchingApps(context, spoken).firstOrNull() ?: return null
+        val pm = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val partial = pm.queryIntentActivities(launcher, 0).firstOrNull { it.activityInfo.packageName == selected.first }
         val info = partial?.activityInfo ?: return null
         return Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
