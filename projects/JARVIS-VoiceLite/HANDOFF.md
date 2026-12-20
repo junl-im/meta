@@ -24,3 +24,7 @@
 4. 무료 기본 명령(시간/배터리/타이머): 별도 설치 없이 실행. Nano 선택 → 모델 상태 → 필요한 경우 Wi-Fi에서 모델 다운로드 → 실제 AI 응답 테스트 → 자비스 백그라운드에서 다시 확인. 제한되면 지원 여부 및 상태 기록.
 5. 호출 후 명령, 답변 후 10초 이어말하기, 10초 후 다시 호출어 요구, 음성 종료 후 실제 재개 지연 및 인식 정확도. 잠금/화면 꺼짐/정지. 긴 발화 잘리지 않는지.
 6. 다른 앱 중 투명 HUD 표시, 보안 화면 제한, 터치/포커스 유지 여부. 실제 Galaxy 설치가 필요, CI 성공만으로 실기기 성공 단정 금지.
+
+
+## Next development — V1.6.0 (user-approved plan, not implemented)
+Read V1.6.0-NEXT-DEVELOPMENT.md before starting Codex work. Prioritize JARVIS MEMORY ENGINE, then investigate optional screen-off hotword support via official Android APIs. Existing V1.5.0 APK/code behavior unchanged.
