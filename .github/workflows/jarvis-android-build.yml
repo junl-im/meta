@@ -45,19 +45,7 @@ jobs:
 
       - name: Apply JARVIS patch
         run: |
-          cp projects/JARVIS-Mobile-Freedive-V0.1/src/control/kotlin/dev/freedive/*.kt upstream/src/control/kotlin/dev/freedive/
-          python3 - <<'PY'
-          from pathlib import Path
-          m = Path('upstream/src/control/AndroidManifest.xml')
-          addition = Path('projects/JARVIS-Mobile-Freedive-V0.1/patches/AndroidManifest-additions.xml').read_text()
-          text = m.read_text()
-          assert text.count('</application>') == 1
-          m.write_text(text.replace('</application>', addition + '\n    </application>'))
-          PY
-          python3 projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_provider_routes.py \
-            upstream/src/control/kotlin/dev/freedive/ModelSettings.kt
-          python3 projects/JARVIS-Mobile-Freedive-V0.1/patches/apply_voice_ui.py \
-            upstream/src/control/kotlin/dev/freedive/ControlService.kt
+          python3 projects/JARVIS-Mobile-Freedive-V0.1/integrate_full.py upstream
           sed -i 's/freediveVersionCode=11/freediveVersionCode=12/' upstream/gradle.properties
           sed -i 's/freediveVersionName=0.6.2/freediveVersionName=0.3.0-jarvis/' upstream/gradle.properties
 
@@ -73,7 +61,18 @@ jobs:
         working-directory: upstream
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleControlDebug
+          python3 -m unittest discover -q
+          ./gradlew --no-daemon testControlDebugUnitTest assembleControlDebug
+
+      - name: Verify APK
+        working-directory: upstream
+        run: |
+          APK=build/outputs/apk/control/debug/freedive-control-debug.apk
+          test -s "$APK"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$APK" | grep '^package:'
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump permissions "$APK"
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
 
       - name: Upload unsigned debug APK
         uses: actions/upload-artifact@v4
