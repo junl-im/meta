@@ -157,7 +157,7 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
             Mode.IDLE -> 0.57f
             Mode.LISTENING -> 0.90f+amplitude*0.38f
             Mode.PROCESSING -> 1.27f
-            Mode.SPEAKING -> 1.14f
+            Mode.SPEAKING -> 1.5f + pulseSpeak(elapsed)
         }
         energy+=(target-energy)*(dt*5f).coerceIn(0f,1f)
         val speed=when(actualMode){Mode.IDLE->6f;Mode.LISTENING->11.1f+amplitude*5f;Mode.PROCESSING->19f;Mode.SPEAKING->14f}
@@ -196,6 +196,24 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
         arc(canvas,cx,cy,r*0.888f,-orbit*1.7f,32f,r*0.006f,ice,(80+80*energy).toInt())
         arc(canvas,cx,cy,r*0.887f,-orbit*1.7f+160f,17f,r*0.009f,cyan,170)
 
+        // Reference arc-reactor: bold outer segment blocks, chamber rings.
+        for (i in 0 until 10) {
+            val a = orbit * 0.35f + i * 36f
+            arc(canvas, cx, cy, r * 1.02f, a, 16f, r * 0.028f, cyan,
+                (120 + 90 * energy).toInt().coerceAtMost(255))
+            arc(canvas, cx, cy, r * 1.09f, -orbit * 0.5f + i * 36f + 10f, 9f,
+                r * 0.016f, azure, (90 + 70 * energy).toInt().coerceAtMost(255))
+        }
+        for (i in 0 until 3) {
+            arc(canvas, cx, cy, r * (0.34f + i * 0.07f),
+                orbit * (if (i % 2 == 0) 1.2f else -1.2f), 240f,
+                r * 0.006f, ice, (100 + 80 * energy).toInt().coerceAtMost(255))
+        }
+        if (actualMode == Mode.SPEAKING) {
+            paint.style = Paint.Style.FILL; paint.shader = coreGlow
+            paint.alpha = (150 + 80 * pulse).toInt().coerceAtMost(255)
+            canvas.drawCircle(cx, cy, r * 0.34f, paint); paint.shader = null
+        }
         // Deterministic micro-particles in four depth planes. Spark tails
         // are sparse, with alpha and radius driven by actual recognition RMS.
         for((i,p) in particles.withIndex()) {
@@ -231,6 +249,8 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
             if(actualMode==Mode.IDLE)postInvalidateDelayed(33L) else postInvalidateOnAnimation()
         }
     }
+    private fun pulseSpeak(t: Float): Float =
+        (0.5f + 0.5f * sin(t * 9.0).toFloat()) * 0.22f
     override fun onWindowVisibilityChanged(visibility:Int){
         super.onWindowVisibilityChanged(visibility);lastFrame=0L
         if(visibility==VISIBLE)invalidate()
