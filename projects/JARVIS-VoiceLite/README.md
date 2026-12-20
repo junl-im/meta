@@ -52,3 +52,10 @@ Based on the earlier accessibility-free Voice Lite prototype.
 - ChatGPT: "Sign in with ChatGPT" 공식 흐름으로 계정 로그인만 하면 구독 사용량으로 답합니다.
 - Gemini: Google이 구독 로그인을 외부 앱에 열어주지 않아, 질문을 복사해 Gemini 앱을 여는 연동 방식입니다.
 - 온디바이스 무료 AI 모델은 다음 버전에서 다운로드 방식으로 추가 예정입니다.
+
+## V1.3.0 — Cyberpunk Reactor HUD
+- Selected design 2, "사이버펑크 아크 리액터 HUD 애니메이션.gif": 16 source frames, 309×309, original preview retained in Library. Embedded as a WebP 4×4 atlas (1236×1236); no external asset request or extra microphone recording.
+- Native OrbitView interpolates frames with GPU screen compositing and adds separate ambient bloom, rings and sparks. Idle runs at ~30fps; active mode requests display vsync. Stops scheduling frames when window is hidden.
+- Listening animation reacts to existing SpeechRecognizer RMS; processing and speaking use distinct tempo/pulse. Speaking pulse is not a measured TTS waveform.
+- Responsive core uses available main-screen space. Existing assistant, local commands, settings, Gemini handoff, ChatGPT sign-in code, application ID and fixed **test-only** signing config retained.
+- Build/version: 1.3.0, code 15. Real Galaxy install, frame pacing, app state transitions and microphone response must be verified separately. Existing ChatGPT connection issue is outside this HUD update.

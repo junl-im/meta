@@ -61,20 +61,20 @@ class MainActivity : Activity() {
         window.statusBarColor=navy; window.navigationBarColor=navy
         val body=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
-            setPadding(dp(20),dp(28),dp(20),dp(56))
+            setPadding(dp(16),dp(28),dp(16),dp(56))
             background=GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF03081A.toInt(),0xFF050F24.toInt(),0xFF081A33.toInt()))
+                intArrayOf(0xFF030914.toInt(),0xFF020812.toInt(),0xFF081A2B.toInt()))
             gravity=Gravity.CENTER_HORIZONTAL
         }
         body.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        body.addView(label("J.A.R.V.I.S  V1.2.0",10.5f,0xFF7FA8C4.toInt()))
-        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,0,0.6f))
+        body.addView(label("J.A.R.V.I.S  V1.3.0",10.5f,0xFF7FA8C4.toInt()))
+        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,dp(12)))
         orb=OrbitView(this)
-        body.addView(orb,LinearLayout.LayoutParams(dp(360),dp(360)))
+        body.addView(orb,LinearLayout.LayoutParams(-1,0,1f))
         status=label("음성 대기 꺼짐",13.5f,Color.WHITE,true)
         body.addView(status,LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(10)})
-        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,0,1f))
+        body.addView(android.view.View(this),LinearLayout.LayoutParams(-1,dp(12)))
         modeButton=button("자비스 모드 시작",true){ toggleMode() }
         body.addView(modeButton,LinearLayout.LayoutParams(-1,dp(52)))
         val gearRow=LinearLayout(this).apply{
@@ -115,6 +115,7 @@ class MainActivity : Activity() {
             " | " + (if(VoiceWakeService.active) VoiceWakeService.state else "음성 대기 꺼짐")
         if(::orb.isInitialized) orb.mode = when {
             VoiceWakeService.speaking -> OrbitView.Mode.SPEAKING
+            VoiceWakeService.thinking -> OrbitView.Mode.PROCESSING
             VoiceWakeService.active -> OrbitView.Mode.LISTENING
             else -> OrbitView.Mode.IDLE
         }

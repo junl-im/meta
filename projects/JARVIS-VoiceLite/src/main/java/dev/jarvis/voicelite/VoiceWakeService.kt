@@ -45,6 +45,10 @@ class VoiceWakeService : Service() {
             private set
         @Volatile var speaking = false
             private set
+        @Volatile var hudMicLevel = 0f
+            private set
+        @Volatile var thinking = false
+            private set
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -115,6 +119,7 @@ class VoiceWakeService : Service() {
     }
 
     private fun release(){
+        hudMicLevel=0f
         generation+=1
         val old=recognizer
         recognizer=null
@@ -160,9 +165,11 @@ class VoiceWakeService : Service() {
                     }
                     override fun onReadyForSpeech(params:Bundle?)=Unit
                     override fun onBeginningOfSpeech()=Unit
-                    override fun onRmsChanged(rmsdB:Float)=Unit
+                    override fun onRmsChanged(rmsdB:Float) {
+                        if(mine==generation) hudMicLevel = ((rmsdB + 2f) / 14f).coerceIn(0f, 1f)
+                    }
                     override fun onBufferReceived(buffer:ByteArray?)=Unit
-                    override fun onEndOfSpeech()=Unit
+                    override fun onEndOfSpeech() { if(mine==generation) hudMicLevel=0f }
                     override fun onPartialResults(results:Bundle?){
                         if(mine!=generation)return
                         @Suppress("DEPRECATION")
@@ -243,11 +250,14 @@ class VoiceWakeService : Service() {
                     main.postDelayed(next,2200L)
                     return
                 }
+                thinking=true
                 state="ChatGPT에게 묻는 중"
                 speak("잠시만요.")
                 Thread {
                     val decision = JarvisBrain.decideWithChatGpt(this, command)
                     main.post {
+                        thinking=false
+                        if(stopped || !active) return@post
                         when {
                             decision?.action != null -> executeAction(command, decision.action)
                             !decision?.reply.isNullOrBlank() -> {
@@ -335,7 +345,7 @@ class VoiceWakeService : Service() {
 
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onDestroy(){
-        stopped=true;active=false;state="음성 대기 꺼짐"
+        stopped=true;active=false;thinking=false;speaking=false;hudMicLevel=0f;state="음성 대기 꺼짐"
         main.removeCallbacksAndMessages(null)
         release()
         tts?.stop();tts?.shutdown();tts=null
