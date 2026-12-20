@@ -63,7 +63,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             hudHandler.postDelayed({
                 hudView?.let { runCatching { wm.removeView(it) } }
                 hudView = null
-            }, 6000L)
+            }, 15000L)
         }
     }
     fun swipe(direction: String): Boolean {

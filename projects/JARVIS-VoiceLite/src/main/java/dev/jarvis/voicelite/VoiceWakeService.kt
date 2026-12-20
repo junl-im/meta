@@ -72,7 +72,7 @@ class VoiceWakeService : Service() {
             audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
         val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
         audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
-            (max * 0.85f).toInt().coerceAtLeast(1), 0)
+            maxOf(savedVolume ?: 0, (max * 0.55f).toInt()).coerceAtLeast(1), 0)
     }
     private fun restoreVolume() {
         val audio = getSystemService(android.media.AudioManager::class.java) ?: return
@@ -489,6 +489,7 @@ class VoiceWakeService : Service() {
         currentUtterance = id
         speaking=true
         boostVolume()
+        JarvisAccessibilityService.instance?.showHudOverlay()
         val result = runCatching { tts?.speak(value, TextToSpeech.QUEUE_FLUSH, null, id) }
             .getOrNull()
         if (result != TextToSpeech.SUCCESS) { finishSpeech(id); return }
