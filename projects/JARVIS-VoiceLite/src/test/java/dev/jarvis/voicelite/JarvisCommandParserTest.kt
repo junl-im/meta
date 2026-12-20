@@ -82,3 +82,11 @@ class JarvisBrainParseTest {
         org.junit.Assert.assertEquals("서울은 맑습니다.", d?.reply)
     }
 }
+
+class AppSelectionTest {
+    @org.junit.Test fun exactNameWinsWithoutGuessing() {
+        val apps = listOf("a" to "뮤즈", "b" to "뮤즈 플레이어")
+        org.junit.Assert.assertEquals("a", JarvisIntentRouter.chooseUniqueApp(apps, "뮤즈")?.first)
+        org.junit.Assert.assertNull(JarvisIntentRouter.chooseUniqueApp(apps, "뮤")?.first)
+    }
+}

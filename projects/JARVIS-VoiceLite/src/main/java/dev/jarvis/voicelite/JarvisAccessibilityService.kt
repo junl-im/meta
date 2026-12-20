@@ -6,31 +6,50 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import java.util.ArrayDeque
 
 /** Screen reading + approved tapping inside the existing Jarvis app. */
 class JarvisAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onServiceConnected() { instance = this }
-    override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        hudHandler.removeCallbacksAndMessages(null)
+        cursorAnimator?.cancel()
+        val wm = getSystemService(android.view.WindowManager::class.java)
+        cursorView?.let { runCatching { wm?.removeView(it) } }
+        hudView?.let { runCatching { wm?.removeView(it) } }
+        cursorView = null; cursorParams = null; hudView = null
+        super.onDestroy()
+    }
 
     fun screenText(): List<String> {
         val root = rootInActiveWindow ?: return emptyList()
-        val out = mutableListOf<String>()
-        fun walk(node: AccessibilityNodeInfo) {
-            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out += it }
-            node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() && it !in out }?.let { out += it }
-            for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it) }
+        val out = LinkedHashSet<String>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 400 && out.size < 60) {
+            val node = queue.removeFirst()
+            if (!node.isVisibleToUser) continue
+            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
+            node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
+            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
         }
-        walk(root)
-        return out.distinct().take(60)
+        return out.take(60)
     }
 
     fun tapByText(query: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val matches = root.findAccessibilityNodeInfosByText(query)
-        val node = matches.firstOrNull { it.isClickable || it.parent?.isClickable == true }
-            ?: matches.firstOrNull() ?: return false
+        val wanted = query.trim()
+        if (wanted.isEmpty()) return false
+        val matches = root.findAccessibilityNodeInfosByText(wanted)
+            .filter { it.isVisibleToUser && it.isEnabled &&
+                (it.text?.toString()?.trim().equals(wanted, true) ||
+                    it.contentDescription?.toString()?.trim().equals(wanted, true)) }
+        if (matches.size != 1) return false
+        val node = matches.single()
         val bounds = Rect(); node.getBoundsInScreen(bounds)
         if (!bounds.isEmpty) moveCursorTo(bounds.centerX(), bounds.centerY())
         var target: AccessibilityNodeInfo? = node
@@ -47,6 +66,18 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     private var cursorView: android.widget.TextView? = null
     private var cursorParams: android.view.WindowManager.LayoutParams? = null
+    private var cursorAnimator: android.animation.ValueAnimator? = null
+    private val hideCursor = Runnable {
+        val wm = getSystemService(android.view.WindowManager::class.java)
+        cursorAnimator?.cancel(); cursorAnimator = null
+        cursorView?.let { runCatching { wm?.removeView(it) } }
+        cursorView = null; cursorParams = null
+    }
+    private val hideHud = Runnable {
+        val wm = getSystemService(android.view.WindowManager::class.java)
+        hudView?.let { runCatching { wm?.removeView(it) } }
+        hudView = null
+    }
     /** Freedive-style visible cursor that glides to the tap target. */
     fun moveCursorTo(x: Int, y: Int) {
         hudHandler.post {
@@ -69,9 +100,11 @@ class JarvisAccessibilityService : AccessibilityService() {
                     this.x = resources.displayMetrics.widthPixels / 2
                     this.y = resources.displayMetrics.heightPixels / 2
                 }
-                runCatching { wm.addView(view, params) }
+                if (runCatching { wm.addView(view, params) }.isFailure) return@post
                 cursorView = view; cursorParams = params
             }
+            cursorAnimator?.cancel()
+            hudHandler.removeCallbacks(hideCursor)
             val params = cursorParams ?: return@post
             val startX = params.x; val startY = params.y
             val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
@@ -83,11 +116,9 @@ class JarvisAccessibilityService : AccessibilityService() {
                     cursorView?.let { runCatching { wm.updateViewLayout(it, params) } }
                 }
             }
+            cursorAnimator = anim
             anim.start()
-            hudHandler.postDelayed({
-                cursorView?.let { runCatching { wm.removeView(it) } }
-                cursorView = null; cursorParams = null
-            }, 4000)
+            hudHandler.postDelayed(hideCursor, 4000)
         }
     }
     private var hudView: OrbitView? = null
@@ -107,11 +138,8 @@ class JarvisAccessibilityService : AccessibilityService() {
                 ).apply { gravity = android.view.Gravity.CENTER }
                 runCatching { wm.addView(view, params); hudView = view }
             }
-            hudHandler.removeCallbacksAndMessages(null)
-            hudHandler.postDelayed({
-                hudView?.let { runCatching { wm.removeView(it) } }
-                hudView = null
-            }, 15000L)
+            hudHandler.removeCallbacks(hideHud)
+            hudHandler.postDelayed(hideHud, 15000L)
         }
     }
     fun swipe(direction: String): Boolean {
@@ -131,17 +159,22 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun global(action: Int): Boolean = performGlobalAction(action)
     fun typeText(text: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        var focused: AccessibilityNodeInfo? = null
-        fun walk(node: AccessibilityNodeInfo) {
-            if (node.isFocused && node.isEditable) focused = node
-            for (i in 0 until node.childCount) node.getChild(i)?.let { walk(it) }
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var node: AccessibilityNodeInfo? = null
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 400) {
+            val current = queue.removeFirst()
+            if (current.isFocused && current.isEditable && current.isVisibleToUser) {
+                node = current; break
+            }
+            for (i in 0 until current.childCount) current.getChild(i)?.let(queue::addLast)
         }
-        walk(root)
-        val node = focused ?: return false
+        val focused = node ?: return false
         val args = android.os.Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
-        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
     companion object {

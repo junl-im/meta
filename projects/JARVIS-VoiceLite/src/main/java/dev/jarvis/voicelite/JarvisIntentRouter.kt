@@ -26,7 +26,7 @@ internal object JarvisIntentRouter {
 
     fun fromSpeech(speech: String): Action? = JarvisCommandParser.parse(speech)
 
-    fun intent(context: Context, action: Action): Intent? {
+    fun intent(context: Context, action: Action): Intent? = runCatching {
         val pm = context.packageManager
         val target = when (action.type) {
             "youtube" -> pm.getLaunchIntentForPackage("com.google.android.youtube")
@@ -82,8 +82,8 @@ internal object JarvisIntentRouter {
             "package" -> pm.getLaunchIntentForPackage(action.query)
             else -> null
         }
-        return target?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
+        target?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }.getOrNull()
 
     /**
      * Launch an installed launcher app by its spoken label.
@@ -95,15 +95,17 @@ internal object JarvisIntentRouter {
         if (wanted.isBlank()) return emptyList()
         val pm = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val candidates = pm.queryIntentActivities(launcher, 0)
-        return candidates.map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+        val candidates = runCatching { pm.queryIntentActivities(launcher, 0) }.getOrDefault(emptyList())
+        return candidates.mapNotNull { info ->
+            runCatching { info.activityInfo.packageName to info.loadLabel(pm).toString() }.getOrNull()
+        }
             .filter { val label = normalize(it.second); label.isNotBlank() &&
                 (label.contains(wanted) || wanted.contains(label)) }.distinctBy { it.first }
             .sortedByDescending { normalize(it.second) == wanted }
     }
 
     private fun launchIntentForLabel(context: Context, spoken: String): Intent? {
-        val selected = matchingApps(context, spoken).firstOrNull() ?: return null
+        val selected = chooseUniqueApp(matchingApps(context, spoken), spoken) ?: return null
         val pm = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val partial = pm.queryIntentActivities(launcher, 0).firstOrNull { it.activityInfo.packageName == selected.first }
@@ -115,4 +117,15 @@ internal object JarvisIntentRouter {
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^0-9a-z가-힣]"), "")
+
+    internal fun chooseUniqueApp(candidates: List<Pair<String, String>>, spoken: String): Pair<String, String>? {
+        val wanted = normalize(spoken)
+        val exact = candidates.filter { normalize(it.second) == wanted }
+        return when {
+            exact.size == 1 -> exact.single()
+            exact.size > 1 -> null
+            candidates.size == 1 -> candidates.single()
+            else -> null
+        }
+    }
 }
