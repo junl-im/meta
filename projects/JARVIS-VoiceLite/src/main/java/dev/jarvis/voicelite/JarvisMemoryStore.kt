@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** Private, versioned store. No speech audio or account data is saved. */
-internal class JarvisMemoryStore(context: Context) : SQLiteOpenHelper(context, "jarvis_memory.db", null, 1) {
+internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHelper(context, "jarvis_memory.db", null, 1) {
     data class Entry(val category: String, val packageName: String, val label: String,
                      val explicit: Boolean, val confirmed: Boolean, val frequency: Int, val lastUsed: Long)
 
@@ -45,7 +45,15 @@ internal class JarvisMemoryStore(context: Context) : SQLiteOpenHelper(context, "
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }
     }
+    fun learningEnabled(): Boolean =
+        appContext.getSharedPreferences("jarvis_memory", Context.MODE_PRIVATE)
+            .getBoolean("learning_enabled", true)
+    fun setLearningEnabled(enabled: Boolean) {
+        appContext.getSharedPreferences("jarvis_memory", Context.MODE_PRIVATE)
+            .edit().putBoolean("learning_enabled", enabled).apply()
+    }
     fun recordLaunch(category: String, packageName: String, label: String) {
+        if (!learningEnabled()) return
         val now = System.currentTimeMillis()
         val values = ContentValues().apply {
             put("category", category); put("package_name", packageName); put("label", label)
@@ -54,6 +62,16 @@ internal class JarvisMemoryStore(context: Context) : SQLiteOpenHelper(context, "
         }
         writableDatabase.insertWithOnConflict("preferences", null, values, SQLiteDatabase.CONFLICT_IGNORE)
         writableDatabase.execSQL("UPDATE preferences SET frequency=frequency+1, last_used=?, updated_at=? WHERE category=? AND package_name=?", arrayOf(now, now, category, packageName))
+    }
+    /** Frequent unconfirmed app the user may want as preference. */
+    fun candidate(category: String): Entry? =
+        entries(category).firstOrNull { !it.confirmed && it.frequency >= 3 }
+    fun candidates(): List<Entry> =
+        entries().filter { !it.confirmed && it.frequency >= 3 }
+            .groupBy { it.category }.values.map { it.first() }
+    fun confirmCandidate(category: String, packageName: String) {
+        val entry = entries(category).firstOrNull { it.packageName == packageName } ?: return
+        remember(category, entry.packageName, entry.label)
     }
     fun forget(category: String) = writableDatabase.delete("preferences", "category=?", arrayOf(category))
     fun deleteAll() = writableDatabase.delete("preferences", null, null)

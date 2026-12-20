@@ -91,6 +91,15 @@ class BrainSettingsActivity : Activity() {
             entries.forEach { entry ->
                 box.addView(HudUi.button(this,"${entry.label} 기억 삭제"){ store.forget(entry.category); dialog.dismiss(); showMemory() },HudUi.buttonParams(this))
             }
+            store.candidates().forEach { candidate ->
+                box.addView(HudUi.text(this,"자주 쓰는 앱: ${candidate.category} · ${candidate.label} (${candidate.frequency}회)",12f,HudUi.cyan))
+                box.addView(HudUi.button(this,"${candidate.label}을(를) ${candidate.category} 앱으로 기억",true){
+                    store.confirmCandidate(candidate.category, candidate.packageName); dialog.dismiss(); showMemory()
+                },HudUi.buttonParams(this))
+            }
+            box.addView(HudUi.button(this,if(store.learningEnabled())"자동 학습 끄기" else "자동 학습 켜기"){
+                store.setLearningEnabled(!store.learningEnabled()); dialog.dismiss(); showMemory()
+            },HudUi.buttonParams(this))
             if(entries.isNotEmpty()) box.addView(HudUi.button(this,"모든 기억 삭제"){ dialog.dismiss()
                 HudUi.dialog(this,"모든 기억 삭제","저장된 앱 선호를 모두 삭제할까요?"){confirm,ask->
                     confirm.addView(HudUi.button(this,"삭제",true){store.deleteAll();ask.dismiss()},HudUi.buttonParams(this))
