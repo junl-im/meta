@@ -95,6 +95,18 @@ class MainActivity : Activity() {
         }
         root.requestApplyInsets()
         // First run: if Jarvis is not the default assistant, open settings first.
+        NanoBrain.check()
+        main.postDelayed({
+            if (!isDestroyed && !isFinishing && NanoBrain.downloadPossible) {
+                HudUi.dialog(this, "무료 AI 설치",
+                    "기기 내 무료 AI 모델이 아직 설치되지 않았습니다. 설치하면 인터넷 없이 질문에 답할 수 있습니다.") { box, dialog ->
+                    box.addView(HudUi.button(this, "지금 설치", true) {
+                        NanoBrain.download(); dialog.dismiss()
+                    }, HudUi.buttonParams(this))
+                    box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
+                }
+            }
+        }, 2500L)
         val prefs=getSharedPreferences("permission_review",MODE_PRIVATE)
         if(!AssistantSettings.isSelected(this) && !prefs.getBoolean("settings_shown",false)) {
             prefs.edit().putBoolean("settings_shown",true).apply()
