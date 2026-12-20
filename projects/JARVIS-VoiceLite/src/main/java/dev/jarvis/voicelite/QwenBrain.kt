@@ -83,7 +83,7 @@ internal object QwenBrain {
             e.initialize()
             engine = e
             e
-        } catch (_: Exception) { status = "Qwen 엔진 초기화 실패"; null }
+        } catch (_: Throwable) { status = "Qwen 엔진 초기화 실패"; null }
     }
 
     fun answer(context: Context, question: String): String? {
@@ -100,6 +100,6 @@ internal object QwenBrain {
                     sb.toString().trim().takeIf { it.isNotBlank() }?.take(300)
                 }
             }
-        } catch (_: Exception) { null }
+        } catch (_: Throwable) { null }
     }
 }

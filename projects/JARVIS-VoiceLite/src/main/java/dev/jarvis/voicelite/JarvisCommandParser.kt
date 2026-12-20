@@ -124,7 +124,7 @@ internal object JarvisCommandParser {
         }
 
         // Generic launch: "<앱 이름> 열어줘 / 실행해줘 / 켜줘"
-        val launch = Regex("^(.+?)\\s*(열어줘|열어|실행해줘|실행해|켜줘|켜|틀어줘)$")
+        val launch = Regex("^(.+?)\\s*(열어줘|열어달라|열어|실행해줘|실행해달라|실행해|실행|켜줘|켜달라|켜|틀어줘)$")
             .matchEntire(value)
         if (launch != null) {
             val app = launch.groupValues[1].trim().trim(',', ' ')
