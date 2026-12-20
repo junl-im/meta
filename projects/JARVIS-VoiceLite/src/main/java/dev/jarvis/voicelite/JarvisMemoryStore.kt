@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** Private, versioned store. No speech audio or account data is saved. */
-internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHelper(context, "jarvis_memory.db", null, 1) {
+internal class JarvisMemoryStore(private val appContext: Context) : SQLiteOpenHelper(appContext, "jarvis_memory.db", null, 1) {
     data class Entry(val category: String, val packageName: String, val label: String,
                      val explicit: Boolean, val confirmed: Boolean, val frequency: Int, val lastUsed: Long)
 
