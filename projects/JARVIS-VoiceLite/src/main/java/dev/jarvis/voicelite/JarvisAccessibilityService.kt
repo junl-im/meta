@@ -42,6 +42,30 @@ class JarvisAccessibilityService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
+    private var hudView: OrbitView? = null
+    private val hudHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    fun showHudOverlay() {
+        hudHandler.post {
+            val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
+            if (hudView == null) {
+                val size = (resources.displayMetrics.widthPixels * 0.82f).toInt()
+                val view = OrbitView(this, transparentHud = true)
+                val params = android.view.WindowManager.LayoutParams(
+                    size, size,
+                    android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    android.graphics.PixelFormat.TRANSLUCENT
+                ).apply { gravity = android.view.Gravity.CENTER }
+                runCatching { wm.addView(view, params); hudView = view }
+            }
+            hudHandler.removeCallbacksAndMessages(null)
+            hudHandler.postDelayed({
+                hudView?.let { runCatching { wm.removeView(it) } }
+                hudView = null
+            }, 6000L)
+        }
+    }
     fun swipe(direction: String): Boolean {
         val metrics = resources.displayMetrics
         val w = metrics.widthPixels.toFloat(); val h = metrics.heightPixels.toFloat()

@@ -65,18 +65,40 @@ class VoiceWakeService : Service() {
     private var utteranceSerial = 0L
     private var currentUtterance = ""
     private val memory by lazy { JarvisMemoryStore(this) }
+    private var savedVolume: Int? = null
+    private fun boostVolume() {
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        if (savedVolume == null) savedVolume =
+            audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+            (max * 0.85f).toInt().coerceAtLeast(1), 0)
+    }
+    private fun restoreVolume() {
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        savedVolume?.let {
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, it, 0)
+        }
+        savedVolume = null
+    }
     private val hudTick = object : Runnable {
         override fun run() {
             if (stopped || !active || !HudPresentation.engaged()) return
             if (HudPresentation.mayRequest(this@VoiceWakeService)) {
                 HudPresentation.requested()
-                JarvisAssistantService.showHud(this@VoiceWakeService)
+                if (!JarvisAssistantService.showHud(this@VoiceWakeService)) {
+                    JarvisAccessibilityService.instance?.showHudOverlay()
+                }
+            }
+            if (!HudPresentation.sessionVisible) {
+                JarvisAccessibilityService.instance?.showHudOverlay()
             }
             main.postDelayed(this, 240L)
         }
     }
     private fun startHud(durationMs: Long) {
         HudPresentation.begin(durationMs)
+        JarvisAccessibilityService.instance?.showHudOverlay()
         main.removeCallbacks(hudTick)
         main.post(hudTick)
     }
@@ -84,6 +106,7 @@ class VoiceWakeService : Service() {
         main.post {
             if (id != currentUtterance || stopped) return@post
             speaking = false
+            restoreVolume()
             currentUtterance = ""
             HudPresentation.tail(900L)
             if(!thinking) resumeListening()
@@ -465,6 +488,7 @@ class VoiceWakeService : Service() {
         val id = "jarvis-" + utteranceSerial
         currentUtterance = id
         speaking=true
+        boostVolume()
         val result = runCatching { tts?.speak(value, TextToSpeech.QUEUE_FLUSH, null, id) }
             .getOrNull()
         if (result != TextToSpeech.SUCCESS) { finishSpeech(id); return }
