@@ -143,9 +143,10 @@ class JarvisAccessibilityService : AccessibilityService() {
                 ).apply { gravity = android.view.Gravity.CENTER }
                 runCatching { wm.addView(view, params); hudView = view }
             }
-            hudHandler.removeCallbacks(hideHud)
-            hudHandler.postDelayed(hideHud, 15000L)
         }
+    }
+    fun hideHudOverlay() {
+        hudHandler.post(hideHud)
     }
     fun swipe(direction: String): Boolean {
         val metrics = resources.displayMetrics

@@ -38,7 +38,7 @@ internal object JarvisDeviceActions {
                 val svc = JarvisAccessibilityService.instance
                 when {
                     svc == null -> "화면제어가 꺼져 있습니다."
-                    svc.tapByText(action.query) -> action.query + " 눌렀습니다."
+                    svc.tapByText(action.query) -> action.query + " 터치를 요청했습니다."
                     else -> action.query + " 항목을 찾지 못했습니다."
                 }
             }

@@ -83,13 +83,22 @@ class VoiceWakeService : Service() {
     }
     private val hudTick = object : Runnable {
         override fun run() {
-            if (stopped || !active || !HudPresentation.engaged()) return
+            if (stopped || !active || !HudPresentation.engaged()) {
+                JarvisAccessibilityService.instance?.hideHudOverlay()
+                return
+            }
+            if (!HudPresentation.shouldShow(this@VoiceWakeService)) {
+                JarvisAccessibilityService.instance?.hideHudOverlay()
+                main.postDelayed(this, 240L)
+                return
+            }
             if (HudPresentation.mayRequest(this@VoiceWakeService)) {
                 HudPresentation.requested()
                 if (!JarvisAssistantService.showHud(this@VoiceWakeService)) {
                     JarvisAccessibilityService.instance?.showHudOverlay()
                 }
             }
+            if (HudPresentation.sessionVisible) JarvisAccessibilityService.instance?.hideHudOverlay()
             // Overlay only as fallback when assistant session HUD is absent.
             if (!HudPresentation.sessionVisible && !JarvisAssistantService.isSelected(this@VoiceWakeService)) {
                 JarvisAccessibilityService.instance?.showHudOverlay()
@@ -99,7 +108,7 @@ class VoiceWakeService : Service() {
     }
     private fun startHud(durationMs: Long) {
         HudPresentation.begin(durationMs)
-        if (!JarvisAssistantService.isSelected(this)) {
+        if (!JarvisAssistantService.isSelected(this) && HudPresentation.shouldShow(this)) {
             JarvisAccessibilityService.instance?.showHudOverlay()
         }
         main.removeCallbacks(hudTick)
@@ -111,14 +120,17 @@ class VoiceWakeService : Service() {
             speaking = false
             restoreVolume()
             currentUtterance = ""
-            HudPresentation.tail(900L)
             if(!thinking) resumeListening()
         }
     }
     private val next = Runnable { listen() }
     private fun resumeListening(){
         if(stopped||!active||thinking||speaking)return
-        if(expectingCommand)expectingUntilMs=SystemClock.elapsedRealtime()+VoiceTiming.seconds(this)*1000L
+        if(expectingCommand) {
+            val waitMs = VoiceTiming.seconds(this) * 1000L
+            expectingUntilMs=SystemClock.elapsedRealtime()+waitMs
+            HudPresentation.tail(waitMs)
+        }
         main.removeCallbacks(next)
         main.postDelayed(next,260L)
     }
@@ -334,7 +346,7 @@ class VoiceWakeService : Service() {
             when {
                 svc == null -> speak("화면제어가 꺼져 있습니다. 설정 접근성에서 자비스 화면제어를 켜 주세요.")
                 target.isBlank() -> speak("무엇을 누를지 말씀해 주세요.")
-                svc.tapByText(target) -> speak(target + " 눌렀습니다.")
+                svc.tapByText(target) -> speak(target + " 터치를 요청했습니다.")
                 else -> speak(target + " 버튼을 화면에서 찾지 못했습니다.")
             }
             return
@@ -498,7 +510,7 @@ class VoiceWakeService : Service() {
         currentUtterance = id
         speaking=true
         boostVolume()
-        if (!JarvisAssistantService.isSelected(this)) {
+        if (!JarvisAssistantService.isSelected(this) && HudPresentation.shouldShow(this)) {
             JarvisAccessibilityService.instance?.showHudOverlay()
         }
         val result = runCatching { tts?.speak(value, TextToSpeech.QUEUE_FLUSH, null, id) }
@@ -534,6 +546,7 @@ class VoiceWakeService : Service() {
         stopped=true;active=false;thinking=false;speaking=false;hudMicLevel=0f;state="음성 대기 꺼짐"
         main.removeCallbacksAndMessages(null)
         HudPresentation.reset()
+        JarvisAccessibilityService.instance?.hideHudOverlay()
         release()
         tts?.stop();tts?.shutdown();tts=null
         try{unregisterReceiver(off)}catch(_:Exception){}
