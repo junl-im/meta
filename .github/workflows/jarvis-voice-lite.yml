@@ -46,7 +46,7 @@ jobs:
       - name: Build original permission-minimized app
         working-directory: projects/JARVIS-VoiceLite
         run: |
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
       - name: Assert package does not request high-risk access
         working-directory: projects/JARVIS-VoiceLite
