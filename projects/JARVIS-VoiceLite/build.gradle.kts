@@ -55,8 +55,8 @@ android {
     applicationId = "dev.jarvis.voicelite"
     minSdk = 31
     targetSdk = 35
-    versionCode = 22
-    versionName = "1.7.7"
+    versionCode = 23
+    versionName = "1.7.8"
   }
   signingConfigs {
     getByName("debug") {

@@ -13,6 +13,7 @@ class FindAndTapCommandTest {
     @Test fun rejectsUnrequestedOrSensitiveActions() {
         assertNull(FindAndTapCommand.parse("설정 눌러줘"))
         assertNull(FindAndTapCommand.parse("결제 찾아서 눌러줘"))
+        assertNull(FindAndTapCommand.parse("확인 찾아서 눌러줘"))
         assertNull(FindAndTapCommand.parse("설정 찾아서 눌러줘 하지 마"))
     }
 }

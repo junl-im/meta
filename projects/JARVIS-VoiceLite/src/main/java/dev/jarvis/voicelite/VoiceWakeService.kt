@@ -69,7 +69,9 @@ class VoiceWakeService : Service() {
         val screen: JarvisAccessibilityService.ScreenIdentity,
         val deadlineMs: Long,
         var scrolls: Int = 0,
-        var previousText: String? = null
+        var stalls: Int = 0,
+        var previousText: String? = null,
+        var beforeTapText: String? = null
     )
     private var findRun: FindRun? = null
     private val memory by lazy { JarvisMemoryStore(this) }
@@ -418,15 +420,27 @@ class VoiceWakeService : Service() {
                 val count = svc.exactTargetCount(run.target)
                 when {
                     count > 1 -> "같은 이름의 항목이 여러 개라 누르지 않았습니다."
-                    count == 1 -> if (svc.tapByText(run.target)) "${run.target} 터치를 요청했습니다. 결과를 확인해 주세요."
-                        else "대상이 바뀌어 누르지 않았습니다."
+                    count == 1 -> {
+                        val before = svc.screenText().joinToString("|")
+                        if (svc.tapByText(run.target)) {
+                            run.beforeTapText = before
+                            main.postDelayed({ verifyFindTap(run) }, 700L)
+                            return
+                        }
+                        "대상이 바뀌어 누르지 않았습니다."
+                    }
                     run.scrolls >= 5 -> "다섯 번 스크롤했지만 ${run.target} 항목을 찾지 못했습니다."
                     else -> {
                         val snapshot = svc.screenText().joinToString("|")
+                        if (run.previousText == snapshot && run.stalls++ == 0) {
+                            main.postDelayed({ findStep() }, 600L)
+                            return
+                        }
                         if (run.previousText == snapshot) "화면 내용이 더 바뀌지 않아 탐색을 멈췄습니다."
                         else if (!svc.scrollForward()) "더 스크롤할 수 없어 탐색을 멈췄습니다."
                         else {
                             run.previousText = snapshot
+                            run.stalls = 0
                             run.scrolls++
                             main.postDelayed({ findStep() }, 600L)
                             return
@@ -438,6 +452,21 @@ class VoiceWakeService : Service() {
         findRun = null
         thinking = false
         speak(result)
+    }
+
+    private fun verifyFindTap(run: FindRun) {
+        if (findRun !== run || stopped || !active) return
+        val svc = JarvisAccessibilityService.instance
+        val screen = svc?.screenIdentity()
+        val changed = svc?.screenText()?.joinToString("|") != run.beforeTapText
+        findRun = null
+        thinking = false
+        speak(when {
+            screen == null -> "터치는 요청했지만 화면 결과를 확인하지 못했습니다."
+            screen != run.screen -> "${run.target} 터치 뒤 화면 전환을 확인했습니다."
+            changed -> "${run.target} 터치 뒤 화면 내용 변화를 확인했습니다."
+            else -> "터치는 요청했지만 화면 변화는 확인하지 못했습니다."
+        })
     }
 
     private fun handleMemory(instruction: MemoryInstructionParser.Instruction) {
