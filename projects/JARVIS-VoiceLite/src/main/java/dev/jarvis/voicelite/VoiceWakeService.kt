@@ -279,13 +279,15 @@ class VoiceWakeService : Service() {
         state="마지막 명령: "+command.take(40)+" · 이어서 말씀하세요"
         val memoryInstruction = MemoryInstructionParser.parse(command)
         if(memoryInstruction != null) { handleMemory(memoryInstruction); return }
-        if(Regex("^(음악|노래|뮤직|내비|네비|내비게이션)( 틀어줘| 실행해| 열어줘)?$").matches(command)) {
-            val category = if(Regex("음악|노래|뮤직").containsMatchIn(command)) "music" else "navigation"
+        val categoryRequest = MemoryCategoryCommand.parse(command)
+        if(categoryRequest != null) {
+            val category = categoryRequest
             val saved = memory.preferred(category)
             if(saved != null && JarvisIntentRouter.intent(this, JarvisIntentRouter.Action("package", saved.packageName)) != null) {
                 executeAction(command, JarvisIntentRouter.Action("package", saved.packageName)); return
             }
-            speak("기억한 앱이 없습니다. 설정에서 앱을 기억시키거나 앱 이름을 말씀해 주세요."); return
+            if(category == "music") { executeAction(command, JarvisIntentRouter.Action("media_play_pause")); return }
+            speak("기억한 내비 앱이 없습니다. 예를 들어 '네비는 티맵으로 기억해'라고 말해 주세요."); return
         }
         val action = JarvisIntentRouter.fromSpeech(command)
         if(action == null) {

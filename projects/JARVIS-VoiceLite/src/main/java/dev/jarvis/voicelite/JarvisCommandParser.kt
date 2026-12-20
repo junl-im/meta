@@ -128,6 +128,8 @@ internal object JarvisCommandParser {
             .matchEntire(value)
         if (launch != null) {
             val app = launch.groupValues[1].trim().trim(',', ' ')
+                .replace(Regex("^(?:앱|어플|애플리케이션)\\s+"), "")
+                .replace(Regex("\\s+(?:앱|어플)$"), "")
             if (app.length in 1..30) return JarvisIntentRouter.Action("app", app)
         }
         return null

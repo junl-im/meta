@@ -43,6 +43,8 @@ class JarvisCommandParserTest {
         val action = parse("네이버 열어줘")
         assertEquals("app", action?.type)
         assertEquals("네이버", action?.query)
+        assertEquals("뮤즈", parse("앱 뮤즈 열어줘")?.query)
+        assertEquals("뮤즈", parse("뮤즈 앱 열어줘")?.query)
     }
 
     @Test fun unknownCommandIsNull() {
