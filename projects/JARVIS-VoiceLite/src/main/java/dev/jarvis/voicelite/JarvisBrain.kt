@@ -48,7 +48,7 @@ internal object JarvisBrain {
 
     enum class Provider(val label: String) {
         LOCAL("무료 기본 명령"),
-        NANO("무료 오프라인 AI · Gemini Nano"),
+        NANO("무료 오프라인 AI · Qwen3"),
         CHATGPT("ChatGPT · 계정 연결"),
         GEMINI_APP("Gemini · 앱 연동")
     }

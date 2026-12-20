@@ -49,7 +49,7 @@ class BrainSettingsActivity : Activity() {
             text="백그라운드 반응형 HUD";textSize=13f;setTextColor(HudUi.ice)
             thumbTintList=ColorStateList.valueOf(HudUi.cyan);isChecked=HudPresentation.enabled(this@BrainSettingsActivity)
             setOnCheckedChangeListener{_,on->HudPresentation.setEnabled(this@BrainSettingsActivity,on)}
-        },LinearLayout.LayoutParams(-1,dp(42)))
+        },LinearLayout.LayoutParams(-2,dp(42)).apply{gravity=Gravity.CENTER_HORIZONTAL})
         section("음성 이어말하기")
         body.addView(HudUi.text(this,"호출·응답 뒤 호출어 없이 듣는 시간",11f,HudUi.muted))
         val times=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
@@ -77,7 +77,7 @@ class BrainSettingsActivity : Activity() {
         val card=HudUi.CompactScroll(this).apply{addView(body);isFillViewport=false;background=HudUi.surface(this@BrainSettingsActivity,panel=true);clipToOutline=true}
         val outer=FrameLayout(this).apply{setBackgroundColor(0xA0020610.toInt());setOnClickListener{finish()}}
         card.setOnClickListener{}
-        outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.92f).toInt().coerceAtMost(dp(480)),-2,Gravity.CENTER))
+        outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.84f).toInt().coerceAtMost(dp(430)),-2,Gravity.CENTER))
         setContentView(outer)
         outer.setOnApplyWindowInsetsListener{v,insets->val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);insets}
         if(selected==JarvisBrain.Provider.NANO)QwenBrain.check(this)
@@ -126,7 +126,7 @@ class BrainSettingsActivity : Activity() {
             row.addView(HudUi.text(this,provider.label,13f,HudUi.ice,provider==selected),LinearLayout.LayoutParams(0,-2,1f))
             val tag=when(provider){JarvisBrain.Provider.LOCAL->"즉시";JarvisBrain.Provider.NANO->"기기 내";JarvisBrain.Provider.CHATGPT->"구독";JarvisBrain.Provider.GEMINI_APP->"앱"}
             row.addView(HudUi.text(this,tag,10f,HudUi.muted))
-            providerRows.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5)})
+            providerRows.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5);marginStart=dp(14);marginEnd=dp(14)})
         }
     }
     private fun refresh(){

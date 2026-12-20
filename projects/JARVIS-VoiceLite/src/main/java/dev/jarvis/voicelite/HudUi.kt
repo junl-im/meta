@@ -47,14 +47,14 @@ internal object HudUi {
     fun divider(c:Context)=View(c).apply{setBackgroundColor(0xFF1B3C50.toInt())}
     fun dialog(a:Activity,title:String,message:String,contents:(LinearLayout,Dialog)->Unit){
         val d=Dialog(a)
-        val box=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(a,17),dp(a,17),dp(a,17),dp(a,14));background=surface(a,panel=true)}
+        val box=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(a,20),dp(a,16),dp(a,20),dp(a,14));background=surface(a,panel=true)}
         box.addView(text(a,"◉  "+title,19f,cyan,true))
         if(message.isNotBlank())box.addView(text(a,message,13f,muted).apply{setPadding(0,dp(a,9),0,dp(a,5))})
         contents(box,d)
         d.setContentView(box);d.setCanceledOnTouchOutside(true)
         d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         d.window?.setDimAmount(.58f)
-        if(!a.isFinishing&&!a.isDestroyed){d.show();d.window?.setLayout((a.resources.displayMetrics.widthPixels*.82f).toInt().coerceAtMost(dp(a,420)),-2);d.window?.setGravity(Gravity.CENTER)}
+        if(!a.isFinishing&&!a.isDestroyed){d.show();d.window?.setLayout(-2,-2);d.window?.setGravity(Gravity.CENTER)}
     }
     class CompactScroll(c:Context):ScrollView(c){
         override fun onMeasure(w:Int,h:Int){
