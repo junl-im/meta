@@ -100,8 +100,17 @@ class MainActivity : Activity() {
                 "화면 읽기·제어·터치를 쓰려면 접근성에서 자비스 화면제어를 켜야 합니다.") { box, dialog ->
                 box.addView(HudUi.button(this, "접근성 설정 열기", true) {
                     dialog.dismiss()
-                    runCatching {
-                        startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    val component = android.content.ComponentName(
+                        this@MainActivity, JarvisAccessibilityService::class.java)
+                    val detail = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").apply {
+                        putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME",
+                            component.flattenToString())
+                    }
+                    runCatching { startActivity(detail) }.onFailure {
+                        runCatching {
+                            startActivity(Intent(
+                                android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }
                     }
                 }, HudUi.buttonParams(this))
                 box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
