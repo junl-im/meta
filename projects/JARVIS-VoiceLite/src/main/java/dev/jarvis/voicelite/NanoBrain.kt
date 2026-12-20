@@ -44,7 +44,8 @@ internal object NanoBrain {
         busy=true;status="모델 다운로드 확인 중…"
         scope.launch{
             try{
-                if(checkInternal()==FeatureStatus.DOWNLOADABLE){
+                val code = checkInternal()
+                if(code==FeatureStatus.DOWNLOADABLE || code==FeatureStatus.DOWNLOADING){
                     client.download().collect { update ->
                         when(update){
                             is DownloadStatus.DownloadStarted -> status="다운로드 시작"
