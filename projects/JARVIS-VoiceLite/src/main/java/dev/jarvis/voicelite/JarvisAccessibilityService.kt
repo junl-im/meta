@@ -43,9 +43,11 @@ class JarvisAccessibilityService : AccessibilityService() {
         return out.take(60)
     }
 
-    fun tapByText(query: String): Boolean {
+    fun tapByText(query: String): Boolean = runCatching { tapByTextSafely(query) }.getOrDefault(false)
+
+    private fun tapByTextSafely(query: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val wanted = query.trim()
+        val wanted = query.trim().removeSuffix(" 버튼").removeSuffix(" 항목").trim()
         if (wanted.isEmpty()) return false
         val matches = root.findAccessibilityNodeInfosByText(wanted)
             .filter { it.isVisibleToUser && it.isEnabled &&

@@ -466,7 +466,7 @@ class VoiceWakeService : Service() {
                 return
             }
             action.type in JarvisIntentRouter.deviceActionTypes -> {
-                val sentence = JarvisDeviceActions.execute(this, action)
+                val sentence = runCatching { JarvisDeviceActions.execute(this, action) }.getOrNull()
                 speak(sentence ?: "이 기기에서는 실행할 수 없습니다.")
             }
             JarvisIntentRouter.intent(this, action) == null ->

@@ -2,6 +2,7 @@ package dev.jarvis.voicelite
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,6 +27,10 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var orb: OrbitView
     private lateinit var modeButton: Button
+    private var exitDialog: Dialog? = null
+    private var startupDialog: Dialog? = null
+    private var accessPromptShown = false
+    private var modelPromptShown = false
     private val navy = 0xFF071424.toInt()
     private val cyan = 0xFF68E5FB.toInt()
     private fun dp(v: Int) = (resources.displayMetrics.density*v).toInt()
@@ -69,7 +74,8 @@ class MainActivity : Activity() {
             setPadding(dp(18),dp(22),dp(18),0)
         }
         top.addView(label("곰같은여우의 자비스",20f,cyan,true))
-        top.addView(label("J.A.R.V.I.S   /   V1.6.0",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+        top.addView(label("J.A.R.V.I.S   /   V$version",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
         root.addView(top,android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
         val bottom=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL
@@ -94,9 +100,19 @@ class MainActivity : Activity() {
             bottom.setPadding(dp(28),0,dp(28),dp(18)+b.bottom);insets
         }
         root.requestApplyInsets()
-        // First run: if Jarvis is not the default assistant, open settings first.
-        if (JarvisAccessibilityService.instance == null) {
-            HudUi.dialog(this, "화면제어 권한 필요",
+        QwenBrain.check(this)
+        val prefs=getSharedPreferences("permission_review",MODE_PRIVATE)
+        if(!AssistantSettings.isSelected(this) && !prefs.getBoolean("settings_shown",false)) {
+            prefs.edit().putBoolean("settings_shown",true).apply()
+            startActivity(Intent(this,BrainSettingsActivity::class.java))
+        }
+    }
+
+    private fun showStartupPrompt() {
+        if (isFinishing || isDestroyed || startupDialog?.isShowing == true || exitDialog?.isShowing == true) return
+        if (!accessPromptShown && JarvisAccessibilityService.instance == null) {
+            accessPromptShown = true
+            startupDialog = HudUi.dialog(this, "화면제어 권한 필요",
                 "화면 읽기·제어·터치를 쓰려면 접근성에서 자비스 화면제어를 켜야 합니다.") { box, dialog ->
                 box.addView(HudUi.button(this, "접근성 설정 열기", true) {
                     dialog.dismiss()
@@ -115,23 +131,22 @@ class MainActivity : Activity() {
                 }, HudUi.buttonParams(this))
                 box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
             }
-        }
-        QwenBrain.check(this)
-        main.postDelayed({
-            if (!isDestroyed && !isFinishing && !QwenBrain.available) {
-                HudUi.dialog(this, "무료 AI 설치",
-                    "Qwen3-0.6B 무료 AI 모델(약 330MB)이 아직 없습니다. 모바일 데이터로도 받을 수 있고, 설치하면 인터넷 없이 답합니다.") { box, dialog ->
-                    box.addView(HudUi.button(this, "지금 설치", true) {
-                        QwenBrain.download(this@MainActivity); dialog.dismiss()
-                    }, HudUi.buttonParams(this))
-                    box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
-                }
+            startupDialog?.setOnDismissListener {
+                startupDialog = null
+                main.postDelayed({ showStartupPrompt() }, 500L)
             }
-        }, 2500L)
-        val prefs=getSharedPreferences("permission_review",MODE_PRIVATE)
-        if(!AssistantSettings.isSelected(this) && !prefs.getBoolean("settings_shown",false)) {
-            prefs.edit().putBoolean("settings_shown",true).apply()
-            startActivity(Intent(this,BrainSettingsActivity::class.java))
+            return
+        }
+        if (!modelPromptShown && !QwenBrain.available) {
+            modelPromptShown = true
+            startupDialog = HudUi.dialog(this, "무료 AI 설치",
+                "Qwen3-0.6B 무료 AI 모델(약 330MB)이 아직 없습니다. 모바일 데이터로도 받을 수 있고, 설치하면 인터넷 없이 답합니다.") { box, dialog ->
+                box.addView(HudUi.button(this, "지금 설치", true) {
+                    QwenBrain.download(this@MainActivity); dialog.dismiss()
+                }, HudUi.buttonParams(this))
+                box.addView(HudUi.button(this, "나중에") { dialog.dismiss() }, HudUi.buttonParams(this))
+            }
+            startupDialog?.setOnDismissListener { startupDialog = null }
         }
     }
     override fun onStart() { super.onStart(); HudPresentation.screenStarted() }
@@ -139,6 +154,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        main.postDelayed({ showStartupPrompt() }, 800L)
         main.postDelayed(object : Runnable {
             override fun run() {
                 if(isDestroyed||isFinishing) return
@@ -188,7 +204,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        HudUi.dialog(this,"자비스 종료",if(VoiceWakeService.active) "음성 대기를 계속 켜둘 수 있어요." else "앱을 닫을까요?") { box, dialog ->
+        if (exitDialog?.isShowing == true || isFinishing || isDestroyed) return
+        exitDialog = HudUi.dialog(this,"자비스 종료",if(VoiceWakeService.active) "음성 대기를 계속 켜둘 수 있어요." else "앱을 닫을까요?") { box, dialog ->
             if(VoiceWakeService.active) box.addView(HudUi.button(this,"백그라운드에서 계속",true){dialog.dismiss();finish()},HudUi.buttonParams(this))
             box.addView(HudUi.button(this,if(VoiceWakeService.active) "음성 대기 끄고 종료" else "앱 종료",!VoiceWakeService.active){
                 if(VoiceWakeService.active) startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
@@ -196,6 +213,7 @@ class MainActivity : Activity() {
             },HudUi.buttonParams(this))
             box.addView(HudUi.button(this,"취소",false){dialog.dismiss()},HudUi.buttonParams(this))
         }
+        exitDialog?.setOnDismissListener { exitDialog = null }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -245,6 +263,10 @@ class MainActivity : Activity() {
         }
     }
     override fun onDestroy(){
+        startupDialog?.dismiss()
+        startupDialog = null
+        exitDialog?.dismiss()
+        exitDialog = null
         main.removeCallbacksAndMessages(null);super.onDestroy()
     }
 }

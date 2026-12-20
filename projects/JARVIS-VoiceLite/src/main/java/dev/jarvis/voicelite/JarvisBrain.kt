@@ -226,19 +226,25 @@ internal object JarvisBrain {
         if(renewed==null||renewed.optString("access_token").isBlank()){
             lastChatError="갱신 실패: "+safeCode(renewed?.optString("error").orEmpty());return null
         }
-        for(k in listOf("scope","client_id","subject","identity_verified","id_token","refresh_token")){
-            if(!renewed.has(k)||renewed.isNull(k)||renewed.optString(k).isBlank())renewed.put(k,tokens.get(k))
-        }
+        mergeRenewedTokens(tokens, renewed)
         if(renewed.optString("client_id")!=tokens.optString("client_id")||!validRecord(renewed)||!saveTokens(context,renewed)){
             lastChatError="갱신 권한 또는 저장 실패";return null
         }
         return renewed.optString("access_token")
     }
 
+    internal fun mergeRenewedTokens(tokens: JSONObject, renewed: JSONObject) {
+        for(k in listOf("scope","client_id","subject","identity_verified","id_token","refresh_token")){
+            if((!renewed.has(k)||renewed.isNull(k)||renewed.optString(k).isBlank()) && tokens.has(k))
+                renewed.put(k,tokens.opt(k))
+        }
+    }
+
     private fun pickModel(context: Context, accessToken: String): String? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString("model", null)?.let { return it }
-        val connection = URL("$RESOURCE/models").openConnection() as HttpURLConnection
+        val connection = runCatching { URL("$RESOURCE/models").openConnection() as HttpURLConnection }
+            .getOrElse { lastChatError="모델 목록 연결 오류"; return null }
         return try {
             connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.connectTimeout = 10_000
@@ -295,7 +301,8 @@ internal object JarvisBrain {
                     .put(JSONObject().put("role", "user").put("content", utterance.take(300)))
             )
         }
-        val connection = URL("$RESOURCE/responses").openConnection() as HttpURLConnection
+        val connection = runCatching { URL("$RESOURCE/responses").openConnection() as HttpURLConnection }
+            .getOrElse { lastChatError="응답 네트워크 오류"; return null }
         return try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000
@@ -373,7 +380,7 @@ internal object JarvisBrain {
     }
 
     private fun postForm(url: String, form: Map<String, String>): JSONObject? {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull() ?: return null
         return try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000

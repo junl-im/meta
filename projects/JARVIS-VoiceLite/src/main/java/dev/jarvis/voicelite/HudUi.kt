@@ -45,7 +45,7 @@ internal object HudUi {
     }
     fun buttonParams(c:Context)=LinearLayout.LayoutParams(-2,-2).apply{topMargin=dp(c,8);gravity=Gravity.CENTER_HORIZONTAL}
     fun divider(c:Context)=View(c).apply{setBackgroundColor(0xFF1B3C50.toInt())}
-    fun dialog(a:Activity,title:String,message:String,contents:(LinearLayout,Dialog)->Unit){
+    fun dialog(a:Activity,title:String,message:String,contents:(LinearLayout,Dialog)->Unit): Dialog {
         val d=Dialog(a)
         val box=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(a,20),dp(a,16),dp(a,20),dp(a,14));background=surface(a,panel=true)}
         box.addView(text(a,"◉  "+title,19f,cyan,true))
@@ -55,6 +55,7 @@ internal object HudUi {
         d.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         d.window?.setDimAmount(.58f)
         if(!a.isFinishing&&!a.isDestroyed){d.show();d.window?.setLayout(-2,-2);d.window?.setGravity(Gravity.CENTER)}
+        return d
     }
     class CompactScroll(c:Context):ScrollView(c){
         override fun onMeasure(w:Int,h:Int){
