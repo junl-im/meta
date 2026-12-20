@@ -70,3 +70,4 @@ Based on the earlier accessibility-free Voice Lite prototype.
 
 ## V1.5.0 — Unified reactor & brain connectivity
 See HANDOFF.md for implementation, user decisions, test checklist, and resumption instructions.
+
