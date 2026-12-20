@@ -88,10 +88,12 @@ internal object JarvisBrain {
         tokens.optString("client_id").startsWith("oaiapp_") &&
         tokens.optString("access_token").isNotBlank() && scopeRequired.all{it in scopes(tokens)} &&
         tokens.optString("refresh_token").isNotBlank()
-    fun isChatGptSignedIn(context: Context): Boolean = validRecord(loadTokens(context))
+    @Volatile private var cachedSignedIn: Boolean? = null
+    fun isChatGptSignedIn(context: Context): Boolean = cachedSignedIn ?: validRecord(loadTokens(context)).also{cachedSignedIn=it}
     @Synchronized fun signOutChatGpt(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove("tokens_enc").remove("client_id").remove("model").commit()
+        cachedSignedIn=false
         signInStatus = "연결 해제됨"
     }
 
@@ -135,7 +137,11 @@ internal object JarvisBrain {
                         val socket=runCatching{server.accept()}.getOrNull()?:break
                         socket.use { peer ->
                             peer.soTimeout=3000
-                            val line=runCatching{peer.getInputStream().bufferedReader().readLine()}.getOrNull()?.take(16000)?:return@use
+                            val line=runCatching{
+                                val reader=peer.getInputStream().bufferedReader();val sb=StringBuilder()
+                                while(sb.length<16000){val ch=reader.read();if(ch<0||ch==10)break;if(ch!=13)sb.append(ch.toChar())}
+                                sb.toString().takeIf{it.length<16000}
+                            }.getOrNull()?:return@use
                             val path=line.split(' ').getOrNull(1)?:return@use
                             val callback=runCatching{Uri.parse(path)}.getOrNull()
                             if(!line.startsWith("GET ") || callback?.path!="/auth/callback" || callback.getQueryParameter("state")!=state){
@@ -248,10 +254,7 @@ internal object JarvisBrain {
                     break
                 }
             }
-            if (slug.isNullOrBlank() && models.length() > 0) {
-                val first = models.optJSONObject(0)
-                slug = first?.optString("slug")?.ifBlank { first.optString("id") }
-            }
+            if (slug.isNullOrBlank()) {lastChatError="계정에 표시 가능한 모델 없음";return null}
             slug?.also { prefs.edit().putString("model", it).apply() }
         } catch (_: Exception) {
             lastChatError="모델 목록 연결 오류";null
@@ -354,7 +357,7 @@ internal object JarvisBrain {
         // Dynamic registration returns the issued client id for later sign-ins.
         val issued = tokens.optString("client_id")
         if (issued.isNotBlank()) editor.putString("client_id", issued)
-        return editor.commit() && validRecord(loadTokens(context))
+        return (editor.commit() && validRecord(loadTokens(context))).also{cachedSignedIn=it}
     }
 
     private fun loadTokens(context: Context): JSONObject {

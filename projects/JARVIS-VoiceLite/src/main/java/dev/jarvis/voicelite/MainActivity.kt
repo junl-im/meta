@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         window.statusBarColor=0xFF020811.toInt(); window.navigationBarColor=0xFF020811.toInt()
         window.decorView.systemUiVisibility=0
         window.setDecorFitsSystemWindows(false)
-        val root=android.widget.FrameLayout(this)
+        val root=android.widget.FrameLayout(this).apply{setBackgroundColor(0xFF020811.toInt())}
         orb=OrbitView(this)
         root.addView(orb,android.widget.FrameLayout.LayoutParams(-1,-1))
         val top=LinearLayout(this).apply {
@@ -90,7 +90,8 @@ class MainActivity : Activity() {
         setContentView(root)
         root.setOnApplyWindowInsetsListener { view,insets ->
             val b=insets.getInsets(android.view.WindowInsets.Type.systemBars())
-            view.setPadding(0,b.top,0,b.bottom);insets
+            top.setPadding(dp(18),dp(22)+b.top,dp(18),0)
+            bottom.setPadding(dp(18),0,dp(18),dp(18)+b.bottom);insets
         }
         root.requestApplyInsets()
         // First run: if Jarvis is not the default assistant, open settings first.

@@ -59,9 +59,10 @@ internal object NanoBrain {
         }
     }
     /** Simple text reply only; local command parser still executes device commands. */
-    @Synchronized fun answer(question:String):String? {
-        if(busy){lastError="무료 AI 준비 또는 다운로드 중";return null}
-        busy=true;lastError=""
+    @Synchronized private fun claim():Boolean {if(busy)return false;busy=true;return true}
+    fun answer(question:String):String? {
+        if(!claim()){lastError="무료 AI 준비 또는 다운로드 중";return null}
+        lastError=""
         return try {
             runBlocking(Dispatchers.IO) {
                 withTimeout(30000) {

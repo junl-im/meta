@@ -139,7 +139,10 @@ class BrainSettingsActivity : Activity() {
         }
         refresh()
     }
-    private fun extraAction(){JarvisBrain.signOutChatGpt(this);testResult="";refresh()}
+    private fun extraAction(){
+        testing=true;testResult="연결 해제 중…";refresh()
+        Thread{JarvisBrain.signOutChatGpt(applicationContext);main.post{testing=false;testResult="";if(!isDestroyed)refresh()}}.start()
+    }
     private fun runTest(){
         if(testing)return
         val provider=selected
