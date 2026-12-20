@@ -120,7 +120,7 @@ class MainActivity : Activity() {
         main.postDelayed({
             if (!isDestroyed && !isFinishing && NanoBrain.downloadPossible) {
                 HudUi.dialog(this, "무료 AI 설치",
-                    "기기 내 무료 AI 모델이 아직 설치되지 않았습니다. 설치하면 인터넷 없이 질문에 답할 수 있습니다.") { box, dialog ->
+                    "기기 내 무료 AI 모델이 아직 설치되지 않았습니다. 설치하면 인터넷 없이 질문에 답할 수 있습니다. 다운로드는 와이파이 연결 시에만 진행됩니다.") { box, dialog ->
                     box.addView(HudUi.button(this, "지금 설치", true) {
                         NanoBrain.download(); dialog.dismiss()
                     }, HudUi.buttonParams(this))

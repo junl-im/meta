@@ -28,8 +28,8 @@ internal object NanoBrain {
         downloadPossible=code==FeatureStatus.DOWNLOADABLE
         status=when(code){
             FeatureStatus.AVAILABLE -> "모델 준비 완료 · 오프라인"
-            FeatureStatus.DOWNLOADABLE -> "모델 다운로드 필요"
-            FeatureStatus.DOWNLOADING -> "모델 다운로드 중"
+            FeatureStatus.DOWNLOADABLE -> "모델 다운로드 필요 (와이파이에서만 다운로드됨)"
+            FeatureStatus.DOWNLOADING -> "모델 다운로드 중 (와이파이 연결 시 진행)"
             else -> "이 기기에서 현재 사용할 수 없음"
         }
         return code
@@ -48,7 +48,7 @@ internal object NanoBrain {
                 if(code==FeatureStatus.DOWNLOADABLE || code==FeatureStatus.DOWNLOADING){
                     client.download().collect { update ->
                         when(update){
-                            is DownloadStatus.DownloadStarted -> status="다운로드 시작"
+                            is DownloadStatus.DownloadStarted -> status="다운로드 시작 (와이파이 필요)"
                             is DownloadStatus.DownloadProgress -> status="다운로드 중 · "+(update.totalBytesDownloaded/1048576)+" MB"
                             DownloadStatus.DownloadCompleted -> status="다운로드 완료"
                             is DownloadStatus.DownloadFailed -> status="다운로드 실패 · 다시 확인하세요"
