@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -87,6 +88,12 @@ class JarvisChatActivity : Activity() {
         root.addView(row)
         setContentView(root)
         resizeWindow()
+        window.decorView.setOnApplyWindowInsetsListener { _, insets ->
+            val bottom = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.ime()).bottom
+            if (window.attributes.y != bottom) window.attributes = window.attributes.apply { y = bottom }
+            insets
+        }
+        window.decorView.requestApplyInsets()
         addMessage("자비스", "질문이나 명령을 입력하세요. 선택한 두뇌와 연결됩니다.")
     }
 
