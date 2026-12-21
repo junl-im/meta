@@ -18,7 +18,6 @@ import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.widget.Button
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,7 +27,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var orb: OrbitView
-    private lateinit var modeButton: ImageButton
+    private lateinit var modeButton: ElectricModeButton
     private var modeImageActive: Boolean? = null
     private var exitDialog: Dialog? = null
     private var exitCommitted = false
@@ -94,7 +93,7 @@ class MainActivity : Activity() {
             orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL
             setPadding(dp(28),0,dp(28),dp(18))
         }
-        modeButton=ImageButton(this).apply{
+        modeButton=ElectricModeButton(this).apply{
             setImageResource(R.drawable.jarvis_mode_start)
             scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
             background=null;setPadding(0,0,0,0)
@@ -200,6 +199,7 @@ class MainActivity : Activity() {
         }
         if(::modeButton.isInitialized && modeImageActive != VoiceWakeService.active){
             modeImageActive=VoiceWakeService.active
+            modeButton.reactorActive=VoiceWakeService.active
             modeButton.setImageResource(if(VoiceWakeService.active)R.drawable.jarvis_mode_stop else R.drawable.jarvis_mode_start)
             modeButton.contentDescription=if(VoiceWakeService.active)"자비스 모드 중지" else "자비스 모드 시작"
         }
