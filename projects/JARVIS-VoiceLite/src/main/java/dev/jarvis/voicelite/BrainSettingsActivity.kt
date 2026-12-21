@@ -22,7 +22,8 @@ class BrainSettingsActivity : Activity() {
     private lateinit var signIn:Button
     private lateinit var test:Button
     private lateinit var extra:Button
-    private lateinit var providerRows:LinearLayout
+    private lateinit var timingPicker:Button
+    private lateinit var providerPicker:Button
     private var testing=false
     private var testResult=""
     private var selected=JarvisBrain.Provider.LOCAL
@@ -52,22 +53,27 @@ class BrainSettingsActivity : Activity() {
         },LinearLayout.LayoutParams(-2,dp(42)).apply{gravity=Gravity.CENTER_HORIZONTAL})
         section("음성 이어말하기")
         body.addView(HudUi.text(this,"호출·응답 뒤 호출어 없이 듣는 시간",11f,HudUi.muted))
-        val times=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        VoiceTiming.options.forEach{sec->
-            val b=HudUi.button(this,"${sec}초",VoiceTiming.seconds(this)==sec){
-                VoiceTiming.set(this,sec)
-                for(i in 0 until times.childCount)(times.getChildAt(i) as Button).background=HudUi.surface(this,VoiceTiming.options[i]==sec)
+        timingPicker=HudUi.button(this,"",true){
+            choose("음성 이어말하기",VoiceTiming.options.map{"${it}초"},VoiceTiming.options.indexOf(VoiceTiming.seconds(this))){index->
+                VoiceTiming.set(this,VoiceTiming.options[index]);updatePickers()
             }
-            times.addView(b,LinearLayout.LayoutParams(0,dp(40),1f).apply{marginEnd=dp(4);topMargin=dp(7)})
         }
-        body.addView(times)
+        body.addView(timingPicker,pickerParams())
         section("개인 기억")
         body.addView(HudUi.button(this,"기억 관리",false){showMemory()},HudUi.buttonParams(this))
         section("두뇌 선택")
         selected=JarvisBrain.provider(this)
-        providerRows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        body.addView(providerRows)
-        drawProviders()
+        providerPicker=HudUi.button(this,"",true){
+            choose("두뇌 선택",JarvisBrain.Provider.entries.map{it.label},JarvisBrain.Provider.entries.indexOf(selected)){index->
+                selected=JarvisBrain.Provider.entries[index]
+                JarvisBrain.setProvider(this,selected)
+                testResult="";lastState=""
+                if(selected==JarvisBrain.Provider.NANO)QwenBrain.check(this)
+                updatePickers();refresh()
+            }
+        }
+        body.addView(providerPicker,pickerParams())
+        updatePickers()
         note=HudUi.text(this,"",12f,HudUi.muted).apply{setPadding(0,dp(9),0,dp(3))}
         body.addView(note)
         signIn=HudUi.button(this,"",true){primaryAction()}
@@ -77,7 +83,7 @@ class BrainSettingsActivity : Activity() {
         val card=HudUi.CompactScroll(this).apply{addView(body);isFillViewport=false;background=HudUi.surface(this@BrainSettingsActivity,panel=true);clipToOutline=true}
         val outer=FrameLayout(this).apply{setBackgroundColor(0xA0020610.toInt());setOnClickListener{finish()}}
         card.setOnClickListener{}
-        outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.84f).toInt().coerceAtMost(dp(430)),-2,Gravity.CENTER))
+        outer.addView(card,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.80f).toInt().coerceAtMost(dp(390)),-2,Gravity.CENTER))
         setContentView(outer)
         outer.setOnApplyWindowInsetsListener{v,insets->val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(0,bars.top,0,bars.bottom);insets}
         if(selected==JarvisBrain.Provider.NANO)QwenBrain.check(this)
@@ -113,21 +119,21 @@ class BrainSettingsActivity : Activity() {
         body.addView(HudUi.divider(this),LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(11);bottomMargin=dp(9)})
         body.addView(HudUi.text(this,value,13f,HudUi.cyan,true),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(5)})
     }
-    private fun drawProviders(){
-        providerRows.removeAllViews()
-        JarvisBrain.Provider.entries.forEach{provider->
-            val row=LinearLayout(this).apply{
-                orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
-                setPadding(dp(10),dp(8),dp(10),dp(8));background=HudUi.surface(this@BrainSettingsActivity,selected==provider)
-                isClickable=true;isFocusable=true
-                setOnClickListener{selected=provider;JarvisBrain.setProvider(this@BrainSettingsActivity,provider);testResult="";lastState="";drawProviders();if(provider==JarvisBrain.Provider.NANO)QwenBrain.check(this@BrainSettingsActivity);refresh()}
+    private fun pickerParams()=LinearLayout.LayoutParams(-1,dp(46)).apply{
+        topMargin=dp(7);marginStart=dp(5);marginEnd=dp(5)
+    }
+    private fun updatePickers(){
+        timingPicker.text="${VoiceTiming.seconds(this)}초  ▾"
+        providerPicker.text="${selected.label}  ▾"
+    }
+    private fun choose(title:String,options:List<String>,chosen:Int,onChoose:(Int)->Unit){
+        HudUi.dialog(this,title,""){box,dialog->
+            options.forEachIndexed{index,value->
+                box.addView(HudUi.button(this,(if(index==chosen)"✓  " else "    ")+value,index==chosen){
+                    dialog.dismiss();onChoose(index)
+                },LinearLayout.LayoutParams(-1,dp(44)).apply{topMargin=dp(6)})
             }
-            row.addView(HudUi.text(this,if(provider==selected)"◉" else "○",16f,if(provider==selected)HudUi.cyan else HudUi.muted),LinearLayout.LayoutParams(dp(25),-2))
-            row.addView(HudUi.text(this,provider.label,13f,HudUi.ice,provider==selected),LinearLayout.LayoutParams(0,-2,1f))
-            val tag=when(provider){JarvisBrain.Provider.LOCAL->"즉시";JarvisBrain.Provider.NANO->"기기 내";JarvisBrain.Provider.CHATGPT->"구독";JarvisBrain.Provider.GEMINI_APP->"앱"}
-            row.addView(HudUi.text(this,tag,10f,HudUi.muted))
-            providerRows.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5);marginStart=dp(14);marginEnd=dp(14)})
-        }
+        }.window?.setLayout((resources.displayMetrics.widthPixels*.78f).toInt().coerceAtMost(dp(370)),-2)
     }
     private fun refresh(){
         if(!::note.isInitialized)return
@@ -181,7 +187,11 @@ class BrainSettingsActivity : Activity() {
                 JarvisBrain.Provider.NANO->QwenBrain.answer(this,"한국어로 '자비스 연결 테스트 성공'이라고만 답해줘.")
                 else->null
             }
-            val error=if(provider==JarvisBrain.Provider.CHATGPT)JarvisBrain.lastChatError else ""
+            val error=when(provider){
+                JarvisBrain.Provider.CHATGPT->JarvisBrain.lastChatError
+                JarvisBrain.Provider.NANO->QwenBrain.lastError
+                else->""
+            }
             main.post{testing=false;if(selected==provider)testResult=if(!result.isNullOrBlank())"응답 수신: "+result.take(100) else "실패: "+error.ifBlank{"응답 없음"};if(!isDestroyed)refresh()}
         }.start()
     }

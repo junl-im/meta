@@ -24,6 +24,8 @@ internal object QwenBrain {
         private set
     @Volatile var busy = false
         private set
+    @Volatile var lastError = ""
+        private set
     private var engine: Engine? = null
     @Volatile private var verified = false
 
@@ -96,10 +98,11 @@ internal object QwenBrain {
     @Synchronized private fun ensureEngine(context: Context): Engine? {
         engine?.let { return it }
         val f = modelFile(context)
-        if (!f.exists()) return null
+        if (!f.exists()) { lastError = "Qwen 모델을 먼저 다운로드해 주세요"; return null }
         if (!verified && runCatching { validModel(f) }.getOrDefault(false).not()) {
             available = false
             status = "Qwen 파일 검증 실패 · 모델을 다시 다운로드해 주세요"
+            lastError = status
             return null
         }
         verified = true
@@ -108,7 +111,7 @@ internal object QwenBrain {
             e.initialize()
             engine = e
             e
-        } catch (_: Throwable) { status = "Qwen 엔진 초기화 실패"; null }
+        } catch (_: Throwable) { status = "Qwen 엔진 초기화 실패"; lastError = status; null }
     }
 
     private fun validModel(file: File): Boolean {
@@ -126,6 +129,7 @@ internal object QwenBrain {
     }
 
     fun answer(context: Context, question: String): String? {
+        lastError = ""
         val e = ensureEngine(context) ?: return null
         return try {
             runBlocking(Dispatchers.IO) {
@@ -137,8 +141,9 @@ internal object QwenBrain {
                         ).collect { sb.append(it.toString()) }
                     }
                     sb.toString().trim().takeIf { it.isNotBlank() }?.take(300)
+                        .also { if (it == null) lastError = "Qwen 응답이 비어 있습니다" }
                 }
             }
-        } catch (_: Throwable) { null }
+        } catch (_: Throwable) { lastError = "Qwen 응답 중 오류 또는 시간 초과"; null }
     }
 }

@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -26,8 +27,9 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var orb: OrbitView
-    private lateinit var modeButton: Button
+    private lateinit var modeButton: ImageButton
     private var exitDialog: Dialog? = null
+    private var exitCommitted = false
     private var startupDialog: Dialog? = null
     private var accessPromptShown = false
     private var modelPromptShown = false
@@ -71,20 +73,34 @@ class MainActivity : Activity() {
         root.addView(orb,android.widget.FrameLayout.LayoutParams(-1,-1))
         val top=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER
-            setPadding(dp(18),dp(22),dp(18),0)
+            setPadding(dp(18),dp(22),dp(18),dp(14))
+            background=GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xD9092134.toInt(),0x00020911)).apply{cornerRadius=dp(20).toFloat()}
         }
-        top.addView(label("곰같은여우의 자비스",20f,cyan,true))
+        top.addView(label("GOMFOX   ◈   AI SYSTEM",9f,0xFF74BFD7.toInt(),true).apply{letterSpacing=.24f})
+        top.addView(label("곰같은여우의 자비스",22f,0xFFE3F9FF.toInt(),true).apply{
+            letterSpacing=.035f;setPadding(0,dp(5),0,dp(2))
+            setShadowLayer(dp(10).toFloat(),0f,0f,cyan)
+        })
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
         top.addView(label("J.A.R.V.I.S   /   V$version",11f,0xFF86AFC8.toInt()).apply{letterSpacing=0.17f})
+        top.addView(android.view.View(this).apply{setBackgroundColor(0x7746CDEB)},
+            LinearLayout.LayoutParams(dp(130),dp(1)).apply{topMargin=dp(10)})
         root.addView(top,android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
         val bottom=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL
             setPadding(dp(28),0,dp(28),dp(18))
         }
-        status=label("음성 대기 꺼짐",13f,0xFFD2EDFB.toInt(),true)
-        bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})
-        modeButton=HudUi.button(this,"자비스 모드 시작",true){toggleMode()}
-        bottom.addView(modeButton,LinearLayout.LayoutParams(-1,dp(51)))
+        modeButton=ImageButton(this).apply{
+            setImageResource(R.drawable.jarvis_mode_start)
+            scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
+            background=null;setPadding(0,0,0,0)
+            contentDescription="자비스 모드 시작"
+            setOnClickListener{toggleMode()}
+        }
+        bottom.addView(modeButton,LinearLayout.LayoutParams(dp(256),dp(78)).apply{gravity=Gravity.CENTER_HORIZONTAL})
+        status=label("음성 대기 꺼짐",12f,0xFFD2EDFB.toInt(),true)
+        bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(7);bottomMargin=dp(10)})
         val gearRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.END}
         val gear=HudUi.button(this,"⚙",false){startActivity(Intent(this,BrainSettingsActivity::class.java))}.apply{
             textSize=29f;setBackgroundColor(Color.TRANSPARENT);setPadding(0,0,0,0)
@@ -109,7 +125,7 @@ class MainActivity : Activity() {
     }
 
     private fun showStartupPrompt() {
-        if (isFinishing || isDestroyed || startupDialog?.isShowing == true || exitDialog?.isShowing == true) return
+        if (exitCommitted || isFinishing || isDestroyed || startupDialog?.isShowing == true || exitDialog?.isShowing == true) return
         if (!accessPromptShown && JarvisAccessibilityService.instance == null) {
             accessPromptShown = true
             startupDialog = HudUi.dialog(this, "화면제어 권한 필요",
@@ -178,8 +194,10 @@ class MainActivity : Activity() {
             VoiceWakeService.active -> OrbitView.Mode.LISTENING
             else -> OrbitView.Mode.IDLE
         }
-        if(::modeButton.isInitialized)
-            modeButton.text = if(VoiceWakeService.active) "자비스 모드 중지" else "자비스 모드 시작"
+        if(::modeButton.isInitialized){
+            modeButton.setImageResource(if(VoiceWakeService.active)R.drawable.jarvis_mode_stop else R.drawable.jarvis_mode_start)
+            modeButton.contentDescription=if(VoiceWakeService.active)"자비스 모드 중지" else "자비스 모드 시작"
+        }
         status.text = status.text.toString() + "\n무료 AI: " + QwenBrain.status
         if(VoiceWakeService.lastHeard.isNotEmpty())
             status.text = status.text.toString() + "\n들은 말: " + VoiceWakeService.lastHeard.take(40)
@@ -204,15 +222,21 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (exitDialog?.isShowing == true || isFinishing || isDestroyed) return
+        if (exitCommitted || exitDialog?.isShowing == true || isFinishing || isDestroyed) return
         exitDialog = HudUi.dialog(this,"자비스 종료",if(VoiceWakeService.active) "음성 대기를 계속 켜둘 수 있어요." else "앱을 닫을까요?") { box, dialog ->
-            if(VoiceWakeService.active) box.addView(HudUi.button(this,"백그라운드에서 계속",true){dialog.dismiss();finish()},HudUi.buttonParams(this))
-            box.addView(HudUi.button(this,if(VoiceWakeService.active) "음성 대기 끄고 종료" else "앱 종료",!VoiceWakeService.active){
+            val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            if(VoiceWakeService.active) row.addView(HudUi.button(this,"계속",true){
+                exitCommitted=true;dialog.dismiss();finishAffinity()
+            },LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(6)})
+            row.addView(HudUi.button(this,"종료",!VoiceWakeService.active){
+                exitCommitted=true
                 if(VoiceWakeService.active) startService(Intent(this,VoiceWakeService::class.java).setAction(VoiceWakeService.STOP))
-                dialog.dismiss();finish()
-            },HudUi.buttonParams(this))
-            box.addView(HudUi.button(this,"취소",false){dialog.dismiss()},HudUi.buttonParams(this))
+                dialog.dismiss();finishAffinity()
+            },LinearLayout.LayoutParams(0,dp(48),1f).apply{marginEnd=dp(6)})
+            row.addView(HudUi.button(this,"취소"){dialog.dismiss()},LinearLayout.LayoutParams(0,dp(48),1f))
+            box.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(16)})
         }
+        exitDialog?.window?.setLayout((resources.displayMetrics.widthPixels*.84f).toInt().coerceAtMost(dp(400)),-2)
         exitDialog?.setOnDismissListener { exitDialog = null }
     }
 
