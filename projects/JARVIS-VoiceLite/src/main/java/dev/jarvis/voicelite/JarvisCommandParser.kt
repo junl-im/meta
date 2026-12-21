@@ -30,6 +30,10 @@ internal object JarvisCommandParser {
         if (value.isBlank()) return null
         if (negations.any { it in value }) return JarvisIntentRouter.Action("negated")
 
+        if (("자비스 채팅" in value || "채팅 모드" in value) &&
+            Regex("열어|켜|시작|보여|띄워").containsMatchIn(value))
+            return JarvisIntentRouter.Action("chat_mode")
+
         // Stop / cancel listening.
         if (value in setOf("그만", "중지", "멈춰", "꺼줘", "대기 종료", "듣기 중지") ||
             "음성 대기" in value && ("꺼" in value || "중지" in value || "종료" in value)

@@ -36,6 +36,7 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <activity android:name=".JarvisChatActivity" android:exported="false" android:label="자비스 채팅" android:windowSoftInputMode="adjustResize" />
     <service android:name=".VoiceWakeService"
        android:exported="false" android:foregroundServiceType="microphone"/>
     <!-- System-bound assistant. Requires explicit user choice via Android RoleManager. -->

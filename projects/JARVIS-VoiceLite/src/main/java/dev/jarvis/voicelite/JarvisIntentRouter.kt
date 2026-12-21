@@ -41,6 +41,7 @@ internal object JarvisIntentRouter {
                 ).setPackage("com.google.android.youtube")
             }
             "gemini_handoff" -> GeminiHandoff.intent(context)
+            "chat_mode" -> Intent(context, JarvisChatActivity::class.java)
             "kakao" -> pm.getLaunchIntentForPackage("com.kakao.talk")
             "camera" -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
             "alarms" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)

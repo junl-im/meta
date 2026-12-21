@@ -79,22 +79,37 @@ class JarvisAccessibilityService : AccessibilityService() {
         val wanted = query.trim().removeSuffix(" 버튼").removeSuffix(" 항목").trim()
         if (wanted.isEmpty()) return false
         val matches = root.findAccessibilityNodeInfosByText(wanted)
-            .filter { it.isVisibleToUser && it.isEnabled &&
+            .filter { it.isVisibleToUser && it.isEnabled && !it.isPassword &&
                 (it.text?.toString()?.trim().equals(wanted, true) ||
                     it.contentDescription?.toString()?.trim().equals(wanted, true)) }
         if (matches.size != 1) return false
         val node = matches.single()
         val bounds = Rect(); node.getBoundsInScreen(bounds)
-        if (!bounds.isEmpty) moveCursorTo(bounds.centerX(), bounds.centerY())
-        var target: AccessibilityNodeInfo? = node
-        while (target != null && !target.isClickable) target = target.parent
-        if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
-        val rect = Rect(); node.getBoundsInScreen(rect)
-        if (rect.isEmpty) return false
-        val path = Path().apply { moveTo(rect.centerX().toFloat(), rect.centerY().toFloat()) }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 80)).build()
-        return dispatchGesture(gesture, null, null)
+        if (bounds.isEmpty) return false
+        val screen = screenIdentity() ?: return false
+        moveCursorTo(bounds.centerX(), bounds.centerY())
+        // The cursor must reach the target before a click is dispatched. Re-resolve
+        // the node after travel so a changed screen cannot receive a stale tap.
+        hudHandler.postDelayed({
+            if (screenIdentity() != screen) return@postDelayed
+            val current = rootInActiveWindow ?: return@postDelayed
+            val stillVisible = current.findAccessibilityNodeInfosByText(wanted).filter {
+                it.isVisibleToUser && it.isEnabled && !it.isPassword &&
+                    (it.text?.toString()?.trim().equals(wanted, true) ||
+                        it.contentDescription?.toString()?.trim().equals(wanted, true))
+            }
+            val selected = stillVisible.singleOrNull() ?: return@postDelayed
+            val rect = Rect().also { selected.getBoundsInScreen(it) }
+            if (rect.isEmpty || rect.centerX() != bounds.centerX() || rect.centerY() != bounds.centerY()) return@postDelayed
+            var target: AccessibilityNodeInfo? = selected
+            while (target != null && !target.isClickable) target = target.parent
+            if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return@postDelayed
+            val path = Path().apply { moveTo(rect.centerX().toFloat(), rect.centerY().toFloat()) }
+            val gesture = GestureDescription.Builder()
+                .addStroke(GestureDescription.StrokeDescription(path, 0, 80)).build()
+            dispatchGesture(gesture, null, null)
+        }, 480L)
+        return true
     }
 
 

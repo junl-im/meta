@@ -16,6 +16,13 @@ class JarvisCommandParserTest {
 
     @Test fun negatedCommandNeverExecutes() {
         assertEquals("negated", parse("유튜브 열지 마")?.type)
+        assertEquals("negated", parse("자비스 채팅 모드 열지 마")?.type)
+    }
+
+    @Test fun opensChatModeOnlyOnRequest() {
+        assertEquals("chat_mode", parse("자비스 채팅 모드 열어줘")?.type)
+        assertEquals("chat_mode", parse("채팅 모드 시작")?.type)
+        assertNull(parse("채팅 모드가 뭐야"))
     }
 
     @Test fun timerParsesKoreanAndDigits() {
