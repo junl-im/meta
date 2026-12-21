@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.view.Gravity
@@ -30,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var modeButton: ImageButton
     private var exitDialog: Dialog? = null
     private var exitCommitted = false
+    private var lastExitDismissedAt = 0L
     private var startupDialog: Dialog? = null
     private var accessPromptShown = false
     private var modelPromptShown = false
@@ -222,7 +224,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (exitCommitted || exitDialog?.isShowing == true || isFinishing || isDestroyed) return
+        if (exitCommitted || exitDialog?.isShowing == true || isFinishing || isDestroyed ||
+            SystemClock.uptimeMillis()-lastExitDismissedAt < 650L) return
         exitDialog = HudUi.dialog(this,"자비스 종료",if(VoiceWakeService.active) "음성 대기를 계속 켜둘 수 있어요." else "앱을 닫을까요?") { box, dialog ->
             val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             if(VoiceWakeService.active) row.addView(HudUi.button(this,"계속",true){
@@ -237,7 +240,7 @@ class MainActivity : Activity() {
             box.addView(row,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(16)})
         }
         exitDialog?.window?.setLayout((resources.displayMetrics.widthPixels*.84f).toInt().coerceAtMost(dp(400)),-2)
-        exitDialog?.setOnDismissListener { exitDialog = null }
+        exitDialog?.setOnDismissListener { exitDialog = null;lastExitDismissedAt=SystemClock.uptimeMillis() }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
