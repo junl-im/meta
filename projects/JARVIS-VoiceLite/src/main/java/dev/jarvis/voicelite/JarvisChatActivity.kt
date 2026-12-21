@@ -98,6 +98,19 @@ class JarvisChatActivity : Activity() {
         if (question.isEmpty() || !send.isEnabled) return
         input.text.clear()
         addMessage("나", question)
+        val tap = tapTarget(question)
+        if (tap != null) {
+            // Accessibility calls for our own window must run on the UI thread.
+            // A worker-thread query can wait on the same window it is querying.
+            val svc = JarvisAccessibilityService.instance
+            val result = when {
+                svc == null -> "화면제어가 꺼져 있습니다. 접근성에서 자비스 화면제어를 켜 주세요."
+                svc.tapByText(tap) -> "$tap 항목으로 커서를 이동한 뒤 터치를 요청했습니다."
+                else -> "$tap 항목을 현재 화면에서 찾지 못했습니다."
+            }
+            addMessage("자비스", result)
+            return
+        }
         send.isEnabled = false
         val id = ++requestId
         Thread {
@@ -110,19 +123,13 @@ class JarvisChatActivity : Activity() {
         }.start()
     }
 
-    private fun answer(question: String): String {
-        val tap = Regex("^(.{1,60}?)\\s*(?:을|를)?\\s*(?:눌러줘|눌러|터치해줘|클릭해줘)$")
+    private fun tapTarget(question: String): String? =
+        Regex("^(.{1,60}?)\\s*(?:을|를)?\\s*(?:눌러줘|눌러|터치해줘|클릭해줘)$")
             .matchEntire(question)?.groupValues?.get(1)?.trim()
             ?: Regex("^tap (.{1,60})$", RegexOption.IGNORE_CASE)
                 .matchEntire(question)?.groupValues?.get(1)?.trim()
-        if (tap != null) {
-            val svc = JarvisAccessibilityService.instance
-            return when {
-                svc == null -> "화면제어가 꺼져 있습니다. 접근성에서 자비스 화면제어를 켜 주세요."
-                svc.tapByText(tap) -> "$tap 항목으로 커서를 이동한 뒤 터치를 요청했습니다."
-                else -> "$tap 항목을 현재 화면에서 찾지 못했습니다."
-            }
-        }
+
+    private fun answer(question: String): String {
         val action = JarvisIntentRouter.fromSpeech(question)
         if (action != null) return execute(action)
         return when (JarvisBrain.provider(this)) {
