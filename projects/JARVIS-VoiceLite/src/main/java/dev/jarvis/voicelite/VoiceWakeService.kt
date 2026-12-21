@@ -335,7 +335,7 @@ class VoiceWakeService : Service() {
             wake.matchEntire(word.trim())?.groupValues?.get(1)?.trim()
                 ?: word.trim().takeIf { wasFollowing }
         })
-        if (appAlternatives.size > 1 && JarvisCommandParser.parse(command)?.type == "app") {
+        if (appAlternatives.size > 1) {
             speak("앱 이름이 여러 가지로 들렸습니다. 다시 천천히 말씀해 주세요.")
             return
         }
