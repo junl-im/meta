@@ -3,13 +3,13 @@ package dev.jarvis.voicelite
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -88,12 +88,14 @@ class JarvisChatActivity : Activity() {
         root.addView(row)
         setContentView(root)
         resizeWindow()
-        window.decorView.setOnApplyWindowInsetsListener { _, insets ->
-            val bottom = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.ime()).bottom
+        window.decorView.viewTreeObserver.addOnGlobalLayoutListener {
+            val visible = Rect().also { window.decorView.getWindowVisibleDisplayFrame(it) }
+            val screenBottom = windowManager.currentWindowMetrics.bounds.bottom
+            val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
+            val bottom = maxOf(navHeight, screenBottom - visible.bottom)
             if (window.attributes.y != bottom) window.attributes = window.attributes.apply { y = bottom }
-            insets
         }
-        window.decorView.requestApplyInsets()
         addMessage("자비스", "질문이나 명령을 입력하세요. 선택한 두뇌와 연결됩니다.")
     }
 
