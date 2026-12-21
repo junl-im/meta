@@ -105,10 +105,6 @@ class MainActivity : Activity() {
         status=label("음성 대기 꺼짐",12f,0xFFD2EDFB.toInt(),true)
         bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(7);bottomMargin=dp(10)})
         val gearRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.END}
-        val chat=HudUi.button(this,"채팅",false){startActivity(Intent(this,JarvisChatActivity::class.java))}.apply{
-            textSize=13f;contentDescription="자비스 채팅 모드 열기"
-        }
-        gearRow.addView(chat,LinearLayout.LayoutParams(dp(68),dp(42)).apply{rightMargin=dp(8)})
         val gear=HudUi.button(this,"⚙",false){startActivity(Intent(this,BrainSettingsActivity::class.java))}.apply{
             textSize=29f;setBackgroundColor(Color.TRANSPARENT);setPadding(0,0,0,0)
             contentDescription="자비스 설정";minHeight=0;minimumHeight=0

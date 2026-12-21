@@ -576,6 +576,15 @@ class VoiceWakeService : Service() {
     }
 
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){
+        if (action.type == "chat_mode") {
+            val screenControl = JarvisAccessibilityService.instance
+            if (screenControl == null) speak("채팅 모드를 쓰려면 설정에서 자비스 화면제어를 켜 주세요.")
+            else {
+                screenControl.showChatOverlay()
+                speak("채팅 모드를 열었습니다.")
+            }
+            return
+        }
         if (action.type == "app" && JarvisIntentRouter.intent(this, action) == null) {
             val candidate = JarvisIntentRouter.closestAppLabel(appSpeechHints, action.query)
             if (candidate != null) {

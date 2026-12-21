@@ -22,6 +22,8 @@ class JarvisCommandParserTest {
     @Test fun opensChatModeOnlyOnRequest() {
         assertEquals("chat_mode", parse("자비스 채팅 모드 열어줘")?.type)
         assertEquals("chat_mode", parse("채팅 모드 시작")?.type)
+        assertEquals("chat_mode", parse("채팅모드")?.type)
+        assertEquals("chat_mode", parse("자비스 채팅모드")?.type)
         assertNull(parse("채팅 모드가 뭐야"))
     }
 
