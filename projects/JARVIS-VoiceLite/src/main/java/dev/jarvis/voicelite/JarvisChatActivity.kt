@@ -3,7 +3,6 @@ package dev.jarvis.voicelite
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +26,12 @@ class JarvisChatActivity : Activity() {
     private lateinit var send: Button
     private lateinit var historyPanel: LinearLayout
     private var requestId = 0
+    private val positionTick = object : Runnable {
+        override fun run() {
+            updateWindowPosition()
+            main.postDelayed(this, 200L)
+        }
+    }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,16 +94,16 @@ class JarvisChatActivity : Activity() {
         root.addView(row)
         setContentView(root)
         resizeWindow()
-        window.decorView.viewTreeObserver.addOnGlobalLayoutListener {
-            val visible = Rect().also { window.decorView.getWindowVisibleDisplayFrame(it) }
-            val screenBottom = windowManager.currentWindowMetrics.bounds.bottom
-            val imeBottom = windowManager.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.ime()).bottom
-            val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
-            val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
-            val bottom = maxOf(navHeight, imeBottom, screenBottom - visible.bottom)
-            if (window.attributes.y != bottom) window.attributes = window.attributes.apply { y = bottom }
-        }
+        main.post(positionTick)
         addMessage("자비스", "질문이나 명령을 입력하세요. 선택한 두뇌와 연결됩니다.")
+    }
+
+    private fun updateWindowPosition() {
+        val imeBottom = windowManager.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.ime()).bottom
+        val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
+        val bottom = maxOf(navHeight, imeBottom)
+        if (window.attributes.y != bottom) window.attributes = window.attributes.apply { y = bottom }
     }
 
     private fun resizeWindow() {
