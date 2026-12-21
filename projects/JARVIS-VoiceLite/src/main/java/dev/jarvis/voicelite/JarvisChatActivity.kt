@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -21,35 +23,54 @@ class JarvisChatActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var input: EditText
     private lateinit var send: Button
+    private lateinit var historyPanel: LinearLayout
     private var requestId = 0
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF020811.toInt()
-        window.navigationBarColor = 0xFF020811.toInt()
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setBackgroundDrawableResource(android.R.color.transparent)
+        window.attributes = window.attributes.apply { gravity = Gravity.BOTTOM; dimAmount = 0f }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF061626.toInt())
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(dp(8), 0, dp(8), dp(6))
         }
-        val title = TextView(this).apply {
-            text = "J.A.R.V.I.S  /  채팅 모드"
-            textSize = 20f
-            setTextColor(0xFFBDEEFF.toInt())
-            setPadding(0, dp(8), 0, dp(12))
+        historyPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setBackgroundColor(0xF0061626.toInt())
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
-        root.addView(title)
-        scroll = ScrollView(this).apply { isFillViewport = true }
+        scroll = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(-1, dp(220)) }
         history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(history)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        historyPanel.addView(scroll)
+        root.addView(historyPanel)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+            setBackgroundColor(0xE9072236.toInt())
+        }
+        row.addView(Button(this).apply {
+            text = "▴"
+            contentDescription = "채팅 기록 펼치기 또는 접기"
+            setOnClickListener {
+                historyPanel.visibility = if (historyPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                resizeWindow()
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(48)))
         input = EditText(this).apply {
             hint = "자비스에게 입력하세요"
             contentDescription = "자비스 채팅 입력"
-            setSingleLine(false)
-            maxLines = 4
+            setSingleLine(true)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { submit(); true } else false
+            }
             textSize = 16f
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF88AFC3.toInt())
@@ -65,7 +86,12 @@ class JarvisChatActivity : Activity() {
         row.addView(send, LinearLayout.LayoutParams(dp(72), dp(52)))
         root.addView(row)
         setContentView(root)
+        resizeWindow()
         addMessage("자비스", "질문이나 명령을 입력하세요. 선택한 두뇌와 연결됩니다.")
+    }
+
+    private fun resizeWindow() {
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     private fun addMessage(speaker: String, message: String) {
