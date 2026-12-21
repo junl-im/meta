@@ -16,6 +16,7 @@ class JarvisAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() { instance = this }
     override fun onDestroy() {
         if (instance === this) instance = null
+        hideChatOverlay()
         hudHandler.removeCallbacksAndMessages(null)
         cursorAnimator?.cancel()
         val wm = getSystemService(android.view.WindowManager::class.java)
@@ -172,6 +173,147 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
     private var hudView: OrbitView? = null
     private val hudHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var chatView: android.widget.LinearLayout? = null
+    private var chatParams: android.view.WindowManager.LayoutParams? = null
+    private var chatRequestId = 0
+    private val chatPositionTick = object : Runnable {
+        override fun run() {
+            val wm = getSystemService(android.view.WindowManager::class.java)
+            val params = chatParams
+            val view = chatView
+            if (wm == null || params == null || view == null) return
+            val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
+            val imeHeight = wm.currentWindowMetrics.windowInsets
+                .getInsets(android.view.WindowInsets.Type.ime()).bottom
+            val bottom = maxOf(navHeight, imeHeight)
+            if (params.y != bottom) {
+                params.y = bottom
+                runCatching { wm.updateViewLayout(view, params) }
+            }
+            hudHandler.postDelayed(this, 200L)
+        }
+    }
+
+    fun hideChatOverlay() {
+        hudHandler.removeCallbacks(chatPositionTick)
+        chatRequestId++
+        val wm = getSystemService(android.view.WindowManager::class.java)
+        chatView?.let { runCatching { wm?.removeView(it) } }
+        chatView = null
+        chatParams = null
+    }
+
+    /** Small touchable input window; every pixel outside its bounds remains available to the app below. */
+    fun showChatOverlay() {
+        hudHandler.post {
+            if (chatView != null) return@post
+            val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
+            fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+            val root = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(dp(8), 0, dp(8), dp(6))
+            }
+            val history = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                visibility = android.view.View.GONE
+                setBackgroundColor(0xF0061626.toInt())
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+            val scroll = android.widget.ScrollView(this)
+            val messages = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            scroll.addView(messages)
+            history.addView(scroll, android.widget.LinearLayout.LayoutParams(-1, dp(220)))
+            root.addView(history)
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(5), dp(2), dp(5), dp(2))
+                setBackgroundColor(0xEB072236.toInt())
+            }
+            row.addView(android.widget.Button(this).apply {
+                text = "▴"
+                contentDescription = "채팅 기록 펼치기 또는 접기"
+                setOnClickListener {
+                    history.visibility = if (history.visibility == android.view.View.VISIBLE)
+                        android.view.View.GONE else android.view.View.VISIBLE
+                    chatParams?.let { p -> runCatching { wm.updateViewLayout(root, p) } }
+                }
+            }, android.widget.LinearLayout.LayoutParams(dp(44), dp(48)))
+            val input = android.widget.EditText(this).apply {
+                hint = "자비스에게 입력하세요"
+                contentDescription = "자비스 채팅 입력"
+                setSingleLine(true)
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+                textSize = 16f
+                setTextColor(android.graphics.Color.WHITE)
+                setHintTextColor(0xFF88AFC3.toInt())
+            }
+            row.addView(input, android.widget.LinearLayout.LayoutParams(0, dp(50), 1f))
+            val send = android.widget.Button(this).apply { text = "전송"; isAllCaps = false }
+            row.addView(send, android.widget.LinearLayout.LayoutParams(dp(70), dp(50)))
+            row.addView(android.widget.Button(this).apply {
+                text = "×"; contentDescription = "채팅 닫기"
+                setOnClickListener { hideChatOverlay() }
+            }, android.widget.LinearLayout.LayoutParams(dp(42), dp(48)))
+            root.addView(row)
+            val params = android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                android.graphics.PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = android.view.Gravity.BOTTOM
+                softInputMode = android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
+            if (runCatching { wm.addView(root, params) }.isFailure) return@post
+            chatView = root
+            chatParams = params
+            hudHandler.post(chatPositionTick)
+            fun addMessage(speaker: String, message: String) {
+                messages.addView(android.widget.TextView(this).apply {
+                    text = "$speaker: $message"
+                    textSize = 15f
+                    setTextColor(0xFFC8EEFF.toInt())
+                    setPadding(dp(4), dp(5), dp(4), dp(5))
+                })
+                scroll.post { scroll.fullScroll(android.view.View.FOCUS_DOWN) }
+            }
+            fun submit() {
+                val question = input.text.toString().trim().take(500)
+                if (question.isEmpty() || !send.isEnabled) return
+                input.text.clear()
+                addMessage("나", question)
+                val tap = JarvisChatEngine.tapTarget(question)
+                if (tap != null) {
+                    addMessage("자비스", if (tapByText(tap)) "$tap 항목으로 커서를 이동한 뒤 터치를 요청했습니다."
+                        else "$tap 항목을 현재 화면에서 찾지 못했습니다.")
+                    return
+                }
+                send.isEnabled = false
+                val id = ++chatRequestId
+                Thread {
+                    val answer = runCatching {
+                        JarvisChatEngine.answer(this, question) { target ->
+                            target.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            hudHandler.post { startActivity(target) }
+                        }
+                    }.getOrElse { "요청을 처리하지 못했습니다." }
+                    hudHandler.post {
+                        if (chatView !== root || id != chatRequestId) return@post
+                        addMessage("자비스", answer)
+                        send.isEnabled = true
+                    }
+                }.start()
+            }
+            send.setOnClickListener { submit() }
+            input.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { submit(); true } else false
+            }
+            addMessage("자비스", "질문이나 명령을 입력하세요.")
+        }
+    }
     fun showHudOverlay() {
         hudHandler.post {
             val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
