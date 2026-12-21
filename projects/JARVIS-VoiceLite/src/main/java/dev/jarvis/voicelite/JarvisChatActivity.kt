@@ -83,6 +83,11 @@ class JarvisChatActivity : Activity() {
             text = message
             textSize = 16f
             setTextColor(if (speaker == "나") 0xFFE2F9FF.toInt() else 0xFF9DDCFF.toInt())
+            contentDescription = message
+            setOnClickListener {
+                input.setText(message)
+                input.setSelection(input.text.length)
+            }
         })
         history.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
