@@ -69,14 +69,22 @@ class JarvisChatActivity : Activity() {
     }
 
     private fun addMessage(speaker: String, message: String) {
-        val view = TextView(this).apply {
-            text = "$speaker\n$message"
-            textSize = 16f
-            setTextColor(if (speaker == "나") 0xFFE2F9FF.toInt() else 0xFF9DDCFF.toInt())
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setBackgroundColor(if (speaker == "나") 0xFF123654.toInt() else 0xFF0C253D.toInt())
         }
-        history.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        card.addView(TextView(this).apply {
+            text = speaker
+            textSize = 14f
+            setTextColor(0xFF58D9FF.toInt())
+        })
+        card.addView(TextView(this).apply {
+            text = message
+            textSize = 16f
+            setTextColor(if (speaker == "나") 0xFFE2F9FF.toInt() else 0xFF9DDCFF.toInt())
+        })
+        history.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
@@ -100,6 +108,8 @@ class JarvisChatActivity : Activity() {
     private fun answer(question: String): String {
         val tap = Regex("^(.{1,60}?)\\s*(?:을|를)?\\s*(?:눌러줘|눌러|터치해줘|클릭해줘)$")
             .matchEntire(question)?.groupValues?.get(1)?.trim()
+            ?: Regex("^tap (.{1,60})$", RegexOption.IGNORE_CASE)
+                .matchEntire(question)?.groupValues?.get(1)?.trim()
         if (tap != null) {
             val svc = JarvisAccessibilityService.instance
             return when {
