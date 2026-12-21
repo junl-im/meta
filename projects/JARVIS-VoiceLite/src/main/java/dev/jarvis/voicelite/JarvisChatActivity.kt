@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -91,9 +92,10 @@ class JarvisChatActivity : Activity() {
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener {
             val visible = Rect().also { window.decorView.getWindowVisibleDisplayFrame(it) }
             val screenBottom = windowManager.currentWindowMetrics.bounds.bottom
+            val imeBottom = windowManager.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.ime()).bottom
             val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
             val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
-            val bottom = maxOf(navHeight, screenBottom - visible.bottom)
+            val bottom = maxOf(navHeight, imeBottom, screenBottom - visible.bottom)
             if (window.attributes.y != bottom) window.attributes = window.attributes.apply { y = bottom }
         }
         addMessage("자비스", "질문이나 명령을 입력하세요. 선택한 두뇌와 연결됩니다.")
