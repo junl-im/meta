@@ -3,6 +3,8 @@ package dev.jarvis.voicelite
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.SystemClock
@@ -12,6 +14,16 @@ import kotlin.math.sin
 
 /** Thin live arcs around the reactor artwork; the labelled bitmap stays stable. */
 internal class ElectricModeButton(context: Context) : ImageButton(context) {
+    init {
+        // Match the button artwork's green-cyan emission to OrbitView's blue-cyan reactor.
+        // Preserve bright white highlights and the image's transparent pixels.
+        colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+            1f, 0.30f, 0f, 0f, 0f,
+            0.13f, 0.87f, 0f, 0f, 0f,
+            0f, 0f, 1f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )))
+    }
     var reactorActive = false
         set(value) { field = value; invalidate() }
 
@@ -36,7 +48,7 @@ internal class ElectricModeButton(context: Context) : ImageButton(context) {
         for (ring in 0..2) {
             val r = radius + ring * 3.5f * density
             bounds.set(cx-r, cy-r, cx+r, cy+r)
-            arcPaint.color = if (ring == 1) 0xFFE4FBFF.toInt() else 0xFF39DFFF.toInt()
+            arcPaint.color = if (ring == 1) 0xFFE2F9FF.toInt() else 0xFF58D9FF.toInt()
             arcPaint.alpha = (125 + pulse * 65 - ring * 24).toInt().coerceIn(0, 255)
             arcPaint.strokeWidth = (if (ring == 1) 1.0f else 1.4f) * density
             canvas.drawArc(bounds, (if (ring % 2 == 0) angle else -angle) + ring * 82f,
@@ -49,7 +61,7 @@ internal class ElectricModeButton(context: Context) : ImageButton(context) {
             val travel = ((seconds * (if (reactorActive) 0.62f else 0.38f) + lane * 0.48f) % 1f)
             val x = width * (0.27f + travel * 0.60f)
             val y = height * (if (lane == 0) 0.20f else 0.80f)
-            arcPaint.color = 0xFFBDF8FF.toInt()
+            arcPaint.color = 0xFF98E4FF.toInt()
             arcPaint.alpha = ((1f - kotlin.math.abs(travel - 0.5f) * 1.5f) * 145f).toInt().coerceIn(0, 160)
             canvas.drawLine(x, y, x + 7f * density, y, arcPaint)
         }
