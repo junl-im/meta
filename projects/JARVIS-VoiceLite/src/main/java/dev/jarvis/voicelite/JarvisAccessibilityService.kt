@@ -184,8 +184,14 @@ class JarvisAccessibilityService : AccessibilityService() {
             if (wm == null || params == null || view == null) return
             val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
             val navHeight = if (navId != 0) resources.getDimensionPixelSize(navId) else 0
-            val imeHeight = wm.currentWindowMetrics.windowInsets
-                .getInsets(android.view.WindowInsets.Type.ime()).bottom
+            val screenBottom = wm.maximumWindowMetrics.bounds.bottom
+            val imeTop = windows.firstOrNull {
+                it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+            }?.let { keyboard ->
+                android.graphics.Rect().also { keyboard.getBoundsInScreen(it) }.top
+            }
+            val imeHeight = if (imeTop != null && imeTop in 1 until screenBottom)
+                screenBottom - imeTop else 0
             val bottom = maxOf(navHeight, imeHeight)
             if (params.y != bottom) {
                 params.y = bottom
