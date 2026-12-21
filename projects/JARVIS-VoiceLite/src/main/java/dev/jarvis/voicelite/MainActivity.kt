@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var orb: OrbitView
     private lateinit var modeButton: ImageButton
+    private var modeImageActive: Boolean? = null
     private var exitDialog: Dialog? = null
     private var exitCommitted = false
     private var lastExitDismissedAt = 0L
@@ -100,6 +101,7 @@ class MainActivity : Activity() {
             contentDescription="자비스 모드 시작"
             setOnClickListener{toggleMode()}
         }
+        modeImageActive=false
         bottom.addView(modeButton,LinearLayout.LayoutParams(dp(256),dp(78)).apply{gravity=Gravity.CENTER_HORIZONTAL})
         status=label("음성 대기 꺼짐",12f,0xFFD2EDFB.toInt(),true)
         bottom.addView(status,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(7);bottomMargin=dp(10)})
@@ -196,7 +198,8 @@ class MainActivity : Activity() {
             VoiceWakeService.active -> OrbitView.Mode.LISTENING
             else -> OrbitView.Mode.IDLE
         }
-        if(::modeButton.isInitialized){
+        if(::modeButton.isInitialized && modeImageActive != VoiceWakeService.active){
+            modeImageActive=VoiceWakeService.active
             modeButton.setImageResource(if(VoiceWakeService.active)R.drawable.jarvis_mode_stop else R.drawable.jarvis_mode_start)
             modeButton.contentDescription=if(VoiceWakeService.active)"자비스 모드 중지" else "자비스 모드 시작"
         }
