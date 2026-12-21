@@ -209,6 +209,31 @@ class OrbitView(context: Context, private val transparentHud: Boolean = false) :
                 orbit * (if (i % 2 == 0) 1.2f else -1.2f), 240f,
                 r * 0.006f, ice, (100 + 80 * energy).toInt().coerceAtMost(255))
         }
+        // A restrained telemetry sweep makes the active state legible without
+        // covering the app beneath the transparent assistant HUD.
+        if (actualMode != Mode.IDLE) {
+            val sweepColor = when (actualMode) {
+                Mode.LISTENING -> cyan
+                Mode.PROCESSING -> azure
+                Mode.SPEAKING -> ice
+                Mode.IDLE -> cyan
+            }
+            val sweepLength = when (actualMode) {
+                Mode.LISTENING -> 22f + amplitude * 34f
+                Mode.PROCESSING -> 42f
+                Mode.SPEAKING -> 58f
+                Mode.IDLE -> 0f
+            }
+            for (trail in 0..3) {
+                arc(canvas, cx, cy, r * 0.80f, orbit * 1.8f - trail * 9f,
+                    sweepLength, r * (0.006f - trail * 0.001f), sweepColor,
+                    (180 - trail * 37).coerceAtLeast(35))
+            }
+            for (segment in 0..2) {
+                arc(canvas, cx, cy, r * 0.57f, -orbit * 0.9f + segment * 120f,
+                    5f + amplitude * 6f, r * 0.012f, sweepColor, 110 + segment * 30)
+            }
+        }
         if (actualMode == Mode.SPEAKING) {
             paint.style = Paint.Style.FILL; paint.shader = coreGlow
             paint.alpha = (150 + 80 * pulse).toInt().coerceAtMost(255)

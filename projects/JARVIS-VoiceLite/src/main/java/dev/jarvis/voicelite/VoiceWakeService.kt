@@ -77,21 +77,8 @@ class VoiceWakeService : Service() {
     private var pendingAppConfirmation: String? = null
     private val memory by lazy { JarvisMemoryStore(this) }
     private val appSpeechHints by lazy { JarvisIntentRouter.launcherLabels(this) }
-    private var savedVolume: Int? = null
-    private fun boostVolume() {
-        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
-        if (savedVolume == null) savedVolume =
-            audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
-        val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
-            maxOf(savedVolume ?: 0, (max * 0.55f).toInt()).coerceAtLeast(1), 0)
-    }
-    private fun restoreVolume() {
-        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
-        savedVolume?.let {
-            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, it, 0)
-        }
-        savedVolume = null
+    private val voiceVolume by lazy {
+        VoiceVolumeController(getSystemService(android.media.AudioManager::class.java))
     }
     private val hudTick = object : Runnable {
         override fun run() {
@@ -130,7 +117,7 @@ class VoiceWakeService : Service() {
         main.post {
             if (id != currentUtterance || stopped) return@post
             speaking = false
-            restoreVolume()
+            if (expectingCommand && active) voiceVolume.waiting() else voiceVolume.restore()
             currentUtterance = ""
             if (findRun != null) main.postDelayed({ findStep() }, 200L)
             else if(!thinking) resumeListening()
@@ -143,6 +130,7 @@ class VoiceWakeService : Service() {
             val waitMs = VoiceTiming.seconds(this) * 1000L
             expectingUntilMs=SystemClock.elapsedRealtime()+waitMs
             HudPresentation.tail(waitMs)
+            voiceVolume.waiting()
         }
         main.removeCallbacks(next)
         main.postDelayed(next,260L)
@@ -233,7 +221,9 @@ class VoiceWakeService : Service() {
     private fun listen(){
         if(stopped||!active)return
         if(speaking||thinking)return
-        if(expectingCommand&&SystemClock.elapsedRealtime()>=expectingUntilMs){expectingCommand=false;state="자비스 호출 대기 중"}
+        if(expectingCommand&&SystemClock.elapsedRealtime()>=expectingUntilMs){
+            expectingCommand=false;state="자비스 호출 대기 중";voiceVolume.restore()
+        }
         if(!canListen()){stopSelf();return}
         release()
         val mine=generation
@@ -309,6 +299,7 @@ class VoiceWakeService : Service() {
         if(expectingCommand && SystemClock.elapsedRealtime() >= expectingUntilMs) {
             expectingCommand=false
             pendingAppConfirmation=null
+            voiceVolume.restore()
         }
         val wasFollowing = expectingCommand
         words.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { lastHeard=it }
@@ -636,7 +627,7 @@ class VoiceWakeService : Service() {
         val id = "jarvis-" + utteranceSerial
         currentUtterance = id
         speaking=true
-        boostVolume()
+        voiceVolume.speaking()
         if (!JarvisAssistantService.isSelected(this) && HudPresentation.shouldShow(this)) {
             JarvisAccessibilityService.instance?.showHudOverlay()
         }
@@ -678,6 +669,7 @@ class VoiceWakeService : Service() {
         JarvisAccessibilityService.instance?.hideHudOverlay()
         release()
         tts?.stop();tts?.shutdown();tts=null
+        voiceVolume.restore()
         try{unregisterReceiver(off)}catch(_:Exception){}
         super.onDestroy()
     }
