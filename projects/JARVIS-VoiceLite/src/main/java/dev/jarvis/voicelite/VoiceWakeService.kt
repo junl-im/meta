@@ -436,7 +436,7 @@ class VoiceWakeService : Service() {
                 when {
                     count > 1 -> "같은 이름의 항목이 여러 개라 누르지 않았습니다."
                     count == 1 -> {
-                        val before = svc.screenText().joinToString("|")
+                        val before = svc.screenSignature()
                         if (svc.tapByText(run.target) { delivered ->
                                 if (findRun !== run || stopped || !active) return@tapByText
                                 if (delivered) main.postDelayed({ verifyFindTap(run) }, 650L)
@@ -453,7 +453,7 @@ class VoiceWakeService : Service() {
                     }
                     run.scrolls >= 5 -> "다섯 번 스크롤했지만 ${run.target} 항목을 찾지 못했습니다."
                     else -> {
-                        val snapshot = svc.screenText().joinToString("|")
+                        val snapshot = svc.screenSignature()
                         if (run.previousText == snapshot && run.stalls++ == 0) {
                             main.postDelayed({ findStep() }, 600L)
                             return
@@ -480,7 +480,7 @@ class VoiceWakeService : Service() {
         if (findRun !== run || stopped || !active) return
         val svc = JarvisAccessibilityService.instance
         val screen = svc?.screenIdentity()
-        val changed = svc?.screenText()?.joinToString("|") != run.beforeTapText
+        val changed = svc?.screenSignature() != run.beforeTapText
         findRun = null
         thinking = false
         speak(when {

@@ -11,6 +11,12 @@ import java.util.ArrayDeque
 /** Screen reading + approved tapping inside the existing Jarvis app. */
 class JarvisAccessibilityService : AccessibilityService() {
     data class ScreenIdentity(val windowId: Int, val packageName: String)
+    data class ScreenElement(
+        val label: String,
+        val bounds: Rect,
+        val clickable: Boolean,
+        val scrollable: Boolean
+    )
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onServiceConnected() { instance = this }
@@ -49,13 +55,41 @@ class JarvisAccessibilityService : AccessibilityService() {
         rootInActiveWindow?.let { ScreenIdentity(it.windowId, it.packageName?.toString().orEmpty()) }
     }.getOrNull()
 
+    /** Visible accessibility metadata for matching and detecting changed screens. */
+    fun screenElements(): List<ScreenElement> = runCatching {
+        val root = rootInActiveWindow ?: return@runCatching emptyList()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        val elements = ArrayList<ScreenElement>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 400) {
+            val node = queue.removeFirst()
+            if (!node.isVisibleToUser || node.isPassword) continue
+            val bounds = Rect().also { node.getBoundsInScreen(it) }
+            if (!bounds.isEmpty) {
+                val label = node.text?.toString()?.trim()?.take(120)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: node.contentDescription?.toString()?.trim()?.take(120).orEmpty()
+                if (label.isNotEmpty() || node.isScrollable) {
+                    elements.add(ScreenElement(label, bounds, node.isClickable, node.isScrollable))
+                }
+            }
+            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+        }
+        elements
+    }.getOrDefault(emptyList())
+
+    fun screenSignature(): String = screenElements().joinToString("|") {
+        "${it.label}@${it.bounds.flattenToString()}:${it.clickable}:${it.scrollable}"
+    }
+
     fun exactTargetCount(query: String): Int = runCatching {
         val root = rootInActiveWindow ?: return@runCatching 0
-        root.findAccessibilityNodeInfosByText(query).count { node ->
+        root.findAccessibilityNodeInfosByText(query).filter { node ->
             node.isVisibleToUser && node.isEnabled && !node.isPassword &&
                 (node.text?.toString()?.trim().equals(query, true) ||
                     node.contentDescription?.toString()?.trim().equals(query, true))
-        }
+        }.distinctBy { node -> Rect().also { node.getBoundsInScreen(it) }.flattenToString() }.size
     }.getOrDefault(0)
 
     fun scrollForward(): Boolean = runCatching {
@@ -86,6 +120,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             .filter { it.isVisibleToUser && it.isEnabled && !it.isPassword &&
                 (it.text?.toString()?.trim().equals(wanted, true) ||
                     it.contentDescription?.toString()?.trim().equals(wanted, true)) }
+            .distinctBy { node -> Rect().also { node.getBoundsInScreen(it) }.flattenToString() }
         if (matches.size != 1) return false
         val node = matches.single()
         val bounds = Rect(); node.getBoundsInScreen(bounds)
@@ -101,7 +136,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 it.isVisibleToUser && it.isEnabled && !it.isPassword &&
                     (it.text?.toString()?.trim().equals(wanted, true) ||
                         it.contentDescription?.toString()?.trim().equals(wanted, true))
-            }
+            }.distinctBy { node -> Rect().also { node.getBoundsInScreen(it) }.flattenToString() }
             val selected = stillVisible.singleOrNull() ?: run { onResult?.invoke(false); return@postDelayed }
             val rect = Rect().also { selected.getBoundsInScreen(it) }
             if (rect.isEmpty || rect.centerX() != bounds.centerX() || rect.centerY() != bounds.centerY()) {
