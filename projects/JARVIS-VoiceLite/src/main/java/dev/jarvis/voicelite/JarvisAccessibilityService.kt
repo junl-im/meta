@@ -73,9 +73,12 @@ class JarvisAccessibilityService : AccessibilityService() {
         false
     }.getOrDefault(false)
 
-    fun tapByText(query: String): Boolean = runCatching { tapByTextSafely(query) }.getOrDefault(false)
+    fun tapByText(query: String): Boolean = runCatching { tapByTextSafely(query, null) }.getOrDefault(false)
 
-    private fun tapByTextSafely(query: String): Boolean {
+    fun tapByText(query: String, onResult: (Boolean) -> Unit): Boolean =
+        runCatching { tapByTextSafely(query, onResult) }.getOrDefault(false)
+
+    private fun tapByTextSafely(query: String, onResult: ((Boolean) -> Unit)?): Boolean {
         val root = rootInActiveWindow ?: return false
         val wanted = query.trim().removeSuffix(" 버튼").removeSuffix(" 항목").trim()
         if (wanted.isEmpty()) return false
@@ -92,23 +95,31 @@ class JarvisAccessibilityService : AccessibilityService() {
         // The cursor must reach the target before a click is dispatched. Re-resolve
         // the node after travel so a changed screen cannot receive a stale tap.
         hudHandler.postDelayed({
-            if (screenIdentity() != screen) return@postDelayed
-            val current = rootInActiveWindow ?: return@postDelayed
+            if (screenIdentity() != screen) { onResult?.invoke(false); return@postDelayed }
+            val current = rootInActiveWindow ?: run { onResult?.invoke(false); return@postDelayed }
             val stillVisible = current.findAccessibilityNodeInfosByText(wanted).filter {
                 it.isVisibleToUser && it.isEnabled && !it.isPassword &&
                     (it.text?.toString()?.trim().equals(wanted, true) ||
                         it.contentDescription?.toString()?.trim().equals(wanted, true))
             }
-            val selected = stillVisible.singleOrNull() ?: return@postDelayed
+            val selected = stillVisible.singleOrNull() ?: run { onResult?.invoke(false); return@postDelayed }
             val rect = Rect().also { selected.getBoundsInScreen(it) }
-            if (rect.isEmpty || rect.centerX() != bounds.centerX() || rect.centerY() != bounds.centerY()) return@postDelayed
+            if (rect.isEmpty || rect.centerX() != bounds.centerX() || rect.centerY() != bounds.centerY()) {
+                onResult?.invoke(false); return@postDelayed
+            }
             var target: AccessibilityNodeInfo? = selected
             while (target != null && !target.isClickable) target = target.parent
-            if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return@postDelayed
+            if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                onResult?.invoke(true); return@postDelayed
+            }
             val path = Path().apply { moveTo(rect.centerX().toFloat(), rect.centerY().toFloat()) }
             val gesture = GestureDescription.Builder()
                 .addStroke(GestureDescription.StrokeDescription(path, 0, 80)).build()
-            dispatchGesture(gesture, null, null)
+            val callback = if (onResult == null) null else object : GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription?) { onResult(true) }
+                override fun onCancelled(gestureDescription: GestureDescription?) { onResult(false) }
+            }
+            if (!dispatchGesture(gesture, callback, hudHandler)) onResult?.invoke(false)
         }, 480L)
         return true
     }

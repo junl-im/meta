@@ -437,9 +437,16 @@ class VoiceWakeService : Service() {
                     count > 1 -> "같은 이름의 항목이 여러 개라 누르지 않았습니다."
                     count == 1 -> {
                         val before = svc.screenText().joinToString("|")
-                        if (svc.tapByText(run.target)) {
+                        if (svc.tapByText(run.target) { delivered ->
+                                if (findRun !== run || stopped || !active) return@tapByText
+                                if (delivered) main.postDelayed({ verifyFindTap(run) }, 650L)
+                                else {
+                                    findRun = null
+                                    thinking = false
+                                    speak("대상이 바뀌거나 터치가 취소되어 누르지 않았습니다.")
+                                }
+                            }) {
                             run.beforeTapText = before
-                            main.postDelayed({ verifyFindTap(run) }, 700L)
                             return
                         }
                         "대상이 바뀌어 누르지 않았습니다."
