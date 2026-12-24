@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "scope": "Firebird 2.5 및 제공된 MPOS_SVR 사본 전용. 자동 실행 지시가 아닌 진단·대조 지침이며 고객 거래 행은 포함하지 않는다.",
+  "playbooks": [
+    {
+      "code": "PB01",
+      "title": "검사 종료 0이지만 오류 수 양수",
+      "triggers": [
+        "DATABASE_PAGE_ERROR",
+        "RECORD_ERROR",
+        "INDEX_ERROR"
+      ],
+      "status": "사례 확인",
+      "checks": "gfix 요약의 페이지·레코드·인덱스 오류 수와 종료 코드를 함께 보존",
+      "action": "정상 판정을 중단하고 별도 복원 후보의 물리 검사와 영업 자료 대조",
+      "limit": "종료 코드만으로 손상 부재를 판정할 수 없음",
+      "source": "CASE-07,CASE-09,CASE-12,CASE-13,CASE-14"
+    },
+    {
+      "code": "PB02",
+      "title": "TIP 거래 상태 페이지 손상",
+      "triggers": [
+        "TIP_PAGE_LOST"
+      ],
+      "status": "사례 확인",
+      "checks": "페이지 번호·유형·체크섬·원본 SHA-256 기록",
+      "action": "정상 백업을 우선 조사하고 정확히 일치하는 CASE-06에 한해 격리 추출 후보 검토",
+      "limit": "잃은 커밋·취소 상태를 원본만으로 재구성할 수 없음",
+      "source": "CASE-06"
+    },
+    {
+      "code": "PB03",
+      "title": "검사 중 서버 비정상 종료",
+      "triggers": [
+        "SERVER_CONNECTION_LOST"
+      ],
+      "status": "사례 확인",
+      "checks": "Firebird 로그 시각·서버 PID·해당 FDB 해시 대조",
+      "action": "공유 운영 서비스의 반복 접속을 중단하고 격리 엔진에서 사본 조사",
+      "limit": "서비스가 재시작해도 DB 무결성이 확인된 것은 아님",
+      "source": "CASE-10"
+    },
+    {
+      "code": "PB04",
+      "title": "TX 번호 한도 임박·초과",
+      "triggers": [
+        "TX_LIMIT"
+      ],
+      "status": "사례 확인",
+      "checks": "gstat 다음 거래 번호·ODS·정상 백업 시점 기록",
+      "action": "오프라인 사본에서 read_only→gbak→별도 복원→read_write 검증",
+      "limit": "CASE-01 경로 검증은 실제 한도 초과 사본의 성공을 보장하지 않음",
+      "source": "CASE-01,CASE-15,CASE-16"
+    },
+    {
+      "code": "PB05",
+      "title": "DB 페이지 오류와 레코드 오류",
+      "triggers": [
+        "CORRUPT_PAGE",
+        "DATABASE_PAGE_ERROR",
+        "RECORD_ERROR"
+      ],
+      "status": "사례 확인",
+      "checks": "오류 유형별 수·첫 오류 위치·백업 전후 테이블 행 수",
+      "action": "일반 백업과 별도 복원을 먼저 시험하고 후보의 OS_TRANS·OS_TRANS_LIST 자료 대조",
+      "limit": "복원 성공만으로 손상 레코드가 보존됐다는 뜻은 아님",
+      "source": "CASE-07,CASE-12,CASE-13"
+    },
+    {
+      "code": "PB06",
+      "title": "인덱스와 레코드 복합 오류",
+      "triggers": [
+        "INDEX_ERROR",
+        "RESTORE_INDEX"
+      ],
+      "status": "사례 확인",
+      "checks": "인덱스 오류와 레코드 오류를 별도 기록, OS_TRANS·OS_TRANS_LIST 관련 여부 확인",
+      "action": "복원 후보에서 인덱스 재생성 결과와 거래 행 대조를 각각 수행",
+      "limit": "인덱스만 재생성해도 레코드 손상은 남을 수 있음",
+      "source": "CASE-14"
+    },
+    {
+      "code": "PB07",
+      "title": "접속 불가와 파일 손상 구분",
+      "triggers": [
+        "ATTACH",
+        "LOCK_CONFLICT"
+      ],
+      "status": "사례 확인",
+      "checks": "서비스·별칭·경로·권한·POS 접속 상태",
+      "action": "접속 원인을 먼저 고친 뒤 읽기 전용 물리 검사",
+      "limit": "unavailable database만으로 FDB 손상을 확정할 수 없음",
+      "source": "CASE-11"
+    },
+    {
+      "code": "PB08",
+      "title": "읽기 또는 체크섬 실패",
+      "triggers": [
+        "BAD_CHECKSUM",
+        "BACKUP_READ",
+        "DISK"
+      ],
+      "status": "문서 기반",
+      "checks": "저장 장치 상태·여유 공간·원본 해시·최초 I/O 오류",
+      "action": "원본 복제를 보존하고 장치 문제를 분리한 뒤 별도 후보 복원",
+      "limit": "반복 읽기나 mend가 물리 매체 결함을 해결하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gfix/firebird-gfix.html"
+    },
+    {
+      "code": "PB09",
+      "title": "BLOB 손상 또는 누락",
+      "triggers": [
+        "BLOB_MISSING"
+      ],
+      "status": "문서 기반",
+      "checks": "첫 BLOB 오류와 해당 테이블·거래 자료 연관성",
+      "action": "정상 백업 후보와 원본의 데이터 범위를 대조",
+      "limit": "BLOB 내용은 행 수 비교만으로 검증되지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    },
+    {
+      "code": "PB10",
+      "title": "미결 거래가 있는 백업",
+      "triggers": [
+        "LIMBO"
+      ],
+      "status": "문서 기반",
+      "checks": "미결 거래 목록·외부 결제 승인·매출 기록",
+      "action": "결제 상태 확인 후에만 처리 방향 결정",
+      "limit": "-limbo 사용으로 거래가 백업에서 제외될 수 있음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    },
+    {
+      "code": "PB11",
+      "title": "복원 중 문자열 인코딩 실패",
+      "triggers": [
+        "MALFORMED_TEXT"
+      ],
+      "status": "문서 기반",
+      "checks": "gbak의 FIX_FSS 힌트·원본 데이터 문자셋·메타데이터 구분",
+      "action": "Firebird 2.5의 FIX_FSS_DATA 또는 FIX_FSS_METADATA를 별도 후보에서만 검토",
+      "limit": "틀린 문자셋 지정은 데이터와 메타데이터를 논리적으로 손상시킬 수 있음",
+      "source": "https://firebirdsql.org/file/documentation/release_notes/html/en/2_5/rnfb25-util-gbak.html"
+    },
+    {
+      "code": "PB12",
+      "title": "ODS 또는 백업 버전 불일치",
+      "triggers": [
+        "DB_FORMAT",
+        "BACKUP_FORMAT"
+      ],
+      "status": "문서 기반",
+      "checks": "FDB ODS·엔진 버전·백업 생성 버전·원본 매장",
+      "action": "2.5 호환 파일인지 확인하고 호환 엔진의 격리 환경에서 복원",
+      "limit": "파일 확장자만으로 호환성을 판정하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/rlsnotes251.html"
+    },
+    {
+      "code": "PB13",
+      "title": "백업 파일 중간 종료·누락",
+      "triggers": [
+        "BACKUP_READ",
+        "BACKUP_FORMAT"
+      ],
+      "status": "문서 기반",
+      "checks": "백업 크기·해시·생성 로그·분할 파일 전체 목록",
+      "action": "모든 조각을 확보해 별도 폴더로 시험 복원",
+      "limit": "첫 조각만으로 완전한 백업이라 판단하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    },
+    {
+      "code": "PB14",
+      "title": "증분 nbackup 연쇄 문제",
+      "triggers": [],
+      "status": "문서 기반",
+      "checks": "레벨 0·증분 순서·백업 ID·매장·시점",
+      "action": "연쇄 전체를 모아 원본과 분리된 위치에 복원",
+      "limit": "연쇄 중 한 파일이라도 없거나 다른 DB 계열이면 복원 불가",
+      "source": "https://firebirdsql.org/file/documentation/html/en/firebirddocs/nbackup/firebird-nbackup.html"
+    },
+    {
+      "code": "PB15",
+      "title": "장기 거래와 스윕 정체",
+      "triggers": [],
+      "status": "문서 기반",
+      "checks": "gstat의 OIT·OAT·OST·다음 거래 번호 추이",
+      "action": "오래 열린 거래와 POS 접속을 확인하고 원인 해소 계획 수립",
+      "limit": "번호 간격만으로 손상·매출 누락을 판단하거나 자동 sweep 하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gstat/firebird-gstat.html"
+    },
+    {
+      "code": "PB16",
+      "title": "시스템 테이블 또는 메타데이터 손상",
+      "triggers": [
+        "METADATA_DAMAGE"
+      ],
+      "status": "문서 기반",
+      "checks": "RDB$ 계열 접근 오류·gbak의 첫 실패 지점",
+      "action": "자동 테이블 추출을 멈추고 정상 백업·격리 사본 조사",
+      "limit": "메타데이터 신뢰가 깨지면 일반 SQL 추출의 완전성을 보장할 수 없음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    },
+    {
+      "code": "PB17",
+      "title": "OS_TRANS·OS_TRANS_LIST 손상 연관",
+      "triggers": [
+        "RECORD_ERROR",
+        "DATABASE_PAGE_ERROR"
+      ],
+      "status": "MPOS 사례 확인",
+      "checks": "Firebird 로그에서 OS_TRANS·OS_TRANS_LIST 이름과 오류 시각 확인",
+      "action": "후보의 두 테이블 행 수와 기간별 거래 건수·금액을 외부 장부와 대조",
+      "limit": "단순 테이블 존재나 전체 행 수만으로 결제 보존을 보장하지 않음",
+      "source": "CASE-13,CASE-14"
+    },
+    {
+      "code": "PB18",
+      "title": "영업 원장 핵심 구조 대조",
+      "triggers": [],
+      "status": "MPOS 메타데이터 기반",
+      "checks": "OS_ORDER·OS_ORDERMST·OS_PAY·OS_PAY_DETAIL·OS_TRANS·OS_TRANS_LIST의 존재와 필수 컬럼",
+      "action": "복원 후보의 스키마 차이를 보고하고 영수증 단위 대조를 별도 수행",
+      "limit": "제공 사본의 메타데이터이며 다른 MPOS 버전에는 동일하지 않을 수 있음",
+      "source": "schema_reference.json"
+    },
+    {
+      "code": "PB19",
+      "title": "분할결제·취소·외상 매출 차이",
+      "triggers": [],
+      "status": "MPOS 업무 검토",
+      "checks": "영수증별 승인·취소·외상 금액과 일자별 매출 총액",
+      "action": "OS_PAY·OS_PAYCANCEL·OS_CANCEL 등 관계를 버전별로 검증한 뒤 외부 정산 자료와 대조",
+      "limit": "테이블 이름만으로 결제 귀속을 추정해 자동 UPDATE 하지 않음",
+      "source": "schema_reference.json"
+    },
+    {
+      "code": "PB20",
+      "title": "복원 후보 행 수 일치 후 금액 불일치",
+      "triggers": [],
+      "status": "MPOS 업무 검토",
+      "checks": "테이블별 행 수, 영수증 건수, 결제수단·일자별 금액",
+      "action": "차이가 난 범위를 영수증 단위로 좁히고 원본·후보·외부 정산 내역 비교",
+      "limit": "gbak 행 수 일치는 금액·취소 상태의 일치를 뜻하지 않음",
+      "source": "CASE-07,schema_reference.json"
+    },
+    {
+      "code": "PB21",
+      "title": "복원 인덱스 비활성 검토",
+      "triggers": [
+        "RESTORE_INDEX"
+      ],
+      "status": "문서 기반",
+      "checks": "제약 위반 키·중복 행·인덱스 이름",
+      "action": "별도 후보에서 -inactive 복원을 검토하되 활성화와 중복 자료 검증 후 사용 판단",
+      "limit": "비활성 인덱스는 고유성·참조 제약을 보장하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    },
+    {
+      "code": "PB22",
+      "title": "SQL 구문 오류와 물리 손상 분리",
+      "triggers": [
+        "SQL_SYNTAX"
+      ],
+      "status": "MPOS 오류 확인",
+      "checks": "-104 토큰·컬럼 이름과 실제 스키마 비교",
+      "action": "프로그램 쿼리를 해당 MPOS 버전의 컬럼에 맞춰 수정",
+      "limit": "이 오류만으로 FDB 물리 복구를 실행하지 않음",
+      "source": "https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref25/fblangref25-appx02-sqlcodes.html"
+    },
+    {
+      "code": "PB23",
+      "title": "검증 검사 옵션 경계",
+      "triggers": [],
+      "status": "문서 기반",
+      "checks": "검사 대상이 원본인지 사본인지, -no_update 적용 여부",
+      "action": "원본에는 gfix -validate -full -no_update로 기록부터 확보",
+      "limit": "mend는 손상 자료를 조용히 버릴 수 있으므로 별도 작업본에서만",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gfix/firebird-gfix.html"
+    },
+    {
+      "code": "PB24",
+      "title": "Firebird 2.5 전용 옵션 확인",
+      "triggers": [],
+      "status": "문서 기반",
+      "checks": "실행 파일 버전과 gbak 옵션 목록",
+      "action": "2.5의 FIX_FSS 지원 여부 확인; 최신 버전 전용 옵션은 배제",
+      "limit": "최신 문서의 모든 옵션이 2.5에서 동작하는 것은 아님",
+      "source": "https://firebirdsql.org/file/documentation/release_notes/html/en/2_5/rnfb25-util-gbak.html"
+    },
+    {
+      "code": "PB25",
+      "title": "복원 중 레코드 누락 경고",
+      "triggers": [
+        "RESTORE_RECORD_SKIPPED"
+      ],
+      "status": "프로그램 적용",
+      "checks": "gbak 복원 로그의 record could not be restored 경고와 해당 테이블",
+      "action": "복구 완료 판정을 보류하고 결과 상태를 RESTORED_RECORD_WARNING으로 표시",
+      "limit": "경고가 난 레코드의 업무상 중요도와 실제 누락 범위는 자동 확정 불가",
+      "source": "https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref25/fblangref25-appx02-sqlcodes.html"
+    },
+    {
+      "code": "PB26",
+      "title": "손상 패턴에 따른 자동 백업 경로",
+      "triggers": [
+        "BAD_CHECKSUM",
+        "CORRUPT_PAGE",
+        "DATABASE_PAGE_ERROR",
+        "RECORD_ERROR"
+      ],
+      "status": "프로그램 적용",
+      "checks": "일반 백업 실패 단계와 디스크·연결·TX 차단 증상",
+      "action": "정책 AUTO_EMERGENCY_AFTER_BACKUP_CORRUPTION이 맞으면 별도 긴급 복구 후보를 생성",
+      "limit": "무조건 재시도하지 않으며 원본 DB를 자동 교체하지 않음",
+      "source": "auto_decision_rules.json"
+    },
+    {
+      "code": "PB27",
+      "title": "복구 후보 핵심 테이블 읽기 검사",
+      "triggers": [],
+      "status": "프로그램 적용",
+      "checks": "복원 FDB에 Firebird 2.5로 접속해 OS_MASTER·OS_PAY·OS_ORDER·OS_ORDER_H·OS_TRANS 첫 행 읽기",
+      "action": "읽기 실패 시 RESTORED_READABILITY_UNVERIFIED로 표시",
+      "limit": "MPOS 전체 화면과 결제 기능까지 검증한 것은 아님",
+      "source": "schema_reference.json"
+    },
+    {
+      "code": "PB28",
+      "title": "TX 한도와 레코드 오류 복합 및 완료 표시 실패",
+      "triggers": [
+        "TX_LIMIT",
+        "RECORD_ERROR",
+        "INVALID_TRANSACTION_HANDLE"
+      ],
+      "status": "제공 로그 사례 확인",
+      "checks": "다음 TX 번호, gfix 오류 수, 일반 백업 실패 단계, 복구 보고서와 복원본 검증 결과 확인",
+      "action": "TX 한도가 확인되고 일반 백업 단계가 실패한 경우 원본을 단독 확인해 작업본에서 TX 복구를 시도. 디스크·권한·연결 오류는 먼저 해결. 복원본은 검사 후 별도 보관",
+      "limit": "invalid transaction handle 단독으로 TX 한도를 확정할 수 없음. 백업·복원 행 수 일치는 원본 손상 레코드 보존이나 POS 동작을 보장하지 않음",
+      "source": "CASE-17 · 사용자 제공 진단 및 복구 로그 2026-11-17"
+    },
+    {
+      "code": "PB29",
+      "title": "읽기 전용 작업본에서 복원 시 접근 모드 확인",
+      "triggers": [
+        "TX_LIMIT",
+        "RECORD_ERROR"
+      ],
+      "status": "사례 파일 검증",
+      "checks": "작업본과 복원본 gstat 헤더 Attributes의 read only 여부 및 TX 번호 확인",
+      "action": "원본은 유지하고 별도 복원 DB에 read_write 모드 적용 후 헤더로 재확인. 전환 또는 확인이 실패하면 성공 처리하지 않음",
+      "limit": "읽기/쓰기 모드 확인은 POS 전체 동작과 손상 거래 보존을 보장하지 않음",
+      "source": "CASE-17 작업본 직접 검사 2026-11-17"
+    },
+    {
+      "code": "PB30",
+      "title": "연결되지 않은 이전 레코드 버전 보고",
+      "triggers": [
+        "ORPHAN_BACKVERSION"
+      ],
+      "status": "실제 샘플의 읽기 검사에서 확인",
+      "checks": "firebird.log의 DB 경로·기록 시각·테이블명과 gfix 요약을 함께 확인",
+      "action": "독립 사본에서 일반 백업과 복원을 시도하고 별도 복원본을 검사한다. 이 문구만으로 원본에 mend를 실행하지 않는다",
+      "limit": "공유 firebird.log 기록은 다른 DB의 것일 수 있으며 이 메시지만으로 실제 거래 누락 여부를 확정할 수 없음",
+      "source": "CASE-18 · 사용자 제공 사본의 Firebird 검사 기록 2026-11-20"
+    },
+    {
+      "code": "PB31",
+      "title": "복합 증상에 대한 자동 경로 판단",
+      "triggers": [
+        "TX_LIMIT",
+        "INVALID_TRANSACTION_HANDLE",
+        "DISK",
+        "TIP_PAGE_LOST",
+        "BAD_CHECKSUM"
+      ],
+      "status": "코드 및 모의 검증",
+      "checks": "실패한 단계·도구 종료 상태·TX 번호·원본 및 실패 로그의 동반 오류를 함께 확인한다",
+      "action": "명시적 TX 한도 오류 또는 한도에 매우 근접한 TX 번호와 트랜잭션 핸들 오류가 함께 확인되면 작업본 TX 복구. 확인된 손상은 정책에 따라 긴급 백업을 검토하고 판단 근거를 보고서에 저장한다",
+      "limit": "TX 번호 2,147,483,000 이상은 핸들 오류와 함께 한도 근접을 판단하는 보수적 기준이며 TX 한도 도달을 단정하지 않는다. 디스크·연결·TIP 손상 등 동반 시 자동 전환을 중단한다",
+      "source": "CASE-01,CASE-17; 자동 결정 경계 테스트"
+    }
+  ]
+}

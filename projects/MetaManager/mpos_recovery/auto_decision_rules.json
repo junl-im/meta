@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "policies": [
+    {
+      "code": "AUTO_EMERGENCY_AFTER_BACKUP_CORRUPTION",
+      "action": "emergency_backup",
+      "required_failed_step": "gbak_backup",
+      "trigger_codes": ["BAD_CHECKSUM", "CORRUPT_PAGE", "DATABASE_PAGE_ERROR", "RECORD_ERROR"],
+      "block_codes": ["TX_LIMIT", "TIP_PAGE_LOST", "SERVER_CONNECTION_LOST", "ATTACH", "DISK", "DB_FORMAT", "LOCK_CONFLICT"],
+      "reason": "손상 페이지·레코드 오류로 일반 백업이 실패해 긴급 백업을 시도합니다.",
+      "source": "https://www.firebirdsql.org/file/documentation/html/en/firebirddocs/gbak/firebird-gbak.html"
+    }
+  ]
+}

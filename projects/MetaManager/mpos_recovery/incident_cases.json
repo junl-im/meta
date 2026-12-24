@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "scope": "제공된 8건의 상세 검사와 추가 ZIP 109개 고유 FDB의 정적 검사, 그중 29건의 Firebird 읽기 전용 검사. 복구를 실제 시험한 사례와 권장 경로만 있는 사례를 구분함. 거래 데이터의 논리적 정확성은 검증하지 않음. 2026-11-17 제공 로그의 TX 한도와 레코드 오류 복합 사례를 추가. 2026-11-20 장인닭 강남 제공 FDB 사본의 실제 검사 및 백업·복원 결과를 추가.",
+  "cases": [
+    {
+      "id": "CASE-01",
+      "name": "PFPFP",
+      "sha256": "260b1885c5c4a4aea566433061c2f4d6637138abb2aad1cad2d2e607e10a337d",
+      "next_transaction": 2147483646,
+      "validation": "물리 검사 오류 없음",
+      "category": "TX 한도 직전",
+      "verified_path": "오프라인 사본 TX 번호 한도 복구: 작업본 read_only → gbak 백업·복원 → 복구본 read_write → 재검사·핵심 구조 대조 성공. 복구본 다음 TX 302.",
+      "limit": "복구본의 거래 건수·금액·POS 실제 동작은 별도로 확인해야 함."
+    },
+    {
+      "id": "CASE-02",
+      "name": "담꾹 신정네거리",
+      "sha256": "7c0ceb60ebd9031683b70f32c721f538c05c5c8b42b51385b3b9891c965bbe27",
+      "next_transaction": 171654196,
+      "validation": "물리 검사 오류 없음",
+      "category": "물리 오류 미검출",
+      "verified_path": "읽기 전용 검사 통과. 필요하면 일반 백업·복원 경로를 사용.",
+      "limit": "장애 이력과 업무 데이터 오류 여부는 이 파일만으로 판단 불가."
+    },
+    {
+      "id": "CASE-03",
+      "name": "다율",
+      "sha256": "2685f4940517ce4f0ec6632c1719a9309dd0988813d4f02590b4c12da4261939",
+      "next_transaction": 5837914,
+      "validation": "물리 검사 오류 없음",
+      "category": "물리 오류 미검출",
+      "verified_path": "읽기 전용 검사 통과. 필요하면 일반 백업·복원 경로를 사용.",
+      "limit": "장애 이력과 업무 데이터 오류 여부는 이 파일만으로 판단 불가."
+    },
+    {
+      "id": "CASE-04",
+      "name": "서진",
+      "sha256": "4793fbc1ccc0ab41987a9e4a16f90c730a6fc235964933a54ff26c9adc8565e3",
+      "next_transaction": 3706,
+      "validation": "물리 검사 오류 없음",
+      "category": "물리 오류 미검출",
+      "verified_path": "읽기 전용 검사 통과. 필요하면 일반 백업·복원 경로를 사용.",
+      "limit": "장애 이력과 업무 데이터 오류 여부는 이 파일만으로 판단 불가."
+    },
+    {
+      "id": "CASE-05",
+      "name": "2026-10-14",
+      "sha256": "7b653135a3db57fe008f93ac2c81e8a21625d36b2367ffa5ddbb57314d5373bd",
+      "next_transaction": 944763990,
+      "validation": "물리 검사 오류 없음",
+      "category": "물리 오류 미검출",
+      "verified_path": "읽기 전용 검사 통과. 필요하면 일반 백업·복원 경로를 사용.",
+      "limit": "장애 이력과 업무 데이터 오류 여부는 이 파일만으로 판단 불가."
+    },
+    {
+      "id": "CASE-06",
+      "name": "손상 MPOS_SVR",
+      "sha256": "807c840a91f5e229fc84cd4c143d74cec3fa17871e86cf63ab3c962630a3b711",
+      "next_transaction": 31230647,
+      "validation": "페이지 2820 체크섬 오류 및 잘못된 페이지 형식",
+      "category": "물리 페이지 손상",
+      "verified_path": "일반 백업, -ignore/-limbo 긴급 백업, 작업본 mend 모두 실패해 일반 자동 복구 후보를 만들지 못함. 정확히 같은 SHA-256 사본에 한해 '확인된 TIP 손상 격리 추출'을 시험했고 별도 백업·복원·물리 검사·핵심 구조 대조가 통과함.",
+      "limit": "2820번 TIP 페이지 전체가 손상되어 실제 거래 커밋·취소 상태는 복원 불가. 격리 추출은 모두 커밋으로 가정하므로 취소 거래가 되살아날 수 있음. 운영 DB로 쓰지 말고 외부 장부와 대조해 필요한 자료만 추출. 다른 DB에는 적용 금지."
+    },
+    {
+      "id": "CASE-07",
+      "name": "대도식당",
+      "sha256": "ad26a86c83bbe701498de544e14f155b55ed812ad851a0be44c9f57dea8137b3",
+      "next_transaction": 1646747070,
+      "validation": "레코드 오류 6건, DB 페이지 오류 118건. gfix 종료 코드는 0.",
+      "category": "물리 오류 · 종료 코드 0",
+      "verified_path": "일반 gbak 백업·별도 복원·복구본 읽기 전용 검사·핵심 구조 대조 성공.",
+      "limit": "복구본이 모든 거래를 보존했다는 뜻은 아님. 원본과 후보의 거래 건수·금액·최근 영수증을 반드시 대조."
+    },
+    {
+      "id": "CASE-08",
+      "name": "훌랄라 독산4",
+      "sha256": "77592d5c6ec503dd5e7adf2e1393b8e95c2c5e63e1f12660ed9b766757f697e9",
+      "next_transaction": 19022663,
+      "validation": "물리 검사 오류 없음",
+      "category": "물리 오류 미검출",
+      "verified_path": "읽기 전용 검사 통과. 필요하면 일반 백업·복원 경로를 사용.",
+      "limit": "장애 이력과 업무 데이터 오류 여부는 이 파일만으로 판단 불가."
+    },
+    {
+      "id": "CASE-09",
+      "name": "츄러스아저씨",
+      "sha256": "f049bc81ca589a6c71853a54c40726eec0733ce634b83385a11740a61cd75eeb",
+      "next_transaction": 854022,
+      "validation": "레코드 오류 1건. gfix 종료 코드 0.",
+      "category": "레코드 손상",
+      "verified_path": "읽기 전용 오류 확인. 복구 경로는 아직 시험하지 않음. 일반 백업·별도 복원부터 검토.",
+      "limit": "오류 레코드가 거래에 속하는지 확인 필요. 후보의 거래 건수·금액을 대조하기 전 성공 판정 금지."
+    },
+    {
+      "id": "CASE-10",
+      "name": "MPOS_restore",
+      "sha256": "c647771951bf08053d4ea8e7891726d341b63c61672e48e2e6fedf2e95bcafd4",
+      "next_transaction": 63948821,
+      "validation": "검사 중 connection lost to database. 같은 시각 firebird.log에 서버 비정상 종료 및 Guardian 재시작 기록.",
+      "category": "서비스 종료 연관 사본",
+      "verified_path": "추가 Firebird 검사는 중단. 프로그램에서 정확히 같은 해시의 FDB를 운영 Firebird 서비스에 연결하지 않도록 차단함.",
+      "limit": "원인 페이지와 복구 가능성은 미확정. 별도 격리 Firebird 환경에서만 재검사."
+    },
+    {
+      "id": "CASE-11",
+      "name": "강정천하 숙대입구역점",
+      "sha256": "6f0dfe0abfa8c3bfe55783c6e919dafa45d477a5a63c07e63a6f3f7824f3a975",
+      "next_transaction": 6565670,
+      "validation": "unavailable database. 물리 오류 여부 미확정.",
+      "category": "접속 실패",
+      "verified_path": "읽기 전용 검사 완료 불가. 서비스 상태·파일 권한·동시 접속 상태를 먼저 확인.",
+      "limit": "접속 실패만으로 FDB 손상 또는 복구 필요를 단정하지 않음."
+    },
+    {
+      "id": "CASE-12",
+      "name": "르원(주)",
+      "sha256": "80cda6a0aedc354c38de0bbc78a3e3f2c1aa509b7543c93485e24def2c68e7c7",
+      "next_transaction": 12628272,
+      "validation": "DB 페이지 오류 9건. gfix 종료 코드 0.",
+      "category": "페이지 연결·할당 오류",
+      "verified_path": "읽기 전용 오류 확인. 백업·복원 성공 여부는 미검증. 원본 보존 후 별도 환경에서 일반 백업을 우선 시험.",
+      "limit": "정적 페이지 헤더 검사에서는 발견되지 않았음. 복원 후에도 자료 대조 필수."
+    },
+    {
+      "id": "CASE-13",
+      "name": "대림대 1층",
+      "sha256": "15438f63b6960f9c5381d62504e9b25ce2e56be21ed266545261463bb8cdbff5",
+      "next_transaction": 2724168,
+      "validation": "레코드 오류 2건. gfix 종료 코드 0.",
+      "category": "레코드 손상",
+      "verified_path": "읽기 전용 오류 확인. 백업·복원 성공 여부는 미검증. 이전 정상 백업과 거래 자료 대조 권장.",
+      "limit": "firebird.log에 OS_TRANS 및 OS_TRANS_LIST의 잘못된 거래 번호 기록. 실제 누락·오표시 거래는 별도 조사 필요."
+    },
+    {
+      "id": "CASE-14",
+      "name": "의정부",
+      "sha256": "48de41c5d683c8e4e7e6e71828f7a793de0f9cd09edae5c0e5d6b89ad30802aa",
+      "next_transaction": 26501300,
+      "validation": "레코드 오류 1건, 인덱스 페이지 오류 1건. gfix 종료 코드 0.",
+      "category": "레코드·인덱스 복합 오류",
+      "verified_path": "읽기 전용 오류 확인. 백업·복원 성공 여부는 미검증. 별도 복원 시 인덱스 재생성과 거래 행 보존을 따로 확인.",
+      "limit": "인덱스 오류만 고쳐도 레코드 오류가 사라지는 것은 아님. firebird.log에 OS_TRANS·OS_TRANS_LIST 관련 기록."
+    },
+    {
+      "id": "CASE-15",
+      "name": "호박오리평거점",
+      "sha256": "",
+      "next_transaction": 1979889277,
+      "validation": "FDB 헤더 정적 검사만 수행. Firebird 물리 검사는 수행하지 않음.",
+      "category": "TX 한도 근접",
+      "verified_path": "다음 TX가 19억 이상임을 확인. 오프라인 사본 백업·복원 계획 필요.",
+      "limit": "실제 트랜잭션 한도 복구와 물리 무결성은 이 사본에서 미검증."
+    },
+    {
+      "id": "CASE-16",
+      "name": "공궁수라간",
+      "sha256": "",
+      "next_transaction": 1926516037,
+      "validation": "FDB 헤더 정적 검사만 수행. Firebird 물리 검사는 수행하지 않음.",
+      "category": "TX 한도 근접",
+      "verified_path": "다음 TX가 19억 이상임을 확인. 오프라인 사본 백업·복원 계획 필요.",
+      "limit": "실제 트랜잭션 한도 복구와 물리 무결성은 이 사본에서 미검증."
+    },
+    {
+      "id": "CASE-17",
+      "name": "PFPF 2026-11-17 로그",
+      "sha256": "df41472807d353fb6390faa601d2e10c3bb7e3f86443a1d2d80e288c6b6606b5",
+      "next_transaction": 2147483646,
+      "validation": "레코드 오류 4건, 일반 백업 시작 중 invalid transaction handle. 종료 코드는 gfix 0, gbak 1. Log2의 tx_working_copy.FDB는 859570176바이트이며 읽기 전용 작업본. SHA-256은 매장 원본이 아닌 해당 작업본의 해시.",
+      "category": "TX 한도와 레코드 오류 복합",
+      "verified_path": "제공 로그에서 단독 작업본 read_only → 백업·복원 → read_write → 복원본 검사와 핵심 구조·읽기 검사를 통과. 주요 테이블의 백업·복원 행 수가 일치. 완료 화면에서 누락된 보고서 키를 읽던 프로그램 오류는 v0.27 수정. 이 작업본의 추가 사본을 직접 검사해 레코드 오류 4건을 재현했고, 일반 백업 복원본은 TX 번호 309이지만 읽기 전용 상태가 상속됨을 확인. v0.29는 복원본 읽기/쓰기 전환과 헤더 재확인을 수행.",
+      "limit": "원본 손상 레코드 보존 및 실제 POS 동작은 검증되지 않음. invalid transaction handle 단독으로 TX 한도를 확정할 수 없음. 원본 FDB 자체를 직접 검증한 것은 아님."
+    },
+    {
+      "id": "CASE-18",
+      "name": "장인닭 강남 2026-11-20",
+      "sha256": "433084a07828a93009add8f16c1c15c60f31e6a7bb531b450860d1bfa3689d32",
+      "next_transaction": 647453230,
+      "validation": "원본 사본 gfix -validate -full -no_update 종료 0, 레코드 오류 1건. 같은 DB 경로의 firebird.log에 OS_TABLE_CHANGE 테이블 orphan backversions 2개 보고. 두 보고의 정확한 인과는 확인되지 않음.",
+      "category": "레코드 오류 및 연결되지 않은 이전 버전",
+      "verified_path": "1,095,417,856바이트 제공 사본의 추가 사본에서 일반 gbak 백업과 별도 복원 성공. 복원본 read_write 및 gstat 헤더 확인, gfix 재검사 오류 미검출, 핵심 구조·읽기 검사 성공, 백업·복원 행 수 비교 일치. 196.4초 소요.",
+      "limit": "오류 메시지만으로 실제 거래 영향과 원인을 확정할 수 없다. 백업 단계 이전의 누락 및 POS 실제 업무 동작은 검증되지 않았다."
+    }
+  ]
+}
