@@ -554,32 +554,37 @@ class VoiceWakeService : Service() {
     
                     return
                 }
-                thinking=true
-                state="ChatGPT에게 묻는 중"
                 speak("잠시만요.")
-                val screen = runCatching { JarvisAccessibilityService.instance?.screenText().orEmpty() }
-                    .getOrDefault(emptyList())
-                Thread {
-                    val enriched = if (screen.isEmpty()) command else command + "\n[현재 화면]\n" + screen.take(40).joinToString("\n")
-                    val decision = runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
-                    main.post {
-                        thinking=false
-                        if(stopped || !active) return@post
-                        when {
-                            decision?.action != null -> executeAction(command, decision.action)
-                            !decision?.reply.isNullOrBlank() -> {
-                                speak(decision!!.reply!!)
-
-                            }
-                            else -> {
-                                speak("ChatGPT 응답 실패입니다. 자비스 설정의 연결 테스트를 확인해 주세요.")
-                
-                            }
-                        }
-                    }
-                }.start()
+                agentLoop(command, 0)
             }
         }
+    }
+
+    private fun agentLoop(goal:String, step:Int){
+        if(stopped || !active) return
+        if(step >= 8){ thinking=false; speak("여기까지 진행했습니다. 계속할지 말씀해 주세요."); return }
+        thinking=true; state="목표 진행 중 ${'$'}{step+1}단계"
+        val screen = runCatching { JarvisAccessibilityService.instance?.screenText().orEmpty() }.getOrDefault(emptyList())
+        Thread {
+            val enriched = goal + "\n[목표 진행 ${'$'}{step+1}단계, 이미 한 행동은 반복하지 말고 다음 행동 하나만 결정. 목표가 끝났으면 reply로 완료를 알려줘.]" +
+                if(screen.isEmpty()) "" else "\n[현재 화면]\n" + screen.take(40).joinToString("\n")
+            val decision = runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
+            main.post {
+                if(stopped || !active){ thinking=false; return@post }
+                val act = decision?.action
+                val danger = act?.query?.let { q -> listOf("결제","송금","삭제","전송","보내기","구매").any{ q.contains(it) } } == true
+                when {
+                    act != null && danger -> { thinking=false; speak("위험한 행동이라 여기서 멈췄습니다. 직접 확인해 주세요.") }
+                    act != null && act.type in setOf("tap_text","scroll_up","scroll_down","go_back","go_home","app") -> {
+                        executeAction(goal, act)
+                        main.postDelayed({ agentLoop(goal, step+1) }, 2500L)
+                    }
+                    act != null -> { thinking=false; executeAction(goal, act) }
+                    !decision?.reply.isNullOrBlank() -> { thinking=false; speak(decision!!.reply!!) }
+                    else -> { thinking=false; speak("ChatGPT 응답 실패입니다. 연결 테스트를 확인해 주세요.") }
+                }
+            }
+        }.start()
     }
 
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){
