@@ -538,16 +538,7 @@ class VoiceWakeService : Service() {
                 }
 
             }
-            JarvisBrain.Provider.NANO -> {
-                thinking=true;state="무료 AI 응답 준비 중"
-                Thread{
-                    val response=QwenBrain.answer(this,command)
-                    main.post{
-                        thinking=false;if(stopped||!active)return@post
-                        speak(response?:"무료 AI 모델이 준비되지 않았습니다. 설정에서 Qwen 모델을 다운로드해 주세요.")
-                    }
-                }.start()
-            }
+            JarvisBrain.Provider.NANO -> { speak("잠시만요."); agentLoop(command, 0) }
             JarvisBrain.Provider.CHATGPT -> {
                 if(!JarvisBrain.isChatGptSignedIn(this)) {
                     speak("ChatGPT 연결이 필요합니다. 자비스 두뇌 설정에서 로그인하세요.")
@@ -568,7 +559,9 @@ class VoiceWakeService : Service() {
         Thread {
             val enriched = goal + "\n[목표 진행 ${'$'}{step+1}단계, 이미 한 행동은 반복하지 말고 다음 행동 하나만 결정. 목표가 끝났으면 reply로 완료를 알려줘.]" +
                 if(screen.isEmpty()) "" else "\n[현재 화면]\n" + screen.take(40).joinToString("\n")
-            val decision = runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
+            val decision = if (JarvisBrain.provider(this) == JarvisBrain.Provider.NANO)
+                runCatching { qwenDecide(enriched) }.getOrNull()
+            else runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
             main.post {
                 if(stopped || !active){ thinking=false; return@post }
                 val act = decision?.action
@@ -581,10 +574,19 @@ class VoiceWakeService : Service() {
                     }
                     act != null -> { thinking=false; executeAction(goal, act) }
                     !decision?.reply.isNullOrBlank() -> { thinking=false; speak(decision!!.reply!!) }
-                    else -> { thinking=false; speak("ChatGPT 응답 실패입니다. 연결 테스트를 확인해 주세요.") }
+                    else -> { thinking=false; speak("두뇌 응답 실패입니다. 설정에서 연결을 확인해 주세요.") }
                 }
             }
         }.start()
+    }
+
+    private fun qwenDecide(prompt:String): JarvisBrain.Decision? {
+        val raw = QwenBrain.answer(this, prompt + "\n반드시 JSON 하나로만 답해: {\"action\":\"tap_text|scroll_down|scroll_up|go_back|go_home|app|null\",\"query\":\"글자\",\"reply\":\"완료시 말\"}") ?: return null
+        val json = raw.substringAfter("{").substringBeforeLast("}")
+        fun field(k:String) = Regex("\"" + k + "\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1)
+        val type = field("action")?.takeIf { it != "null" && it.isNotBlank() }
+        val reply = field("reply")?.takeIf { it.isNotBlank() && it != "null" }
+        return JarvisBrain.Decision(type?.let { JarvisIntentRouter.Action(it, field("query").orEmpty()) }, reply)
     }
 
     private fun executeAction(command:String, action:JarvisIntentRouter.Action){
