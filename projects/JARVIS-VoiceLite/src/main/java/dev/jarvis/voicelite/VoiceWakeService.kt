@@ -551,13 +551,17 @@ class VoiceWakeService : Service() {
         }
     }
 
-    private fun agentLoop(goal:String, step:Int){
+    private fun agentLoop(goal:String, step:Int, history:List<String> = emptyList(), seen:Set<String> = emptySet(), lastSig:Int? = null, lastActionKey:String? = null){
         if(stopped || !active) return
         if(step >= 8){ thinking=false; speak("여기까지 진행했습니다. 계속할지 말씀해 주세요."); return }
-        thinking=true; state="목표 진행 중 ${'$'}{step+1}단계"
+        thinking=true; state="목표 진행 중 ${step+1}단계"
         val screen = runCatching { JarvisAccessibilityService.instance?.screenText().orEmpty() }.getOrDefault(emptyList())
+        val sig = screen.take(40).joinToString("\n").hashCode()
+        val noChange = lastSig != null && sig == lastSig
         Thread {
-            val enriched = goal + "\n[목표 진행 ${'$'}{step+1}단계, 이미 한 행동은 반복하지 말고 다음 행동 하나만 결정. 목표가 끝났으면 reply로 완료를 알려줘.]" +
+            val enriched = goal + "\n[목표 진행 ${step+1}단계, 이미 한 행동은 반복하지 말고 다음 행동 하나만 결정. 목표가 끝났으면 reply로 완료를 알려줘.]" +
+                (if(history.isEmpty()) "" else "\n[이전 행동 이력]\n" + history.joinToString("\n")) +
+                (if(noChange) "\n[주의: 직전 행동 뒤 화면이 바뀌지 않았습니다. 같은 행동(${lastActionKey.orEmpty()})을 다시 하지 말고 다른 방법을 택하거나, 불가능하면 reply로 알려줘.]" else "") +
                 if(screen.isEmpty()) "" else "\n[현재 화면]\n" + screen.take(40).joinToString("\n")
             val decision = if (JarvisBrain.provider(this) == JarvisBrain.Provider.NANO)
                 runCatching { qwenDecide(enriched) }.getOrNull()
@@ -566,11 +570,22 @@ class VoiceWakeService : Service() {
                 if(stopped || !active){ thinking=false; return@post }
                 val act = decision?.action
                 val danger = act?.query?.let { q -> listOf("결제","송금","삭제","전송","보내기","구매").any{ q.contains(it) } } == true
+                val actionKey = act?.let { it.type + ":" + it.query }
+                val seenKey = actionKey?.let { it + "@" + sig }
                 when {
                     act != null && danger -> { thinking=false; speak("위험한 행동이라 여기서 멈췄습니다. 직접 확인해 주세요.") }
+                    act != null && seenKey != null && seenKey in seen -> {
+                        thinking=false
+                        speak("같은 화면에서 같은 행동을 반복하게 돼서 멈췄습니다. 화면을 확인해 주세요.")
+                    }
+                    act != null && noChange && actionKey == lastActionKey -> {
+                        thinking=false
+                        speak("화면이 바뀌지 않아 같은 행동 재시도를 막고 멈췄습니다. 직접 확인해 주세요.")
+                    }
                     act != null && act.type in setOf("tap_text","scroll_up","scroll_down","go_back","go_home","app") -> {
                         executeAction(goal, act)
-                        main.postDelayed({ agentLoop(goal, step+1) }, 2500L)
+                        val entry = "${step+1}단계: ${act.type} '${act.query}'"
+                        main.postDelayed({ agentLoop(goal, step+1, history + entry, seen + listOfNotNull(seenKey), sig, actionKey) }, 2500L)
                     }
                     act != null -> { thinking=false; executeAction(goal, act) }
                     !decision?.reply.isNullOrBlank() -> { thinking=false; speak(decision!!.reply!!) }
