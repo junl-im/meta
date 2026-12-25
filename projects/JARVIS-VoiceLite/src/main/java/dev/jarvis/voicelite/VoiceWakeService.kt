@@ -51,6 +51,8 @@ class VoiceWakeService : Service() {
             private set
         @Volatile var thinking = false
             private set
+        /** Set by the running service; returns true only if a goal loop was stopped. */
+        @Volatile var agentStopHandler: (() -> Boolean)? = null
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -75,6 +77,8 @@ class VoiceWakeService : Service() {
     )
     private var findRun: FindRun? = null
     private var pendingAppConfirmation: String? = null
+    private var agentRun = 0
+    private var agentActive = false
     private val memory by lazy { JarvisMemoryStore(this) }
     private val appSpeechHints by lazy { JarvisIntentRouter.launcherLabels(this) }
     private val voiceVolume by lazy {
@@ -149,6 +153,7 @@ class VoiceWakeService : Service() {
         notifications.createNotificationChannel(NotificationChannel(ACTION_CHANNEL,
             "JARVIS 명령 결과",NotificationManager.IMPORTANCE_HIGH))
         registerReceiver(off,IntentFilter(Intent.ACTION_SCREEN_OFF))
+        agentStopHandler = { emergencyStopAgent() }
         tts=TextToSpeech(this) { result ->
             ttsReady = result==TextToSpeech.SUCCESS
             if(ttsReady) {
@@ -538,7 +543,7 @@ class VoiceWakeService : Service() {
                 }
 
             }
-            JarvisBrain.Provider.NANO -> { speak("잠시만요."); agentLoop(command, 0) }
+            JarvisBrain.Provider.NANO -> { speak("잠시만요."); startAgent(command) }
             JarvisBrain.Provider.CHATGPT -> {
                 if(!JarvisBrain.isChatGptSignedIn(this)) {
                     speak("ChatGPT 연결이 필요합니다. 자비스 두뇌 설정에서 로그인하세요.")
@@ -546,14 +551,36 @@ class VoiceWakeService : Service() {
                     return
                 }
                 speak("잠시만요.")
-                agentLoop(command, 0)
+                startAgent(command)
             }
         }
     }
 
-    private fun agentLoop(goal:String, step:Int, history:List<String> = emptyList(), seen:Set<String> = emptySet(), lastSig:Int? = null, lastActionKey:String? = null){
-        if(stopped || !active) return
-        if(step >= 8){ thinking=false; speak("여기까지 진행했습니다. 계속할지 말씀해 주세요."); return }
+    private fun startAgent(goal:String){
+        val run = ++agentRun
+        agentActive = true
+        JarvisAccessibilityService.instance?.showAgentStopOverlay { emergencyStopAgent() }
+        agentLoop(goal, 0, run)
+    }
+    private fun finishAgent(){
+        agentActive = false
+        JarvisAccessibilityService.instance?.hideAgentStopOverlay()
+    }
+    /** Stop button / volume-down triple press: invalidate the run so any
+        in-flight decision or delayed next step is dropped. */
+    private fun emergencyStopAgent(): Boolean {
+        if (!agentActive) return false
+        agentRun++
+        finishAgent()
+        thinking = false
+        state = "목표 진행 중지됨"
+        speak("목표 진행을 중지했습니다.")
+        return true
+    }
+
+    private fun agentLoop(goal:String, step:Int, run:Int, history:List<String> = emptyList(), seen:Set<String> = emptySet(), lastSig:Int? = null, lastActionKey:String? = null){
+        if(stopped || !active || !agentActive || run != agentRun) return
+        if(step >= 8){ thinking=false; finishAgent(); speak("여기까지 진행했습니다. 계속할지 말씀해 주세요."); return }
         thinking=true; state="목표 진행 중 ${step+1}단계"
         val screen = runCatching { JarvisAccessibilityService.instance?.screenText().orEmpty() }.getOrDefault(emptyList())
         val sig = screen.take(40).joinToString("\n").hashCode()
@@ -567,29 +594,29 @@ class VoiceWakeService : Service() {
                 runCatching { qwenDecide(enriched) }.getOrNull()
             else runCatching { JarvisBrain.decideWithChatGpt(this, enriched) }.getOrNull()
             main.post {
-                if(stopped || !active){ thinking=false; return@post }
+                if(stopped || !active || !agentActive || run != agentRun){ return@post }
                 val act = decision?.action
                 val danger = act?.query?.let { q -> listOf("결제","송금","삭제","전송","보내기","구매").any{ q.contains(it) } } == true
                 val actionKey = act?.let { it.type + ":" + it.query }
                 val seenKey = actionKey?.let { it + "@" + sig }
                 when {
-                    act != null && danger -> { thinking=false; speak("위험한 행동이라 여기서 멈췄습니다. 직접 확인해 주세요.") }
+                    act != null && danger -> { thinking=false; finishAgent(); speak("위험한 행동이라 여기서 멈췄습니다. 직접 확인해 주세요.") }
                     act != null && seenKey != null && seenKey in seen -> {
-                        thinking=false
+                        thinking=false; finishAgent()
                         speak("같은 화면에서 같은 행동을 반복하게 돼서 멈췄습니다. 화면을 확인해 주세요.")
                     }
                     act != null && noChange && actionKey == lastActionKey -> {
-                        thinking=false
+                        thinking=false; finishAgent()
                         speak("화면이 바뀌지 않아 같은 행동 재시도를 막고 멈췄습니다. 직접 확인해 주세요.")
                     }
                     act != null && act.type in setOf("tap_text","scroll_up","scroll_down","go_back","go_home","app") -> {
                         executeAction(goal, act)
                         val entry = "${step+1}단계: ${act.type} '${act.query}'"
-                        main.postDelayed({ agentLoop(goal, step+1, history + entry, seen + listOfNotNull(seenKey), sig, actionKey) }, 2500L)
+                        main.postDelayed({ agentLoop(goal, step+1, run, history + entry, seen + listOfNotNull(seenKey), sig, actionKey) }, 2500L)
                     }
-                    act != null -> { thinking=false; executeAction(goal, act) }
-                    !decision?.reply.isNullOrBlank() -> { thinking=false; speak(decision!!.reply!!) }
-                    else -> { thinking=false; speak("두뇌 응답 실패입니다. 설정에서 연결을 확인해 주세요.") }
+                    act != null -> { thinking=false; finishAgent(); executeAction(goal, act) }
+                    !decision?.reply.isNullOrBlank() -> { thinking=false; finishAgent(); speak(decision!!.reply!!) }
+                    else -> { thinking=false; finishAgent(); speak("두뇌 응답 실패입니다. 설정에서 연결을 확인해 주세요.") }
                 }
             }
         }.start()
@@ -704,6 +731,9 @@ class VoiceWakeService : Service() {
         pendingAppConfirmation = null
         main.removeCallbacksAndMessages(null)
         HudPresentation.reset()
+        agentStopHandler = null
+        agentActive = false
+        JarvisAccessibilityService.instance?.hideAgentStopOverlay()
         JarvisAccessibilityService.instance?.hideHudOverlay()
         release()
         tts?.stop();tts?.shutdown();tts=null

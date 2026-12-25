@@ -18,11 +18,68 @@ class JarvisAccessibilityService : AccessibilityService() {
         val scrollable: Boolean
     )
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
+    private val volumeDownTimes = ArrayDeque<Long>()
+    /** Volume-down triple press = emergency stop, only while a goal loop runs.
+        Other presses pass through so normal volume control is untouched. */
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+            event.action != android.view.KeyEvent.ACTION_DOWN || event.repeatCount != 0)
+            return false
+        val now = android.os.SystemClock.uptimeMillis()
+        while (volumeDownTimes.isNotEmpty() && now - volumeDownTimes.first() > 1500L)
+            volumeDownTimes.removeFirst()
+        volumeDownTimes.addLast(now)
+        if (volumeDownTimes.size < 3) return false
+        volumeDownTimes.clear()
+        return VoiceWakeService.agentStopHandler?.invoke() == true
+    }
+
+    private var agentStopView: android.widget.Button? = null
+    /** Small stop button shown only while the goal loop is running. */
+    fun showAgentStopOverlay(onStop: () -> Unit) {
+        hudHandler.post {
+            if (agentStopView != null) return@post
+            val wm = getSystemService(android.view.WindowManager::class.java) ?: return@post
+            fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+            val button = android.widget.Button(this).apply {
+                text = "■ 중지"; isAllCaps = false; textSize = 15f
+                setTextColor(android.graphics.Color.WHITE)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(24).toFloat()
+                    setColor(0xD9B71C1C.toInt())
+                    setStroke(dp(1), 0xFFFF8A80.toInt())
+                }
+                setPadding(dp(18), dp(8), dp(18), dp(8))
+                contentDescription = "자비스 목표 진행 중지"
+                setOnClickListener { onStop() }
+            }
+            val params = android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                android.graphics.PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = android.view.Gravity.BOTTOM or android.view.Gravity.END
+                x = dp(16); y = dp(96)
+            }
+            if (runCatching { wm.addView(button, params) }.isSuccess) agentStopView = button
+        }
+    }
+    fun hideAgentStopOverlay() {
+        hudHandler.post {
+            val wm = getSystemService(android.view.WindowManager::class.java)
+            agentStopView?.let { runCatching { wm?.removeView(it) } }
+            agentStopView = null
+        }
+    }
     override fun onInterrupt() {}
     override fun onServiceConnected() { instance = this }
     override fun onDestroy() {
         if (instance === this) instance = null
         hideChatOverlay()
+        hideAgentStopOverlay()
         hudHandler.removeCallbacksAndMessages(null)
         cursorAnimator?.cancel()
         val wm = getSystemService(android.view.WindowManager::class.java)
