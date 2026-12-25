@@ -213,7 +213,7 @@ class VoiceWakeService : Service() {
         if(stopped||!active) return
         release()
         failures=if(failed) failures+1 else 0
-        if(failures>=5) {state="음성 인식 오류로 중지";stopSelf();return}
+        if(failures>=5) { failures=0; state="자비스 호출 대기 중" }
         main.removeCallbacks(next)
         main.postDelayed(next,delay)
     }
@@ -224,7 +224,7 @@ class VoiceWakeService : Service() {
         if(expectingCommand&&SystemClock.elapsedRealtime()>=expectingUntilMs){
             expectingCommand=false;state="자비스 호출 대기 중";voiceVolume.restore()
         }
-        if(!canListen()){stopSelf();return}
+        if(!canListen()){ main.removeCallbacks(next); main.postDelayed(next,3000L); return }
         release()
         val mine=generation
         val request=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
